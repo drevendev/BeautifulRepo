@@ -27,15 +27,18 @@ In a disposable checkout, from the repository root:
 
 ```sh
 cd examples/browser-game-starter/build
-python -m zipfile -c ../lantern-row.zip index.html assets/game.js
+python -m zipfile -c ../lantern-row.zip index.html assets
 cd ../../..
 python -I tools/itch_html5_zip.py examples/browser-game-starter/lantern-row.zip
 ```
 
 Python's ZIP creation command replaces an existing archive at that location.
 Use a fresh output name if retaining an earlier build. Do not commit the
-generated ZIP. Only the two explicit build files are included: `index.html`
-at archive root and `assets/game.js` below it. The script uses a relative
+generated ZIP. The checked-in build contains exactly two files: `index.html` at archive root
+and `assets/game.js` below it (plus the `assets/` directory entry). Pass the
+`assets` directory rather than the individual `assets/game.js` path: Python's
+ZIP CLI strips the parent directory of individually named files. The regression
+checks the exact archive layout, so unexpected extra files fail the test. The script uses a relative
 path, so the enclosing HTTP directory can change without changing that URL.
 
 The expected preflight exit is 0; it only verifies the archive metadata.

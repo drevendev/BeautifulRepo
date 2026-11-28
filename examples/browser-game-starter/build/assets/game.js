@@ -1,7 +1,7 @@
 "use strict";
 
 const buttons = Array.from(document.querySelectorAll("[data-switch]"));
-const status = document.getElementById("status");
+const statusText = document.getElementById("status");
 const lamps = [false, false, false, false, false];
 let moves = 0;
 
@@ -13,7 +13,7 @@ function render() {
     button.textContent = "Switch " + (i + 1) + " — " + (lamps[i] ? "lit" : "dark");
     button.disabled = ended;
   });
-  status.textContent = lit + "/5 lit; " + moves + "/10 moves."
+  statusText.textContent = lit + "/5 lit; " + moves + "/10 moves."
     + (won ? " You win!" : ended ? " No moves left. Restart to try again." : "");
 }
 

@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "examples" / "browser-game-starter" / "build"
 MEMBERS = ["index.html", "assets/game.js"]
+ARCHIVE_NAMES = ["index.html", "assets/", "assets/game.js"]
 
 
 class BrowserGameStarterTests(unittest.TestCase):
@@ -16,12 +17,12 @@ class BrowserGameStarterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             archive = Path(directory) / "lantern-row.zip"
             package = subprocess.run(
-                [sys.executable, "-I", "-m", "zipfile", "-c", str(archive), *MEMBERS],
+                [sys.executable, "-I", "-m", "zipfile", "-c", str(archive), "index.html", "assets"],
                 cwd=BUILD, capture_output=True, text=True, timeout=30,
             )
             self.assertEqual(package.returncode, 0, package.stderr)
             with zipfile.ZipFile(archive) as zipped:
-                self.assertEqual(zipped.namelist(), MEMBERS)
+                self.assertEqual(zipped.namelist(), ARCHIVE_NAMES)
                 for member in MEMBERS:
                     self.assertEqual(zipped.read(member), (BUILD / member).read_bytes())
             preflight = subprocess.run(
