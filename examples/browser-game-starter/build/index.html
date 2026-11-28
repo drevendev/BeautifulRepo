@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lantern Row — browser example</title>
+  <script src="./assets/game.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Lantern Row</h1>
+    <p>Light all five lamps in at most ten moves. Each switch flips its lamp
+      and its immediate neighbors. Try switches 1 and 4.</p>
+    <p id="status" role="status">0/5 lit; 0/10 moves.</p>
+    <div id="switches" role="group" aria-label="Lamp switches">
+      <button type="button" data-switch="0">Switch 1 — dark</button>
+      <button type="button" data-switch="1">Switch 2 — dark</button>
+      <button type="button" data-switch="2">Switch 3 — dark</button>
+      <button type="button" data-switch="3">Switch 4 — dark</button>
+      <button type="button" data-switch="4">Switch 5 — dark</button>
+    </div>
+    <p><button type="button" id="reset">Restart</button></p>
+    <noscript>This example needs JavaScript to play.</noscript>
+  </main>
+</body>
+</html>
