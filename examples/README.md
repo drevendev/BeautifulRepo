@@ -46,6 +46,10 @@ assets and real-player/accessibility evidence. Use the
 [game repository guide](../guides/game-repositories.md) to adapt the pattern
 for an actual released build.
 
+The [browser export starter](browser-game-starter/README.md) demonstrates a
+separate local browser variant, relative asset paths and the actual two-file
+ZIP packaging route. Its packaging tests do not certify browser play.
+
 ## An internal reader can get started safely
 
 The [fictional Sample Queue README](internal-repository/README.md) demonstrates
