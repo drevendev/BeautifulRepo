@@ -185,9 +185,10 @@ not a standalone skill installation requirement.
 For an actual small export, the [Lantern Row browser starter](https://github.com/drevendev/BeautifulRepo/blob/master/examples/browser-game-starter/README.md)
 adds an archive-to-HTTP regression: package the two reviewed source files,
 serve their exact ZIP member bytes under `/export/`, and verify both the page
-and relative script responses. Its separate optional Chromium smoke exercises
-DOM interaction, not HTTP navigation. Together these checks cover different
-failure modes; neither proves hosted playback.
+and relative script responses. Its optional Chromium smoke defaults to in-memory
+DOM interaction; `--http-export` attempts the same interaction using real ZIP
+member responses over loopback HTTP. HTTP browser execution remains unverified.
+Neither check proves hosted playback.
 
 Use the browser's network and console panels during your own authorized
 first-play test. Check that script, image, audio and other required requests
