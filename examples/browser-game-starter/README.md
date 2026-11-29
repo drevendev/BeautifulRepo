@@ -19,7 +19,8 @@ network APIs or accounts. Stop the local server with Ctrl+C.
 
 The HTTP launch above is still an expected interaction, not a recorded
 HTTP browser playtest. The optional interaction smoke below executes the
-same game JavaScript in a real browser without testing that launch route.
+same game JavaScript in a real browser. Its optional HTTP mode below is a
+reproduction command, not an observed successful launch.
 
 ## Optional browser interaction smoke
 
@@ -48,13 +49,28 @@ were checked against their Git blob IDs. The smoke passed:
   then restart and check that all switches are enabled.
 - Check for uncaught JavaScript errors.
 
-The smoke loads the two reviewed files into an in-memory document and aborts
-page network requests. An attempted real loopback HTTP navigation was blocked
+By default the smoke loads the two reviewed files into an in-memory document
+and aborts page network requests. An attempted real loopback HTTP navigation was blocked
 by the browser environment. This is real browser DOM/keyboard interaction
 evidence, **not** evidence of the exported ZIP opening over HTTP, browser
 refresh or persistence, fullscreen, mobile hardware, visual accessibility,
 screen-reader behavior or itch.io playback. Run the separate local and
 hosted checks before claiming an exported build is playable.
+
+To attempt a browser run of the actual ZIP in an environment that permits
+loopback browser navigation:
+
+```sh
+python -I examples/browser-game-starter/browser_smoke.py --http-export
+```
+
+This mode packages the trusted example, stages only its two reviewed members,
+serves `/export/index.html` on an ephemeral loopback port, checks HTTP 200 and
+exact response bytes for both resources, and runs the same interaction assertions.
+It does not inject the game script. Other page requests are blocked. The server
+and temporary directory are cleaned up on exit. A browser navigation policy
+failure is not a PASS; do not fall back silently to the in-memory mode.
+**HTTP browser execution remains unverified.** No hosted playback is claimed.
 
 ## Package the actual build, not the enclosing folder
 
@@ -85,9 +101,10 @@ python -m unittest discover -s tests -p 'test_browser_game_starter.py' -v
 
 The regression creates an archive in a temporary directory, verifies the
 exact member names and bytes, and runs BeautifulRepo's actual preflight.
-A separate test writes only the two reviewed ZIP members beneath an `/export/`
-subdirectory, serves that disposable directory on an ephemeral loopback port,
-and compares the HTTP 200 page and script response bodies with the source bytes.
+A separate test uses the optional smoke's export-server helper (without Playwright)
+to write only the two reviewed ZIP members beneath an `/export/` subdirectory,
+serve that disposable directory on an ephemeral loopback port,
+and compare the HTTP 200 page and script response bodies with the source bytes.
 **Observed locally 2026-11-29:** the HTTP and relative-script tests passed
 against the two checked-in source files reconstructed by Git blob ID. This is
 HTTP response evidence, not browser navigation or JavaScript execution over HTTP.
