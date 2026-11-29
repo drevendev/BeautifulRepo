@@ -105,7 +105,7 @@ claude() {
     count=$((count + 1))
     printf '%s\n' "$count"
     if [ "$count" -eq 2 ]; then
-        [ "$#" -eq 14 ] && [ "$3" = "--scope" ] && [ "$4" = "local" ] && [ "$5" = "--transport" ] && [ "$6" = "stdio" ] && [ "$7" = "beautifulrepo-audit" ] && [ "$8" = "--" ] && [ "$9" = "$BR_PYTHON" ] && [ "10" = "-I" ] && [ "11" = "-B" ] && [ "12" = "$BR_SERVER" ] && [ "13" = "--root" ] && [ "14" = "$BR_ROOT" ] || return 99
+        [ "$#" -eq 14 ] && [ "$3" = "--scope" ] && [ "$4" = "local" ] && [ "$5" = "--transport" ] && [ "$6" = "stdio" ] && [ "$7" = "beautifulrepo-audit" ] && [ "$8" = "--" ] && [ "$9" = "$BR_PYTHON" ] && [ "${10}" = "-I" ] && [ "${11}" = "-B" ] && [ "${12}" = "$BR_SERVER" ] && [ "${13}" = "--root" ] && [ "${14}" = "$BR_ROOT" ] || return 99
     fi
     [ "$count" -ne "$FAIL_AT" ]
 }
