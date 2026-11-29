@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Verify that the actual Lantern Row ZIP member bytes are served under a
+  loopback HTTP subdirectory, including the relative script response; retain
+  the separate metadata preflight and browser-interaction evidence boundaries.
+
 - Extend the offline agent-eval snapshot verifier to compare an independently
   computed approved README digest while requiring every other inventory entry
   and the original README mode to match; no model behavior is inferred.
