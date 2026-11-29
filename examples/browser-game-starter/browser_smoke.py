@@ -1,11 +1,56 @@
 """Optional browser interaction smoke for the trusted Lantern Row example."""
 import argparse
+from contextlib import ExitStack, contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from threading import Thread
+import zipfile
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *_args):
+        pass
+
+
+@contextmanager
+def serve_export(build):
+    """Package the trusted example and serve only its two reviewed ZIP members."""
+    with tempfile.TemporaryDirectory() as directory:
+        staging = Path(directory)
+        archive = staging / "lantern-row.zip"
+        subprocess.run(
+            [sys.executable, "-I", "-m", "zipfile", "-c", str(archive), "index.html", "assets"],
+            cwd=build, check=True, capture_output=True, timeout=30,
+        )
+        published = staging / "site" / "export"
+        (published / "assets").mkdir(parents=True)
+        with zipfile.ZipFile(archive) as zipped:
+            if zipped.namelist() != ["index.html", "assets/", "assets/game.js"]:
+                raise RuntimeError("Unexpected export members")
+            for member in ("index.html", "assets/game.js"):
+                (published / member).write_bytes(zipped.read(member))
+        with ThreadingHTTPServer(
+            ("127.0.0.1", 0), partial(QuietHandler, directory=str(published.parent))
+        ) as server:
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                yield f"http://127.0.0.1:{server.server_port}/export/index.html"
+            finally:
+                server.shutdown()
+                thread.join(timeout=5)
+                if thread.is_alive():
+                    raise RuntimeError("HTTP server did not stop")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium-executable", help="Use an installed Chromium binary")
+    parser.add_argument("--http-export", action="store_true", help="Play the actual ZIP over loopback HTTP")
     args = parser.parse_args()
     from playwright.sync_api import expect, sync_playwright
 
@@ -18,17 +63,32 @@ def main():
     # Load the reviewed files into an in-memory document. This intentionally
     # does not test HTTP navigation, asset URLs or the actual exported ZIP.
     html = html.replace(tag, "")
-    with sync_playwright() as playwright:
+    with ExitStack() as stack:
+        url = stack.enter_context(serve_export(build)) if args.http_export else None
+        playwright = stack.enter_context(sync_playwright())
         options = {"executable_path": args.chromium_executable} if args.chromium_executable else {}
         browser = playwright.chromium.launch(timeout=15000, **options)
         try:
             page = browser.new_page(viewport={"width": 375, "height": 667})
             page.set_default_timeout(5000)
-            page.route("**/*", lambda route: route.abort())
+            script_url = url.rsplit("/", 1)[0] + "/assets/game.js" if url else None
+            allowed = {url, script_url} if url else set()
+            page.route("**/*", lambda route: route.continue_()
+                       if route.request.url in allowed else route.abort())
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
-            page.set_content(html, timeout=10000)
-            page.add_script_tag(content=script)
+            if url:
+                with page.expect_response(lambda response: response.url == script_url) as asset:
+                    response = page.goto(url, timeout=10000)
+                if response is None or response.status != 200 or asset.value.status != 200:
+                    raise RuntimeError("Expected HTTP 200 for both export members")
+                if response.body() != (build / "index.html").read_bytes():
+                    raise RuntimeError("Unexpected HTML response bytes")
+                if asset.value.body() != (build / "assets/game.js").read_bytes():
+                    raise RuntimeError("Unexpected JavaScript response bytes")
+            else:
+                page.set_content(html, timeout=10000)
+                page.add_script_tag(content=script)
             status = page.get_by_role("status")
             switches = page.locator("[data-switch]")
             expect(status).to_have_text("0/5 lit; 0/10 moves.")
@@ -58,7 +118,8 @@ def main():
                 expect(switch).to_be_enabled()
             if errors:
                 raise RuntimeError(f"JavaScript errors: {errors}")
-            print(f"PASS: Chromium {browser.version}; keyboard win, restart, loss and restart")
+            mode = "ZIP over HTTP" if url else "in-memory document"
+            print(f"PASS: Chromium {browser.version}; {mode}; keyboard win, restart, loss and restart")
         finally:
             browser.close()
 
