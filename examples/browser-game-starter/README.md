@@ -17,9 +17,44 @@ is "5/5 lit; 2/10 moves. You win!". Choose Restart to return to five dark lamps.
 Ten unsuccessful moves end the attempt. Reloading starts over: no saves,
 network APIs or accounts. Stop the local server with Ctrl+C.
 
-This is an expected interaction, not a recorded browser playtest. The
-automated ZIP regression below checks packaging, not JavaScript execution,
-rendering, keyboard usability or screen-reader behavior.
+The HTTP launch above is still an expected interaction, not a recorded
+HTTP browser playtest. The optional interaction smoke below executes the
+same game JavaScript in a real browser without testing that launch route.
+
+## Optional browser interaction smoke
+
+For this trusted example only, run the [interaction smoke](browser_smoke.py)
+from the repository root with Playwright and Chromium already installed in
+a disposable Python environment:
+
+```sh
+python -I examples/browser-game-starter/browser_smoke.py
+```
+
+The command uses Playwright's installed Chromium by default; optionally pass
+`--chromium-executable` with the path to an installed Chromium binary. See
+[Playwright's Python installation guide](https://playwright.dev/python/docs/intro)
+for setup if dependency downloads are authorized. This is optional and adds
+no dependency to BeautifulRepo's standard-library tools or default CI.
+
+**Observed 2026-11-29:** Linux, Python 3.13, Playwright 1.57.0, Chromium
+144.0.7559.96, 375 × 667 CSS-pixel viewport. The exact HTML and JavaScript
+from [source commit](https://github.com/drevendev/BeautifulRepo/commit/bf75275cd99e791a82bce1c7dc9519baa8b5b124)
+were checked against their Git blob IDs. The smoke passed:
+
+- Tab to switch 1 and activate with Enter; Tab to switch 4 and activate with
+  Space; check the two-move win and disabled switches.
+- Restart, click switch 1 ten times, check the loss and disabled switches,
+  then restart and check that all switches are enabled.
+- Check for uncaught JavaScript errors.
+
+The smoke loads the two reviewed files into an in-memory document and aborts
+page network requests. An attempted real loopback HTTP navigation was blocked
+by the browser environment. This is real browser DOM/keyboard interaction
+evidence, **not** evidence of the exported ZIP opening over HTTP, browser
+refresh or persistence, fullscreen, mobile hardware, visual accessibility,
+screen-reader behavior or itch.io playback. Run the separate local and
+hosted checks before claiming an exported build is playable.
 
 ## Package the actual build, not the enclosing folder
 
