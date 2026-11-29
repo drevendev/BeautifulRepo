@@ -75,6 +75,51 @@ class McpHostGuidePinTests(unittest.TestCase):
         self.assertIn("from the same\nproject directory", section)
         self.assertIn("claude mcp remove beautifulrepo-audit --scope local", section)
 
+    def test_claude_trial_requires_manual_scope_and_connection_checks(self):
+        source = GUIDE.read_text(encoding="utf-8")
+        section = source.split("### Claude Code: local-scope stdio entry", 1)[1]
+        section = section.split("### Codex CLI:", 1)[0]
+        preflight = section.split("```sh", 1)[0]
+        self.assertIn("already exists in any scope", preflight)
+        self.assertIn("may attempt connections", preflight)
+        self.assertIn("not an atomic name reservation", preflight)
+        self.assertIn("not proof that all scopes are clear", preflight)
+        self.assertIn("even if the CLI exits zero", section)
+        self.assertIn("Remove only an entry you verified was created by this trial", section)
+        self.assertIn("inspect its scope rather than deleting it", section)
+
+    @unittest.skipUnless(shutil.which("sh"), "POSIX shell unavailable")
+    def test_claude_posix_registration_stops_on_each_cli_failure(self):
+        source = GUIDE.read_text(encoding="utf-8")
+        section = source.split("### Claude Code: local-scope stdio entry", 1)[1]
+        block = section.split("```sh\n", 1)[1].split("\n```", 1)[0]
+        stub = r"""
+BR_PYTHON='/trial path/python'
+BR_SERVER='/trial path/server.py'
+BR_ROOT='/trial path/target'
+cd() {
+    [ "$#" -eq 1 ] && [ "$1" = "$BR_ROOT" ] && [ "$FAIL_AT" -ne 0 ]
+}
+count=0
+claude() {
+    count=$((count + 1))
+    printf '%s\n' "$count"
+    if [ "$count" -eq 2 ]; then
+        [ "$#" -eq 14 ] && [ "$3" = "--scope" ] && [ "$4" = "local" ] && [ "$5" = "--transport" ] && [ "$6" = "stdio" ] && [ "$7" = "beautifulrepo-audit" ] && [ "$8" = "--" ] && [ "$9" = "$BR_PYTHON" ] && [ "${10}" = "-I" ] && [ "${11}" = "-B" ] && [ "${12}" = "$BR_SERVER" ] && [ "${13}" = "--root" ] && [ "${14}" = "$BR_ROOT" ] || return 99
+    fi
+    [ "$count" -ne "$FAIL_AT" ]
+}
+"""
+        for fail_at in range(6):
+            with self.subTest(fail_at=fail_at):
+                result = subprocess.run(
+                    ["sh", "-c", f"FAIL_AT={fail_at}\n" + stub + block],
+                    capture_output=True, text=True, check=False, timeout=10,
+                )
+                expected = min(fail_at, 4)
+                self.assertEqual(result.stdout.splitlines(), [str(i) for i in range(1, expected + 1)])
+                self.assertEqual(result.returncode, int(fail_at < 5), result.stderr)
+
     def test_codex_registration_stops_on_each_command_failure(self):
         source = GUIDE.read_text(encoding="utf-8")
         section = source.split("### Codex CLI: stdio entry", 1)[1]
