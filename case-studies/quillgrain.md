@@ -183,3 +183,62 @@ This finding is backed by the pinned README and
 reviewed 2026-11-20. The same immutable engine and Common revisions from
 2026-11-16 remain the inspected sources; no new target changes, releases,
 fresh-clone runs or provider-setting checks are claimed.
+
+## 2026-11-29: a copyable, pinned two-repository trial
+
+The engine and pack heads are unchanged since the November 16 snapshot.
+The pack's [validation workflow](https://github.com/drevendev/Quillgrain_Voice_Common/blob/263a6bf82f7fb258828e3251d6c72f885deff907/.github/workflows/validate.yml)
+installs its pinned engine using that engine's
+[development dependency lock](https://github.com/drevendev/Quillgrain/blob/fd15cc3f13ebfc86d5634e3d03e408886f3334a7/requirements-dev.lock.txt),
+then installs the local source with `--no-deps --no-build-isolation`.
+The pinned engine's [package metadata](https://github.com/drevendev/Quillgrain/blob/fd15cc3f13ebfc86d5634e3d03e408886f3334a7/pyproject.toml)
+confirms version `0.1.0rc4` and the `qg` entry point. This is not the
+engine's current rc5 head.
+
+A pack README could expose that same installation path before its bare
+`qg` commands. Here is a proposed **Bash** trial for a clean disposable
+directory on a POSIX system with Git, Python 3.11 with venv support, and
+network access. Review the pinned source and dependencies before running:
+package installation and these commands execute target code. They write
+two checkouts, a virtual environment and a generated public-demo export
+inside a new directory; they do not install an agent skill or publish data.
+The directory must not already exist. The subshell stops on a failed command
+without changing the calling shell's working directory.
+
+```bash
+(
+  set -eu
+  mkdir quillgrain-common-trial
+  cd quillgrain-common-trial
+  git clone https://github.com/drevendev/Quillgrain_Voice_Common.git pack
+  git -C pack checkout --detach 263a6bf82f7fb258828e3251d6c72f885deff907
+  git clone https://github.com/drevendev/Quillgrain.git engine
+  git -C engine checkout --detach fd15cc3f13ebfc86d5634e3d03e408886f3334a7
+  git -C pack rev-parse HEAD
+  git -C engine rev-parse HEAD
+  python3.11 -m venv .venv
+  .venv/bin/python -m pip install -r engine/requirements-dev.lock.txt
+  .venv/bin/python -m pip install --no-deps --no-build-isolation ./engine
+  .venv/bin/python -c 'from importlib.metadata import version; print(version("quillgrain"))'
+  cd pack
+  ../.venv/bin/qg pack validate --pack .
+  ../.venv/bin/qg pack build --pack . --language ru --register essay --public --out out/ru/essay
+)
+```
+
+**Expected, not observed:** the two printed revisions match the checkout
+arguments, the installed distribution reports `0.1.0rc4`, validation and
+build exit zero, and the public-demo export appears at
+`quillgrain-common-trial/pack/out/ru/essay/`. Record actual exit codes,
+stdout/stderr and the generated artifact inventory rather than copying this
+expectation into a success transcript. Direct virtualenv entry points avoid
+accidentally running a globally installed rc5. Version pins in the dependency
+file are not a hash-verified supply-chain guarantee.
+
+This is a minimal one-mode first-success proposal, not the complete pack CI:
+the workflow also runs composition tests, all eight language/register pairs
+and tagged and legacy builds. Bash syntax was checked locally; installation,
+CLI output, Windows execution, target CI results and human editorial
+acceptance were not verified. No target repository was changed. The reusable
+lesson is to pin both sides of a split code/data product and show the reader
+the same interpreter, dependency setup and entry point used for validation.
