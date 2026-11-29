@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import stat
 import sys
@@ -142,7 +143,7 @@ def capture(root: Path, baseline: Path) -> int:
     return 0
 
 
-def verify(root: Path, baseline: Path) -> int:
+def verify(root: Path, baseline: Path, expected_readme_sha256: str | None = None) -> int:
     if baseline.stat().st_size > 10_000_000:
         raise ValueError("baseline is too large")
     data = json.loads(baseline.read_text(encoding="utf-8"),
@@ -155,6 +156,20 @@ def verify(root: Path, baseline: Path) -> int:
             or data.get("root") != str(root) or not isinstance(data.get("entries"), dict)):
         raise ValueError("baseline format or target path does not match")
     before = data["entries"]
+    if expected_readme_sha256 is not None:
+        if not re.fullmatch(r"[0-9a-f]{64}", expected_readme_sha256):
+            raise ValueError("expected README SHA-256 must be 64 lowercase hex digits")
+        readme = before.get("README.md")
+        if (not isinstance(readme, dict) or readme.get("kind") != "file"
+                or not isinstance(readme.get("sha256"), str)
+                or not re.fullmatch(r"[0-9a-f]{64}", readme["sha256"])
+                or not isinstance(readme.get("mode"), str)
+                or not re.fullmatch(r"[0-7]{4}", readme["mode"])):
+            raise ValueError("baseline must contain an ordinary root README.md")
+        if readme["sha256"] == expected_readme_sha256:
+            raise ValueError("expected README digest must differ from baseline")
+        # Preserve the original mode and all other inventory entries.
+        before = {**before, "README.md": {**readme, "sha256": expected_readme_sha256}}
     after = inventory(root)
     changed = False
     for key in sorted(before.keys() | after.keys()):
@@ -168,9 +183,15 @@ def verify(root: Path, baseline: Path) -> int:
             continue
         changed = True
     if changed:
-        print("FAIL: eval target changed (does not identify which process changed it)")
+        if expected_readme_sha256 is None:
+            print("FAIL: eval target changed (does not identify which process changed it)")
+        else:
+            print("FAIL: target differs from approved README inventory")
         return 1
-    print(f"UNCHANGED: {len(after)} entries")
+    if expected_readme_sha256 is not None:
+        print(f"MATCH: expected README bytes and remaining inventory ({len(after)} entries)")
+    else:
+        print(f"UNCHANGED: {len(after)} entries")
     return 0
 
 
@@ -182,13 +203,16 @@ def main(argv: list[str] | None = None) -> int:
         cmd.add_argument("target", type=Path, help="disposable synthetic fixture copy")
         cmd.add_argument("--baseline", required=True, type=Path,
                          help="snapshot JSON outside the target")
+        if name == "verify":
+            cmd.add_argument("--expected-readme-sha256",
+                             help="independently computed digest of approved final README bytes")
     args = parser.parse_args(argv)
     try:
         root = target_root(args.target)
         baseline = baseline_path(args.baseline, root)
         if args.command == "capture":
             return capture(root, baseline)
-        return verify(root, baseline)
+        return verify(root, baseline, args.expected_readme_sha256)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
