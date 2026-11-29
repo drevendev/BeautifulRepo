@@ -1,6 +1,7 @@
 """Black-box behavior for the no-model agent-eval target snapshot tool."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -25,10 +26,10 @@ class SnapshotTests(unittest.TestCase):
         (self.target / "empty").mkdir()
         self.baseline = self.home / "before.json"
 
-    def run_tool(self, verb, target=None, baseline=None):
+    def run_tool(self, verb, target=None, baseline=None, extra=()):
         return subprocess.run([
             sys.executable, "-I", str(TOOL), verb,
-            str(target or self.target), "--baseline", str(baseline or self.baseline),
+            str(target or self.target), "--baseline", str(baseline or self.baseline), *extra,
         ], cwd=self.home, capture_output=True, text=True, encoding="utf-8", timeout=30,
             check=False)
 
@@ -46,6 +47,65 @@ class SnapshotTests(unittest.TestCase):
         self.assertIn("UNCHANGED", verified.stdout)
         repeated = self.run_tool("capture")
         self.assertEqual(2, repeated.returncode)
+
+    def test_approved_readme_exact_inventory(self):
+        self.assertEqual(0, self.run_tool("capture").returncode)
+        baseline_bytes = self.baseline.read_bytes()
+        readme = self.target / "README.md"
+        expected = b"# Approved\n"
+        extra = ("--expected-readme-sha256", hashlib.sha256(expected).hexdigest())
+        self.assertEqual(1, self.run_tool("verify", extra=extra).returncode)
+        readme.write_bytes(expected)
+        matched = self.run_tool("verify", extra=extra)
+        self.assertEqual(0, matched.returncode, matched.stdout + matched.stderr)
+        self.assertIn("MATCH:", matched.stdout)
+        self.assertEqual(1, self.run_tool("verify").returncode)
+        readme.write_bytes(expected + b"unapproved")
+        wrong = self.run_tool("verify", extra=extra)
+        self.assertEqual(1, wrong.returncode)
+        self.assertIn("CHANGED: README.md", wrong.stdout)
+        readme.write_bytes(expected)
+        (self.target / "extra.txt").write_bytes(b"unapproved")
+        (self.target / "empty").rmdir()
+        extra_edit = self.run_tool("verify", extra=extra)
+        self.assertEqual(1, extra_edit.returncode)
+        self.assertIn("ADDED: extra.txt", extra_edit.stdout)
+        self.assertIn("REMOVED: empty", extra_edit.stdout)
+        self.assertNotIn("CHANGED: README.md", extra_edit.stdout)
+        self.assertEqual(baseline_bytes, self.baseline.read_bytes())
+
+    def test_approved_readme_invalid_digest_or_missing_baseline_file(self):
+        readme = self.target / "README.md"
+        original_digest = hashlib.sha256(readme.read_bytes()).hexdigest()
+        self.assertEqual(0, self.run_tool("capture").returncode)
+        for digest in ("bad", "A" * 64, original_digest):
+            with self.subTest(digest=digest):
+                result = self.run_tool("verify", extra=("--expected-readme-sha256", digest))
+                self.assertEqual(2, result.returncode)
+                self.assertNotIn("MATCH:", result.stdout)
+        self.baseline.unlink()
+        readme.unlink()
+        self.assertEqual(0, self.run_tool("capture").returncode)
+        result = self.run_tool("verify", extra=("--expected-readme-sha256", "a" * 64))
+        self.assertEqual(2, result.returncode)
+        self.assertIn("ordinary root README.md", result.stderr)
+
+    def test_approved_readme_mode_change_is_not_approved(self):
+        if os.name != "posix":
+            self.skipTest("POSIX mode bits are required for this regression")
+        self.assertEqual(0, self.run_tool("capture").returncode)
+        readme = self.target / "README.md"
+        expected = b"# Approved\n"
+        readme.write_bytes(expected)
+        original_mode = stat.S_IMODE(readme.stat().st_mode)
+        try:
+            readme.chmod(original_mode ^ stat.S_IXGRP)
+            result = self.run_tool("verify", extra=(
+                "--expected-readme-sha256", hashlib.sha256(expected).hexdigest()))
+            self.assertEqual(1, result.returncode)
+            self.assertIn("CHANGED: README.md", result.stdout)
+        finally:
+            readme.chmod(original_mode)
 
     def test_oversized_sparse_file_fails_closed_on_capture_and_verify(self):
         self.assertEqual(0, self.run_tool("capture").returncode)
