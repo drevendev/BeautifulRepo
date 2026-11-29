@@ -85,7 +85,13 @@ python -m unittest discover -s tests -p 'test_browser_game_starter.py' -v
 
 The regression creates an archive in a temporary directory, verifies the
 exact member names and bytes, and runs BeautifulRepo's actual preflight.
-It does not upload, extract untrusted files or start a browser.
+A separate test writes only the two reviewed ZIP members beneath an `/export/`
+subdirectory, serves that disposable directory on an ephemeral loopback port,
+and compares the HTTP 200 page and script response bodies with the source bytes.
+**Observed locally 2026-11-29:** the HTTP and relative-script tests passed
+against the two checked-in source files reconstructed by Git blob ID. This is
+HTTP response evidence, not browser navigation or JavaScript execution over HTTP.
+The tests do not upload, extract untrusted archives or start a browser.
 
 Use the [game repository guide](../../guides/game-repositories.md) for separate
 local and hosted first-play evidence. The example code is covered by the
