@@ -1203,6 +1203,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Keep the manual README approval trial's lab path available after setup and
+  provide an independent expected-copy patch preflight before approval.
+  This is operator-side preparation guidance, not an observed model result.
+
 - Clarify Claude Code MCP trial isolation across configuration scopes, verify
   the selected local entry and connection status, and remove only the trial's
   own registration. Add mocked POSIX command-failure coverage; real host
