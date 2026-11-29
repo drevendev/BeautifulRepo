@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Document an optional write-capable, two-turn README skill trial with independent
+  withheld, exact-approval and stale-preview cases, operator-only baselines and
+  explicit observed-byte acceptance. No host or model result is claimed.
+
 - Add an optional real-Chromium interaction smoke for the source-only Lantern Row
   example, covering keyboard victory, loss and restart without claiming HTTP or
   hosted build playback.
