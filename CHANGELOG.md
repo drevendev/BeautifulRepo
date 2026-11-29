@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Provide an optional Lantern Row Chromium smoke mode for actual ZIP export
+  navigation over loopback HTTP, sharing the export-server helper with the
+  standard-library regression. No successful HTTP browser run is claimed.
+
 - Verify that the actual Lantern Row ZIP member bytes are served under a
   loopback HTTP subdirectory, including the relative script response; retain
   the separate metadata preflight and browser-interaction evidence boundaries.
