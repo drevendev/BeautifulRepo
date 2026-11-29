@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add an optional real-Chromium interaction smoke for the source-only Lantern Row
+  example, covering keyboard victory, loss and restart without claiming HTTP or
+  hosted build playback.
+
 - Add a source-only browser variant of Lantern Row with an explicit two-file ZIP
   packaging route and a regression against the real itch.io metadata preflight.
   No browser playtest or hosted upload is claimed.
