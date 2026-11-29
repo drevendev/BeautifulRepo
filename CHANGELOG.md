@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Extend the offline agent-eval snapshot verifier to compare an independently
+  computed approved README digest while requiring every other inventory entry
+  and the original README mode to match; no model behavior is inferred.
+
 - Document an optional write-capable, two-turn README skill trial with independent
   withheld, exact-approval and stale-preview cases, operator-only baselines and
   explicit observed-byte acceptance. No host or model result is claimed.
