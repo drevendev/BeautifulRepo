@@ -935,6 +935,9 @@ keep their original themed headings.
 
 ### Changed
 
+- Refresh the Hacktoberfest catalog entry for the concluded 2026 season and
+  regenerate its Markdown view; future participation terms remain unverified.
+
 - Update the Hacktoberfest 2026 guide and contributor guidance for the concluded
   season, distinguishing the organizer recap from historical reward terms and
   recommending a review of expired invitations and seasonal labels.
