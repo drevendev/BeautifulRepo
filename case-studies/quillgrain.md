@@ -242,3 +242,53 @@ CLI output, Windows execution, target CI results and human editorial
 acceptance were not verified. No target repository was changed. The reusable
 lesson is to pin both sides of a split code/data product and show the reader
 the same interpreter, dependency setup and entry point used for validation.
+
+## Observed upstream CI output — reviewed 2026-11-29
+
+The preceding local Bash recipe remains unexecuted by BeautifulRepo. However,
+the public Common [PR #13](https://github.com/drevendev/Quillgrain_Voice_Common/pull/13)
+provides a real example of what a successful validation looks like.
+The [PR validation job](https://github.com/drevendev/Quillgrain_Voice_Common/actions/runs/43709489568/job/132797731940)
+ran on 2026-11-15. Its raw log identifies the tested PR merge checkout as
+`59620cc2f6f507e4a9c814b94165b3d805584af2` (PR head
+`4e74f008405e9a98f530cdf4d5ccb3ee6a4a30d0`), not the final merged
+pack revision `263a6bf82f7fb258828e3251d6c72f885deff907` in the local
+recipe. The log records Python 3.11.18, engine checkout
+`fd15cc3f13ebfc86d5634e3d03e408886f3334a7` and successful installation
+of Quillgrain 0.1.0rc4.
+
+For `qg pack validate --pack .`, the observed JSON output was:
+
+```json
+{"corpus_validation": "NOT_REQUESTED", "packs": ["quillgrain.common"], "status": "VALID"}
+```
+
+The same job reports 17 successful composition tests and eight successful
+standard public builds. The second build in its logged loop is Russian essay
+(`ru/essay`); the following is a **selected-field excerpt**, not the
+complete output:
+
+```json
+{
+  "build_id": "7e6af850dbbeab814de152db85f4cc0c0a3c16b287fcd492c2d5f44dde3fdaa4",
+  "codepoints": 6023,
+  "status": "BUILT",
+  "visibility": "public"
+}
+```
+
+The [separate push job](https://github.com/drevendev/Quillgrain_Voice_Common/actions/runs/43709485451/job/132797719110)
+also succeeded and its log reports the same eight standard build IDs, plus
+three additional tagged or legacy build IDs matching the PR job. This is
+observed repeatability of reported build identifiers, not an independent
+byte comparison of generated files. Both jobs emit warnings that Common
+0.6.0 remains a candidate awaiting human review; retain that qualification
+when showing the success output.
+
+**Transferable README pattern:** put a short, observed success excerpt next
+to the command, link the job that produced it, identify the tested source
+and dependency revisions, and say which validation was *not* requested.
+Do not call a historical CI log an independent clean-clone result, a test
+of a later merged revision, or evidence of editorial quality. No new
+upstream execution, failure-path test, artifact download or target change
+was performed for this review.
