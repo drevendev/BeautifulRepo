@@ -247,6 +247,20 @@ and run registration there. Use the same starting directory for the host
 session and removal. Do not register from the server source checkout and then
 assume a session started in another project can see the entry.
 
+**Before registering either shell variant:** use a disposable host profile with
+only trusted, authorized MCP configuration. Enter the synthetic target first
+and inspect the existing local, project, user and applicable managed server
+configuration. Stop if `beautifulrepo-audit` already exists in any scope;
+never overwrite or shadow another trial. With that trusted configuration,
+run `claude mcp list` in the target directory and stop on a command failure,
+name collision or unexplained configuration warning. This is a manual
+preflight, not an atomic name reservation. The official [scope precedence
+and server status reference](https://code.claude.com/docs/en/mcp#scope-hierarchy-and-precedence)
+(rechecked 2026-11-29) explains why a same-name local entry can change the
+server selected for this project. The list command may attempt connections
+to configured servers; do not use it to inspect an untrusted profile.
+A missing name in the list alone is not proof that all scopes are clear.
+
 ```sh
 cd "$BR_ROOT" || exit 1
 claude --version || exit 1
@@ -277,17 +291,24 @@ These are unverified host commands, not an observed installation.
 Only after successful registration, start **Claude Code** from that same
 directory and inspect `/mcp` for a connected server and the three named tools.
 If the entry is missing, check the current project and configuration scope
-before diagnosing the server protocol. A failed directory change or command
-is a stop condition, not a reason to reuse an old registration. A successful `add` or `list`
-alone is **only configuration evidence**. Actual acceptance still needs
+before diagnosing the server protocol. Inspect the reported connection status
+and the `get` result: the local entry must use the intended absolute Python,
+server script and synthetic root, with `-I -B` and `--root` in the argument
+vector. Stop on a different entry, failed connection, pending approval or
+unexplained warning even if the CLI exits zero. A failed directory change or
+command is a stop condition, not a reason to reuse an old registration.
+A successful `add` or `list` alone is **only configuration evidence**. Actual acceptance still needs
 an observed `tools/list` and `tools/call` via the host, with the version,
 tool results, exact commit and file snapshot recorded. Model invocation may
 consume subscription usage or paid tokens; obtain appropriate authorization.
 
 Close the host session, then undo the **local** registration from the same
 project directory using `claude mcp remove beautifulrepo-audit --scope local`.
-Check `claude mcp list` there to confirm removal; do not remove a pre-existing
-entry that belongs to another trial. Do not commit a machine-specific `.mcp.json` to a public project
+Remove only an entry you verified was created by this trial. If setup failed
+partway through, inspect the configuration first; do not remove a pre-existing
+entry that belongs to another trial. Check that removal succeeds and run
+`claude mcp list` there to confirm the trial entry is gone. If a same-name
+entry remains visible, stop and inspect its scope rather than deleting it. Do not commit a machine-specific `.mcp.json` to a public project
 or use `--scope project` to bypass workspace approval.
 
 ### Codex CLI: stdio entry (host run unverified)
