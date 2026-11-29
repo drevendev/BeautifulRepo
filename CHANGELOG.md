@@ -935,6 +935,10 @@ keep their original themed headings.
 
 ### Changed
 
+- Update the Hacktoberfest 2026 guide and contributor guidance for the concluded
+  season, distinguishing the organizer recap from historical reward terms and
+  recommending a review of expired invitations and seasonal labels.
+
 - Document verified Ubuntu/Windows SDK installation from the immutable MCP source
   pin, distinguishing it from unexecuted shell instructions and real host trials.
 

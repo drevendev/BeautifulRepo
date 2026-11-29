@@ -16,26 +16,31 @@ claiming eligibility.
 
 ## Hacktoberfest: use the current year's model
 
-**2026 source rechecked: 2026-10-24.** The organizer's [homepage](https://hacktoberfest.com/),
-[FAQ](https://hacktoberfest.com/questions/) and
-[online participation page](https://hacktoberfest.com/online) describe a month of
-in-person and online activities focused on open-source AI and open-weight models.
-The FAQ explicitly says **pull requests and merge requests do not count toward
-Hacktoberfest rewards in 2026**. A `hacktoberfest` label or repository topic does
-not make a PR count, enroll a repository or create an organizer affiliation.
+**Organizer recap reviewed 2026-11-29.** Hacktoberfest 2026 ended on
+October 31. The [official closing recap](https://hacktoberfest.com/) reports
+115,385 participants and more than 500 in-person events. The organizer describes
+the shift from counting PRs to building with open-source AI and open-weight
+models. This is historical event information, not an open participation window.
 
-**For contributors:** choose an official Fest or online activity from the current
-organizer pages; follow that event's own participation and eligibility rules. DEV
-Challenges have separate contest terms. Ordinary code contributions are still
-welcome on their own merit, but do not promise event credit for opening or merging
-PRs. Historic "four PRs for swag" instructions are obsolete for 2026.
+The organizer's [FAQ](https://hacktoberfest.com/questions/) and
+[online participation page](https://hacktoberfest.com/online) were readable during
+the October 24 source review; they did not return readable content in the
+November 29 review. The earlier FAQ explicitly ruled out PRs and MRs counting
+toward 2026 rewards. The closing recap corroborates the change in format, but
+does not revalidate individual reward or contest terms.
+
+**For contributors:** choose a useful ordinary open-source contribution on its
+own merit. Do not open a PR expecting 2026 event credit or reuse historical
+four-PR instructions. For a future edition, wait for that year's official
+participation rules; this recap does not establish the 2027 format or dates.
 
 **For maintainers:** keep a real first-success path, contribution scope and review
 capacity. Accept useful changes for their quality, not to satisfy a made-up quota.
-If retaining a seasonal label after the event, describe it as historical rather
-than as evidence of reward eligibility; re-evaluate it after the season. Do not
-manufacture low-value tasks, advertise organizer endorsement or imply that an
-untested/private project is eligible.
+After the event, review any seasonal labels and topics: retire misleading active
+participation claims, or mark retained labels as historical. Review open issue
+descriptions and contributor instructions for expired invitations. A retained
+label is not evidence of enrollment, endorsement or reward eligibility.
+For new seasons, re-read the organizer's rules before adding fresh claims.
 
 **Scope:** this is an organizer-page review, not an event registration, submission,
 award verification, organizer contact or test of any third-party contest rules.
