@@ -56,9 +56,9 @@ concrete improvements. Security vulnerabilities go through [SECURITY.md](SECURIT
 | `real-case` | A before/after case on a real repository. |
 
 Seasonal labels are not an invitation to earn event rewards. Hacktoberfest 2026
-**does not count pull requests or merge requests toward rewards**; see the
+ended on October 31; PRs and MRs did not count toward its rewards. See the
 [dated programs guide](guides/programs.md) and the
-[organizer FAQ](https://hacktoberfest.com/questions/). Some closed, historical
+[organizer's closing recap](https://hacktoberfest.com/). Some closed, historical
 issues may still carry a `hacktoberfest` label. It does not indicate current
 work, event enrollment, organizer endorsement or reward eligibility.
 
