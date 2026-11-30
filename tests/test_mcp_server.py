@@ -641,12 +641,18 @@ class BoundedCaptureTests(unittest.TestCase):
 class ToolSurfaceTests(unittest.TestCase):
     def test_three_argument_free_read_only_tools_are_registered(self):
         registrations = {}
+        resources = {}
         class FakeServer:
             def __init__(self, name):
                 self.name = name
             def tool(self):
                 def register(func):
                     registrations[func.__name__] = func
+                    return func
+                return register
+            def resource(self, uri, *, mime_type):
+                def register(func):
+                    resources[uri] = (mime_type, func)
                     return func
                 return register
 
@@ -656,7 +662,21 @@ class ToolSurfaceTests(unittest.TestCase):
         }):
             sys.modules["mcp.server"].MCPServer = FakeServer
             with tempfile.TemporaryDirectory() as tmp:
-                server = adapter.make_server(Path(tmp))
+                target = Path(tmp)
+                (target / "checklists").mkdir()
+                decoy = target / "checklists" / "first-success.md"
+                decoy.write_text("Synthetic target decoy.", encoding="utf-8")
+                server = adapter.make_server(target)
+                self.assertEqual(set(resources), {"beautifulrepo://checklists/first-success"})
+                mime_type, reader = resources["beautifulrepo://checklists/first-success"]
+                self.assertEqual(mime_type, "text/markdown")
+                self.assertEqual(len(inspect.signature(reader).parameters), 0)
+                expected = (MODULE_PATH.parents[1] / "checklists" / "first-success.md").read_text(
+                    encoding="utf-8"
+                )
+                self.assertEqual(reader(), expected)
+                self.assertEqual(decoy.read_text(encoding="utf-8"), "Synthetic target decoy.")
+            self.assertEqual(reader(), expected)  # Resource does not depend on target existence.
         self.assertIsInstance(server, FakeServer)
         self.assertEqual(set(registrations), set(adapter.CHECKS))
         for func in registrations.values():
