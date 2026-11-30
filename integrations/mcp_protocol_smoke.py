@@ -19,7 +19,8 @@ import sys
 import tempfile
 
 from mcp import Client, StdioServerParameters
-from mcp.types import TextResourceContents
+from mcp.shared.exceptions import MCPError
+from mcp.types import INVALID_PARAMS, TextResourceContents
 
 SERVER = Path(__file__).resolve().with_name("mcp_server.py")
 BUNDLE = SERVER.parents[1] / "tools" / "audit_bundle.py"
@@ -168,7 +169,7 @@ async def probe_checklist(client: Client) -> None:
     templates = await client.list_resource_templates()
     if templates.resource_templates:
         raise AssertionError("the bundled checklist must not expose a path template")
-    result = await client.read_resource(uri)
+    result = await client.read_resource(uri, cache_mode="bypass")
     expected = (SERVER.parents[1] / "checklists" / "first-success.md").read_text(
         encoding="utf-8"
     )
@@ -178,6 +179,28 @@ async def probe_checklist(client: Client) -> None:
             or result.contents[0].mime_type != "text/markdown"
             or result.contents[0].text != expected):
         raise AssertionError("MCP checklist differs from the bundled public source")
+
+
+async def probe_unknown_resource(client: Client, *, mode: str) -> None:
+    """An unregistered URI must fail over the wire without poisoning the session."""
+    uri = "beautifulrepo://checklists/unregistered-synthetic"
+    try:
+        await client.read_resource(uri, cache_mode="bypass")
+    except MCPError as exc:
+        # The pinned SDK maps ResourceNotFoundError to INVALID_PARAMS.
+        # A transport failure or internal error is not an acceptable refusal.
+        if exc.code != INVALID_PARAMS or exc.data != {"uri": uri}:
+            raise AssertionError(f"{mode}: unexpected resource refusal: {exc.code}") from exc
+    else:
+        raise AssertionError(f"{mode}: unregistered resource returned content")
+
+    # Bypass the SDK cache so recovery really reaches the same server process.
+    await probe_checklist(client)
+    print("MCP synthetic resource-refusal receipt " + json.dumps({
+        "sdk_mode": mode,
+        "error_code": INVALID_PARAMS,
+        "registered_resource_recovered": True,
+    }, sort_keys=True))
 
 
 async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
@@ -246,6 +269,7 @@ async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
             receipts.append(receipt)
         if exercise_missing_root:
             await probe_checklist(client)
+            await probe_unknown_resource(client, mode=mode)
             await probe_argument_scope(client, root, mode=mode)
             # The configured path must be revalidated on EACH tool invocation,
             # even while the real MCP process/client session remains connected.
