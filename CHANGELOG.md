@@ -13,6 +13,11 @@ keep their original themed headings.
 
 ### Added
 
+- Exercise unexpected MCP `root` and `path` arguments against a second
+  synthetic checkout in both SDK lifecycles; require rejection or exact
+  fixed-root evidence, followed by a successful normal call and unchanged
+  fixtures. Report observed outcome counts, not filesystem-access guarantees.
+
 - Show an observed synthetic MCP tool receipt, exit-code comparison and
   actionable interpretation with exact candidate CI provenance; distinguish
   SDK results from model-host acceptance.
