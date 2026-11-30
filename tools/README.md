@@ -706,6 +706,11 @@ checker’s destination and `alt` logic, as specified by the
 (reviewed 2026-10-31); later duplicates cannot silently replace a label or role.
 This is a source-level duplicate check, not validation of computed accessible names
 or screen-reader behavior.
+HTML attribute values are interpreted after one character-reference decoding
+pass, matching Python's [HTMLParser attribute contract](https://docs.python.org/3/library/html.parser.html#html.parser.HTMLParser.handle_starttag)
+(reviewed 2026-11-30). For example, `&amp;copy;` denotes literal `&copy;`,
+not the copyright symbol. The same rule applies to media paths and fragments.
+
 Explicit HTML `id` and `a name` anchors and ordinary
 Markdown ATX headings and simple top-level setext headings (including shared
 duplicate suffixes) are supported. Reusing a nonempty explicit `id` or
