@@ -431,13 +431,20 @@ def check_repo(root: Path, exclude=()) -> tuple[list[str], int, int]:
                          for line, value in docs_links.iter_markdown_destinations(resolved_source)]
         for line, kind, value in destinations:
             try:
-                parsed = urlsplit(docs_links._decode_character_references(value))
+                # HTMLParser has already decoded character references in attribute
+                # values. Markdown destinations still need their one decoding pass.
+                is_html = kind.startswith("HTML ")
+                decoded = value if is_html else docs_links._decode_character_references(value)
+                parsed = urlsplit(decoded)
             except ValueError:
                 # Malformed remote URLs are outside the offline contract.
                 continue
             if parsed.scheme or parsed.netloc:
                 continue
-            target, error = docs_links.resolve_local_destination(root, source, value, names)
+            # The shared Markdown resolver decodes references once. Protect any
+            # literal ampersand in an already-decoded HTML value at this boundary.
+            resolver_value = value.replace("&", "&amp;") if is_html else value
+            target, error = docs_links.resolve_local_destination(root, source, resolver_value, names)
             if target is None and error is None:
                 if parsed.path:
                     continue

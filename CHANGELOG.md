@@ -1218,6 +1218,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Avoid decoding HTML attribute character references twice in the local
+  navigation checker, preserving literal entity-looking filenames and section
+  anchors in the main tool and both standalone skill copies.
+
 - Report duplicate explicit HTML anchors on different elements in one Markdown
   file, with the first and repeated source lines; keep same-element aliases,
   separate files and inactive code examples distinct.
