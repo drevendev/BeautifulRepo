@@ -78,11 +78,11 @@
       "title": "Hacktoberfest 2026",
       "category": "program",
       "url": "https://hacktoberfest.com/",
-      "why": "Provides current event rules rather than inherited contribution folklore.",
-      "apply": "Check event fit; use current activities rather than obsolete PR-reward instructions.",
-      "caveat": "2026 PRs and MRs do not count toward rewards; listing does not imply enrollment.",
-      "coverage": "2026 homepage, FAQ and online participation page re-read; no event registration or contest validation.",
-      "reviewed_on": "2026-10-24",
+      "why": "Documents the concluded 2026 event and its shift away from counting pull requests.",
+      "apply": "Review seasonal labels and expired invitations; check the next edition’s official rules before advertising participation.",
+      "caveat": "2026 ended on October 31; the recap does not establish 2027 dates, rules or individual reward eligibility.",
+      "coverage": "Official closing recap inspected; earlier FAQ and online activity observations remain historical. No registration or contest validation.",
+      "reviewed_on": "2026-11-29",
       "evidence": "source-reviewed"
     },
     {

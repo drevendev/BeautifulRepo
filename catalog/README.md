@@ -121,15 +121,15 @@ a tool was installed, a workflow was tested or a program accepted this project.
 
 <https://hacktoberfest.com/>
 
-**program · reviewed 2026-10-24 · source-reviewed**
+**program · reviewed 2026-11-29 · source-reviewed**
 
-**Why:** Provides current event rules rather than inherited contribution folklore.
+**Why:** Documents the concluded 2026 event and its shift away from counting pull requests.
 
-**Apply:** Check event fit; use current activities rather than obsolete PR-reward instructions.
+**Apply:** Review seasonal labels and expired invitations; check the next edition’s official rules before advertising participation.
 
-**Caveat:** 2026 PRs and MRs do not count toward rewards; listing does not imply enrollment.
+**Caveat:** 2026 ended on October 31; the recap does not establish 2027 dates, rules or individual reward eligibility.
 
-**Coverage:** 2026 homepage, FAQ and online participation page re-read; no event registration or contest validation.
+**Coverage:** Official closing recap inspected; earlier FAQ and online activity observations remain historical. No registration or contest validation.
 
 ## Devostasis
 
