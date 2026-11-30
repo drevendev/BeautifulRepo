@@ -104,6 +104,58 @@ def check_startup_refusals(root: Path) -> tuple[int, bool]:
     return len(candidates), symlink_tested
 
 
+async def probe_argument_scope(client: Client, root: Path, *, mode: str) -> None:
+    """Unexpected path arguments must never select another synthetic repository.
+
+    The SDK may reject unknown arguments or discard them. Either behavior is
+    safe for this contract only if successful evidence remains bound to root.
+    This is an output-routing regression, not a filesystem access monitor.
+    """
+    outcomes = {"rejected": 0, "fixed_root": 0}
+    with tempfile.TemporaryDirectory(prefix="other-repo-", dir=root.parent) as tmp:
+        other = Path(tmp).resolve()
+        (other / "NOTES.md").write_text(
+            "# Other repository\n\n[Broken](missing.md)\n", encoding="utf-8"
+        )
+        other_before = snapshot(other)
+        for name, check in CHECKS.items():
+            record, code = direct_cli_receipt(root, name)
+            other_record, other_code = direct_cli_receipt(other, name)
+            if (record, code) == (other_record, other_code):
+                raise AssertionError(f"{name}: scope fixture must distinguish the roots")
+            expected = {
+                "checker": check, "state": "complete", "exit_code": code,
+                "evidence": record, "bundle_exit_code": code,
+                "coverage": COVERAGE,
+            }
+            for argument in ("root", "path"):
+                response = await client.call_tool(name, {argument: str(other)})
+                if response.is_error:
+                    if response.structured_content is not None:
+                        raise AssertionError(
+                            f"{mode} {name}: rejected argument returned structured data"
+                        )
+                    outcomes["rejected"] += 1
+                elif response.structured_content == expected:
+                    outcomes["fixed_root"] += 1
+                else:
+                    raise AssertionError(
+                        f"{mode} {name}: unexpected argument changed fixed-root evidence"
+                    )
+                # A rejected call must not poison the next argument-free call.
+                recovered = await client.call_tool(name, {})
+                if recovered.is_error or recovered.structured_content != expected:
+                    raise AssertionError(
+                        f"{mode} {name}: fixed-root call did not recover"
+                    )
+        if other_before != snapshot(other):
+            raise AssertionError("unexpected arguments changed the other synthetic root")
+    print("MCP synthetic argument-scope receipt " + json.dumps({
+        "sdk_mode": mode, **outcomes,
+        "other_fixture_files_unchanged": True,
+    }, sort_keys=True))
+
+
 async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
                 fixture: str, exercise_missing_root: bool = False) -> str:
     """Compare every tool with direct CLI evidence and fixture-specific exits."""
@@ -169,6 +221,7 @@ async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
                 receipt["first_diagnostic"] = diagnostics[0] if diagnostics else None
             receipts.append(receipt)
         if exercise_missing_root:
+            await probe_argument_scope(client, root, mode=mode)
             # The configured path must be revalidated on EACH tool invocation,
             # even while the real MCP process/client session remains connected.
             parked = root.parent / "temporarily-absent-repository"
