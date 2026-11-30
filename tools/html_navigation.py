@@ -458,6 +458,15 @@ def check_repo(root: Path, exclude=()) -> tuple[list[str], int, int]:
                 errors.append(f"{name}:{line}: missing {kind} destination: {value!r}")
                 continue
             if parsed.fragment and target.suffix.lower() in {".md", ".markdown"}:
+                # These dependency/metadata trees are not scanned by the source
+                # inventory (or the MCP metadata preflight). Do not open their
+                # contents via a fragment link, including through a file alias.
+                if any(part in docs_links.SKIPPED_DIRECTORIES
+                       for part in target.relative_to(root).parts[:-1]):
+                    errors.append(
+                        f"{name}:{line}: section anchor not checked in skipped directory: {value!r}"
+                    )
+                    continue
                 try:
                     anchors, _, _, _, _, _ = parse_document(target)
                 except (OSError, UnicodeError):

@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -13,6 +14,69 @@ import html_navigation  # noqa: E402
 
 
 class HtmlNavigationTests(unittest.TestCase):
+    def test_fragment_links_do_not_read_skipped_dependency_or_metadata_trees(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            for relative in (".git", "nested/node_modules"):
+                directory = root / relative
+                directory.mkdir(parents=True)
+                (directory / "guide.md").write_text("# Guide\n", encoding="utf-8")
+            (root / "guide.md").write_text("# Guide\n", encoding="utf-8")
+            (root / "README.md").write_text(
+                "[Metadata](.git/guide.md#guide)\n"
+                '<a href="nested/node_modules/guide.md#guide">Dependency</a>\n'
+                "[Existing file](.git/guide.md)\n"
+                "[Checked normally](guide.md#guide)\n",
+                encoding="utf-8",
+            )
+            reader = html_navigation.docs_links.read_markdown_source
+
+            def reject_skipped_read(path):
+                if any(part in (".git", "node_modules")
+                       for part in path.relative_to(root).parts[:-1]):
+                    self.fail("attempted to read a skipped tree")
+                return reader(path)
+
+            with mock.patch.object(html_navigation.docs_links,
+                                   "read_markdown_source", side_effect=reject_skipped_read):
+                errors, checked, inspected = html_navigation.check_repo(root)
+            self.assertCountEqual(errors, [
+                "README.md:1: section anchor not checked in skipped directory: '.git/guide.md#guide'",
+                "README.md:2: section anchor not checked in skipped directory: 'nested/node_modules/guide.md#guide'",
+            ])
+            self.assertEqual(checked, 4)
+            self.assertEqual(inspected, 2)
+
+    def test_fragment_alias_cannot_open_an_ignored_anchor_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            directory = root / "node_modules"
+            directory.mkdir()
+            target = directory / "guide.md"
+            target.write_text("# Guide\n", encoding="utf-8")
+            # A non-Markdown alias is not itself selected as a source.
+            try:
+                (root / "alias.txt").symlink_to(target)
+            except (OSError, NotImplementedError) as exc:
+                self.skipTest(f"file symlinks unavailable: {exc}")
+            (root / "README.md").write_text(
+                "[Alias](alias.txt#guide)\n", encoding="utf-8"
+            )
+            reader = html_navigation.docs_links.read_markdown_source
+
+            def reject_target_read(path):
+                self.assertNotEqual(path, target)
+                return reader(path)
+
+            with mock.patch.object(html_navigation.docs_links,
+                                   "read_markdown_source", side_effect=reject_target_read):
+                errors, checked, inspected = html_navigation.check_repo(root)
+            self.assertEqual(errors, [
+                "README.md:1: section anchor not checked in skipped directory: 'alias.txt#guide'",
+            ])
+            self.assertEqual(checked, 1)
+            self.assertEqual(inspected, 1)
+
     def test_hardlink_markdown_anchor_target_is_refused_without_reading_outside(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
