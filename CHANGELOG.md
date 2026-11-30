@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Emit compact observed MCP SDK tool receipts for three synthetic fixtures in
+  both protocol lifecycles, after direct CLI parity and unchanged-file checks;
+  distinguish these excerpts from real model-host evidence.
+
 - Provide an optional Lantern Row Chromium smoke mode for actual ZIP export
   navigation over loopback HTTP, sharing the export-server helper with the
   standard-library regression. No successful HTTP browser run is claimed.
