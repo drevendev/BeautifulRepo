@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Show an observed synthetic MCP tool receipt, exit-code comparison and
+  actionable interpretation with exact candidate CI provenance; distinguish
+  SDK results from model-host acceptance.
+
 - Emit compact observed MCP SDK tool receipts for three synthetic fixtures in
   both protocol lifecycles, after direct CLI parity and unchanged-file checks;
   distinguish these excerpts from real model-host evidence.
