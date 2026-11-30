@@ -16,7 +16,10 @@ keep their original themed headings.
 - Offer an argument-free, user-selected MCP reader-readiness prompt with
   actionable evidence, incomplete-check handling and a read-only workflow.
   Prompt rendering itself does not invoke checkers or a model; real host
-  compatibility remains unverified.
+  compatibility remains unverified. Emit structured synthetic prompt receipts
+  for both lifecycle modes and target phases, and check the output and scope
+  guidance explicitly; document the candidate SDK evidence separately from
+  the immutable host-trial pin.
 
 - Expose the bundled first-success checklist as a fixed read-only MCP resource
   in the development adapter; keep the three audit tools and immutable host
