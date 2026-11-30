@@ -11,6 +11,10 @@ keep their original themed headings.
 
 ## [Unreleased]
 
+- Report Markdown section anchors in always-skipped dependency or metadata
+  trees as unchecked instead of reading their document contents through a
+  fragment link. Ordinary in-scope anchors and file-existence checks remain.
+
 ### Added
 
 - Exercise unexpected MCP `root` and `path` arguments against a second

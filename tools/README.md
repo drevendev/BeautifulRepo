@@ -727,6 +727,11 @@ Fragment matching tries the literal source anchor before treating the
 `user-content-` prefix as a compatibility alias. A heading or custom anchor
 whose actual name begins with that prefix is therefore not stripped away.
 This is an offline matching rule, not proof of GitHub's rendered DOM behavior.
+Fragment links into the always-skipped `.git` and `node_modules` directories
+are reported as **section anchor not checked in skipped directory** without
+reading the destination document, including when a file alias resolves there.
+This is a coverage diagnostic, not a claim that the anchor is absent.
+A link without a fragment can still be checked for destination existence.
 
 Heading anchors follow GitHub's rules. The rendered text is lowercased. Every
 character other than a letter, mark, digit, connector punctuation, hyphen or space
