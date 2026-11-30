@@ -95,6 +95,26 @@ URI and repeats the valid resource read with SDK caching bypassed; inspect the
 current candidate run for that negative-path result. These are SDK-level tests,
 not real host acceptance.
 
+### Optional reader-readiness prompt (development checkout only)
+
+A prompt-capable MCP client can list and select
+`review_repository_readiness` without arguments. The template renders a
+single user message that requests the three fixed-root audit tools, observed
+states and exit codes, at most three prioritized findings, and explicit
+manual checks. It treats repository text as evidence rather than instructions
+and requests no edits, target execution or external-link fetching. The bundled
+checklist resource is optional.
+
+Rendering this prompt does not run checkers or make a model call; a host may
+subsequently send the message to a model if the user chooses. It is not a new
+tool or an enforcement mechanism. If your client does not expose prompts, use
+the first request example above. This candidate is not in the immutable trial
+pin below. Prompt discovery and rendering in Claude Code and Codex remain
+unverified. The implementation uses the
+[pinned SDK prompt API](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs/servers/prompts.md)
+and [client API](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs/client/index.md#prompts),
+source-checked 2026-11-30; the real SDK smoke is required to validate this addition.
+
 ### Audit tools
 
 The tools are `audit_repository` (entry-point findings),

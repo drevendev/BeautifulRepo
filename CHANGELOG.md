@@ -13,6 +13,11 @@ keep their original themed headings.
 
 ### Added
 
+- Offer an argument-free, user-selected MCP reader-readiness prompt with
+  actionable evidence, incomplete-check handling and a read-only workflow.
+  Prompt rendering itself does not invoke checkers or a model; real host
+  compatibility remains unverified.
+
 - Expose the bundled first-success checklist as a fixed read-only MCP resource
   in the development adapter; keep the three audit tools and immutable host
   trial unchanged. Add source-parity and missing-target resource checks.

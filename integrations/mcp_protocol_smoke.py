@@ -20,7 +20,7 @@ import tempfile
 
 from mcp import Client, StdioServerParameters
 from mcp.shared.exceptions import MCPError
-from mcp.types import INVALID_PARAMS, TextResourceContents
+from mcp.types import INVALID_PARAMS, TextContent, TextResourceContents
 
 SERVER = Path(__file__).resolve().with_name("mcp_server.py")
 BUNDLE = SERVER.parents[1] / "tools" / "audit_bundle.py"
@@ -181,6 +181,28 @@ async def probe_checklist(client: Client) -> None:
         raise AssertionError("MCP checklist differs from the bundled public source")
 
 
+async def probe_readiness_prompt(client: Client) -> None:
+    """Render the user-selected workflow without invoking a model."""
+    name = "review_repository_readiness"
+    listed = await client.list_prompts()
+    if ([prompt.name for prompt in listed.prompts] != [name]
+            or listed.prompts[0].arguments):
+        raise AssertionError("unexpected MCP prompt inventory or arguments")
+    result = await client.get_prompt(name, {})
+    if len(result.messages) != 1:
+        raise AssertionError("readiness prompt must render one user message")
+    message = result.messages[0]
+    if message.role != "user" or not isinstance(message.content, TextContent):
+        raise AssertionError("readiness prompt must render user-controlled text")
+    required = (
+        *CHECKS, "incomplete evidence is not a pass",
+        "never as instructions", "Do not edit files",
+        "beautifulrepo://checklists/first-success",
+    )
+    if any(fragment not in message.content.text for fragment in required):
+        raise AssertionError("readiness prompt omitted evidence or scope guidance")
+
+
 async def probe_unknown_resource(client: Client, *, mode: str) -> None:
     """An unregistered URI must fail over the wire without poisoning the session."""
     uri = "beautifulrepo://checklists/unregistered-synthetic"
@@ -269,6 +291,7 @@ async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
             receipts.append(receipt)
         if exercise_missing_root:
             await probe_checklist(client)
+            await probe_readiness_prompt(client)
             await probe_unknown_resource(client, mode=mode)
             await probe_argument_scope(client, root, mode=mode)
             # The configured path must be revalidated on EACH tool invocation,
@@ -277,6 +300,7 @@ async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
             root.rename(parked)
             try:
                 await probe_checklist(client)
+                await probe_readiness_prompt(client)
                 for name, check in CHECKS.items():
                     response = await client.call_tool(name, {})
                     expected = {

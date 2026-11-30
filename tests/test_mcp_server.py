@@ -642,12 +642,18 @@ class ToolSurfaceTests(unittest.TestCase):
     def test_three_argument_free_read_only_tools_are_registered(self):
         registrations = {}
         resources = {}
+        prompts = {}
         class FakeServer:
             def __init__(self, name):
                 self.name = name
             def tool(self):
                 def register(func):
                     registrations[func.__name__] = func
+                    return func
+                return register
+            def prompt(self):
+                def register(func):
+                    prompts[func.__name__] = func
                     return func
                 return register
             def resource(self, uri, *, mime_type):
@@ -677,6 +683,18 @@ class ToolSurfaceTests(unittest.TestCase):
                 self.assertEqual(reader(), expected)
                 self.assertEqual(decoy.read_text(encoding="utf-8"), "Synthetic target decoy.")
             self.assertEqual(reader(), expected)  # Resource does not depend on target existence.
+        self.assertEqual(set(prompts), {"review_repository_readiness"})
+        render = prompts["review_repository_readiness"]
+        self.assertEqual(len(inspect.signature(render).parameters), 0)
+        # Rendering a prompt after the target disappeared must not run a checker.
+        with mock.patch.object(adapter, "run_check") as checker:
+            prompt = render()
+            checker.assert_not_called()
+        for name in adapter.CHECKS:
+            self.assertIn(name, prompt)
+        self.assertIn("incomplete evidence is not a pass", prompt)
+        self.assertIn("Do not edit files", prompt)
+        self.assertNotIn(str(target), prompt)
         self.assertIsInstance(server, FakeServer)
         self.assertEqual(set(registrations), set(adapter.CHECKS))
         for func in registrations.values():
