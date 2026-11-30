@@ -105,7 +105,7 @@ def check_startup_refusals(root: Path) -> tuple[int, bool]:
 
 
 async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
-                exercise_missing_root: bool = False) -> str:
+                fixture: str, exercise_missing_root: bool = False) -> str:
     """Compare every tool with direct CLI evidence and fixture-specific exits."""
     if set(expected_exits) != set(CHECKS):
         raise AssertionError("fixture must declare an expected exit for every tool")
@@ -114,6 +114,7 @@ async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
         args=["-I", "-B", str(SERVER), "--root", str(root)],
     )
     before = snapshot(root)
+    receipts = []
     async with Client(params, mode=mode) as client:
         version = str(client.protocol_version)
         expected_version = {"auto": "2026-07-28", "legacy": "2025-11-25"}[mode]
@@ -140,7 +141,8 @@ async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
                     or observed.get("state") != "complete"
                     or observed.get("evidence") != direct_record
                     or observed.get("exit_code") != direct_exit
-                    or observed.get("bundle_exit_code") != direct_exit):
+                    or observed.get("bundle_exit_code") != direct_exit
+                    or observed.get("coverage") != COVERAGE):
                 raise AssertionError(
                     f"MCP tool evidence disagrees with independent CLI for {name}"
                 )
@@ -149,6 +151,23 @@ async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
                 raise AssertionError(
                     f"{name}: expected direct CLI exit {expected_exit}, got {direct_exit}"
                 )
+            # Log selected fields of the actual SDK result, not an expected
+            # transcript. Only this script's disposable synthetic data is used.
+            receipt = {
+                "tool": name,
+                "checker": observed["checker"],
+                "state": observed["state"],
+                "exit_code": observed["exit_code"],
+                "direct_cli_exit": direct_exit,
+                "direct_cli_evidence_equal": observed["evidence"] == direct_record,
+            }
+            if name == "audit_repository":
+                receipt["summary"] = observed["evidence"]["report"]["summary"]
+            else:
+                diagnostics = observed["evidence"]["diagnostics"]
+                receipt["diagnostic_count"] = len(diagnostics)
+                receipt["first_diagnostic"] = diagnostics[0] if diagnostics else None
+            receipts.append(receipt)
         if exercise_missing_root:
             # The configured path must be revalidated on EACH tool invocation,
             # even while the real MCP process/client session remains connected.
@@ -204,6 +223,13 @@ async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
                     )
     if before != snapshot(root):
         raise AssertionError("MCP checker created, removed, or modified fixture files")
+    print("MCP synthetic receipt " + json.dumps({
+        "fixture": fixture,
+        "sdk_mode": mode,
+        "protocol_version": version,
+        "fixture_files_unchanged": True,
+        "tools": sorted(receipts, key=lambda item: item["tool"]),
+    }, sort_keys=True))
     return version
 
 
@@ -346,10 +372,12 @@ async def main() -> None:
         refusal_count, symlink_tested = check_startup_refusals(root)
         healthy = dict.fromkeys(CHECKS, 0)
         modern_healthy = await probe(
-            root, expected_exits=healthy, mode="auto", exercise_missing_root=True
+            root, expected_exits=healthy, mode="auto", fixture="healthy",
+            exercise_missing_root=True
         )
         legacy_healthy = await probe(
-            root, expected_exits=healthy, mode="legacy", exercise_missing_root=True
+            root, expected_exits=healthy, mode="legacy", fixture="healthy",
+            exercise_missing_root=True
         )
         # An existing Markdown destination with a broken raw HTML fragment is
         # an HTML-navigation-only failure, not a Markdown destination failure.
@@ -364,8 +392,12 @@ async def main() -> None:
             "check_documentation_links": 0,
             "check_html_navigation": 1,
         }
-        modern_html = await probe(root, expected_exits=html_only, mode="auto")
-        legacy_html = await probe(root, expected_exits=html_only, mode="legacy")
+        modern_html = await probe(
+            root, expected_exits=html_only, mode="auto", fixture="broken-html-anchor"
+        )
+        legacy_html = await probe(
+            root, expected_exits=html_only, mode="legacy", fixture="broken-html-anchor"
+        )
         readme.write_text(
             "# Fixture\n\n[Broken](docs/missing.md)\n", encoding="utf-8"
         )
@@ -374,8 +406,12 @@ async def main() -> None:
             "check_documentation_links": 1,
             "check_html_navigation": 1,
         }
-        modern_broken = await probe(root, expected_exits=broken, mode="auto")
-        legacy_broken = await probe(root, expected_exits=broken, mode="legacy")
+        modern_broken = await probe(
+            root, expected_exits=broken, mode="auto", fixture="broken-markdown-link"
+        )
+        legacy_broken = await probe(
+            root, expected_exits=broken, mode="legacy", fixture="broken-markdown-link"
+        )
         if (modern_healthy != modern_broken or modern_healthy != modern_html
                 or legacy_healthy != legacy_broken or legacy_healthy != legacy_html):
             raise AssertionError("protocol version changed within an MCP lifecycle")
