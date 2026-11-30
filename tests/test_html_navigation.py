@@ -388,6 +388,24 @@ class HtmlNavigationTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(checked, 1)
 
+    def test_literal_user_content_prefix_and_legacy_alias(self):
+        errors, checked, documents = self.check(
+            '# User Content Start\n'
+            '# Legacy\n'
+            '<a name="user-content-download"></a>\n'
+            '[Heading](#user-content-start)\n'
+            '<a href="#user%2Dcontent%2Ddownload">Named anchor</a>\n'
+            '[Legacy alias](#user-content-legacy)\n'
+            '[Cross-file](guide.md#user-content-install)\n'
+            '[Missing](#user-content-absent)\n',
+            {"guide.md": '<a name="user-content-install"></a>\n'},
+        )
+        self.assertEqual(checked, 5)
+        self.assertEqual(documents, 2)
+        self.assertEqual(errors, [
+            "README.md:8: missing section anchor: '#user-content-absent'",
+        ])
+
     def test_named_html_anchor_is_resolved(self):
         errors, checked, _ = self.check(
             '<a name="handmade"></a>\n'
