@@ -708,7 +708,14 @@ This is a source-level duplicate check, not validation of computed accessible na
 or screen-reader behavior.
 Explicit HTML `id` and `a name` anchors and ordinary
 Markdown ATX headings and simple top-level setext headings (including shared
-duplicate suffixes) are supported. For setext, the underline uses `=` or at
+duplicate suffixes) are supported. Reusing a nonempty explicit `id` or
+`a name` on different elements within one Markdown file is reported with the
+first and repeated source lines, even when a fragment link resolves. One element
+with matching `id` and `name` is not a duplicate; separate documents can reuse
+the same anchor. This follows the [HTML ID uniqueness rule](https://html.spec.whatwg.org/dev/dom.html#the-id-attribute)
+and [GitHub custom-anchor guidance](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#custom-anchors)
+(reviewed 2026-11-30). It does not detect collisions with generated heading
+anchors or model GitHub's sanitizer. For setext, the underline uses `=` or at
 least two `-` characters; the preceding lines must form a plain paragraph.
 
 Heading anchors follow GitHub's rules. The rendered text is lowercased. Every
