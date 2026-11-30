@@ -58,6 +58,33 @@ class HtmlNavigationTests(unittest.TestCase):
         self.assertEqual(checked, 5)
         self.assertEqual(documents, 2)
 
+    def test_html_attribute_entities_are_decoded_once(self):
+        errors, checked, documents = self.check(
+            '<a id="literal&amp;copy;"></a><a href="#literal&amp;copy;">Jump</a>\n'
+            '<a href="guide.md#literal&amp;copy;">Guide</a>\n'
+            '<img src="literal&amp;copy;.svg" alt="Image">\n'
+            '<source srcset="literal&amp;copy;.svg 1x, ordinary&amp;.svg 2x">\n'
+            '\n[Markdown](guide.md#literal&amp;copy;)\n',
+            {"guide.md": '<a id="literal&amp;copy;"></a>\n',
+             "literal&copy;.svg": "literal", "ordinary&.svg": "ordinary"},
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual(checked, 6)
+        self.assertEqual(documents, 2)
+
+    def test_double_decoding_cannot_hide_missing_html_targets(self):
+        errors, checked, documents = self.check(
+            '<a id="literal&copy;"></a><a href="#literal&amp;copy;">Missing</a>\n'
+            '<img src="literal&amp;copy;.svg" alt="Missing">\n',
+            {"literal©.svg": "different file"},
+        )
+        self.assertEqual(checked, 2)
+        self.assertEqual(documents, 1)
+        self.assertEqual(errors, [
+            "README.md:1: missing section anchor: '#literal&copy;'",
+            "README.md:2: missing HTML img destination: 'literal&copy;.svg'",
+        ])
+
     def test_empty_media_url_values_are_not_silently_ignored(self):
         errors, checked, documents = self.check(
             '<img src="" alt="Blank image">\n'
