@@ -66,7 +66,7 @@ or a browser-rendered accessibility test.
 
 ## Scope and boundaries
 
-### Optional checklist resource (development checkout only; validation pending)
+### Optional checklist resource (development checkout only; SDK verified)
 
 The development adapter also exposes one concrete MCP resource,
 `beautifulrepo://checklists/first-success` (media type `text/markdown`).
@@ -83,7 +83,17 @@ support in actual model hosts is unverified. A client without resources can
 read the linked checklist directly. The implementation uses the pinned
 [SDK v2.3.0 resource API](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs/servers/resources.md)
 and [client API](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs/client/index.md#resources),
-source-checked 2026-11-30; the real SDK smoke is required to validate the addition.
+source-checked 2026-11-30.
+
+The [resource candidate's SDK workflow](https://github.com/drevendev/BeautifulRepo/actions/runs/46461310869)
+passed on Ubuntu and Windows with Python 3.11 and `mcp==2.3.0`, in both
+modern `2026-07-28` and legacy `2025-11-25` sessions. It checked the single
+resource, Markdown media type, exact bundled text and readability after the
+target disappeared. Its separate pinned-source jobs tested the older server,
+not this resource. The development smoke also probes an unregistered synthetic
+URI and repeats the valid resource read with SDK caching bypassed; inspect the
+current candidate run for that negative-path result. These are SDK-level tests,
+not real host acceptance.
 
 ### Audit tools
 
