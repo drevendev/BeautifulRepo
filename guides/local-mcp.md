@@ -5,6 +5,65 @@ BeautifulRepo's *existing* offline checkers as three read-only tools over MCP
 stdio. No successful Claude Code, Codex, or external-user installation is
 claimed. The normal CLI and GitHub Action do **not** require MCP.
 
+## What an actual tool result looks like
+
+After a successful connection, a useful first request is: "Audit this
+repository's README and local documentation links. Report findings with
+paths and lines; distinguish incomplete checks from clean results. Do not
+edit files." This is an example prompt, not an observed model response.
+
+**Observed SDK example, 2026-11-30 (UTC).** The
+[PR #531 smoke](https://github.com/drevendev/BeautifulRepo/pull/531) ran on
+candidate head [`41372f49e2d015cfab5e69a44c09c1bdfdb8b183`](https://github.com/drevendev/BeautifulRepo/commit/41372f49e2d015cfab5e69a44c09c1bdfdb8b183)
+with Python 3.11 and `mcp==2.3.0`. The
+[Ubuntu job](https://github.com/drevendev/BeautifulRepo/actions/runs/46374270744/job/141697995435)
+and [Windows job](https://github.com/drevendev/BeautifulRepo/actions/runs/46374270744/job/141697995530)
+each recorded six synthetic fixture/lifecycle receipts (modern
+`2026-07-28` and legacy `2025-11-25`).
+
+For the broken HTML-anchor fixture, the SDK called
+`check_html_navigation` with empty arguments (`{}`). Here is its
+observed tool receipt from the Ubuntu modern session, formatted for
+readability. The smoke selects fields from the actual response and direct
+CLI comparison; this is not the full response or a raw wire transcript.
+
+```json
+{
+  "checker": "html_navigation",
+  "diagnostic_count": 1,
+  "direct_cli_evidence_equal": true,
+  "direct_cli_exit": 1,
+  "exit_code": 1,
+  "first_diagnostic": "README.md:5: missing section anchor: 'docs/guide.md#missing'",
+  "state": "complete",
+  "tool": "check_html_navigation"
+}
+```
+
+All four candidate-checkout OS/lifecycle combinations produced the same
+exit codes for each fixture:
+
+| Synthetic fixture | Entry-point audit | Markdown links | HTML navigation |
+| --- | ---: | ---: | ---: |
+| Healthy | 0 | 0 | 0 |
+| Missing HTML anchor | 0 | 0 | 1 |
+| Missing Markdown destination | 0 | 1 | 1 |
+
+The entry-point audit still reported one warning and one informational
+finding on each fixture. Exit 0 is not a guarantee of repository quality.
+For the link tools, exit 1 with `state: complete` means a completed check
+found a problem; it is not a transport failure. Exit 2 represents
+incomplete evidence, not a clean result. In this example the next action
+is to inspect README line 5 and either correct the destination fragment
+or add the intended anchor. The Markdown-only check did not detect this
+HTML link, so its exit 0 is not a substitute for the HTML navigation check.
+
+All 36 observed tool records matched independent CLI evidence and every
+receipt reported unchanged synthetic fixture files. This evidence is for
+the candidate checkout, **not** the immutable installation pin below,
+an actual agent/model response, real Claude Code or Codex acceptance,
+or a browser-rendered accessibility test.
+
 ## Scope and boundaries
 
 The tools are `audit_repository` (entry-point findings),
