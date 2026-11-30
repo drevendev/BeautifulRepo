@@ -11,10 +11,6 @@ keep their original themed headings.
 
 ## [Unreleased]
 
-- Report Markdown section anchors in always-skipped dependency or metadata
-  trees as unchecked instead of reading their document contents through a
-  fragment link. Ordinary in-scope anchors and file-existence checks remain.
-
 ### Added
 
 - Exercise unexpected MCP `root` and `path` arguments against a second
@@ -1234,6 +1230,10 @@ keep their original themed headings.
   public guidance and issue history remain available.
 
 ### Fixed
+
+- Report Markdown section anchors in always-skipped dependency or metadata
+  trees as unchecked instead of reading their document contents through a
+  fragment link. Ordinary in-scope anchors and file-existence checks remain.
 
 - Preserve literal `user-content-` heading and custom-anchor names before
   trying the legacy prefix alias in the local navigation checker and its
