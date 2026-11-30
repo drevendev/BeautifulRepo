@@ -398,7 +398,13 @@ modern `server/discover` (`2026-07-28`, SDK `mode="auto"`) and legacy
 `initialize` (`2025-11-25`, SDK `mode="legacy"`). For each connection it
 checks the negotiated version, `tools/list`, all three `tools/call` results
 against direct offline checkers, and unchanged healthy/broken synthetic
-fixture files. The smoke
+fixture files. In the current development checkout, look for `MCP synthetic receipt`
+JSON lines in the SDK smoke log: one for each healthy, broken-HTML-anchor and
+broken-Markdown-link fixture in each SDK lifecycle. They contain selected observed
+`tools/call` fields, a direct CLI comparison, the first link diagnostic (if any),
+and unchanged fixture evidence. These are synthetic SDK results, not raw wire
+traces, model-host results or evidence for the older immutable installation pin.
+Check the actual run and source revision before quoting any receipt. The smoke
 also exercises real-process refusal of relative, missing, home and filesystem
 roots, plus a symlink root where the platform permits creating one. While an
 MCP client stays connected, the test temporarily renames its synthetic target
