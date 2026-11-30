@@ -113,7 +113,15 @@ pin below. Prompt discovery and rendering in Claude Code and Codex remain
 unverified. The implementation uses the
 [pinned SDK prompt API](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs/servers/prompts.md)
 and [client API](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs/client/index.md#prompts),
-source-checked 2026-11-30; the real SDK smoke is required to validate this addition.
+source-checked 2026-11-30. The [PR #537 candidate SDK run](https://github.com/drevendev/BeautifulRepo/actions/runs/46515943689)
+passed the prompt listing and rendering checks in both lifecycle modes, including
+with the target absent, on [Ubuntu](https://github.com/drevendev/BeautifulRepo/actions/runs/46515943689/job/142191421545)
+and [Windows](https://github.com/drevendev/BeautifulRepo/actions/runs/46515943689/job/142191421262)
+with Python 3.11 and `mcp==2.3.0`. The separate immutable-source jobs tested the
+older pin, not this prompt. In the current development smoke, look for
+`MCP synthetic prompt receipt` with the observed protocol version, message role,
+and validated fragment count for both `root-present` and `root-absent` phases.
+These checks validate returned prompt text, not model compliance with it.
 
 ### Audit tools
 
