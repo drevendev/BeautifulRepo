@@ -464,7 +464,9 @@ def check_repo(root: Path, exclude=()) -> tuple[list[str], int, int]:
                     errors.append(f"{name}:{line}: cannot read anchor target: {value!r}")
                     continue
                 fragment = unquote(parsed.fragment)
-                if fragment.startswith("user-content-"):
+                # A source anchor can itself start with the GitHub DOM prefix.
+                # Try the literal fragment first; retain the legacy prefix alias.
+                if fragment not in anchors and fragment.startswith("user-content-"):
                     fragment = fragment[len("user-content-"):]
                 if fragment not in anchors:
                     errors.append(f"{name}:{line}: missing section anchor: {value!r}")

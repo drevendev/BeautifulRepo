@@ -1218,6 +1218,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Preserve literal `user-content-` heading and custom-anchor names before
+  trying the legacy prefix alias in the local navigation checker and its
+  standalone skill copies.
+
 - Avoid decoding HTML attribute character references twice in the local
   navigation checker, preserving literal entity-looking filenames and section
   anchors in the main tool and both standalone skill copies.

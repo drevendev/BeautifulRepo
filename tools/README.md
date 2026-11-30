@@ -723,6 +723,11 @@ and [GitHub custom-anchor guidance](https://docs.github.com/en/get-started/writi
 anchors or model GitHub's sanitizer. For setext, the underline uses `=` or at
 least two `-` characters; the preceding lines must form a plain paragraph.
 
+Fragment matching tries the literal source anchor before treating the
+`user-content-` prefix as a compatibility alias. A heading or custom anchor
+whose actual name begins with that prefix is therefore not stripped away.
+This is an offline matching rule, not proof of GitHub's rendered DOM behavior.
+
 Heading anchors follow GitHub's rules. The rendered text is lowercased. Every
 character other than a letter, mark, digit, connector punctuation, hyphen or space
 is dropped, and each space becomes a hyphen, so `Terms & Conditions` becomes
