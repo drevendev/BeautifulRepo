@@ -66,6 +66,27 @@ or a browser-rendered accessibility test.
 
 ## Scope and boundaries
 
+### Optional checklist resource (development checkout only; validation pending)
+
+The development adapter also exposes one concrete MCP resource,
+`beautifulrepo://checklists/first-success` (media type `text/markdown`).
+A resource-capable client can list it with `resources/list` and load it with
+`resources/read` before interpreting audit findings or drafting a README.
+It returns the installed BeautifulRepo [first-success checklist](../checklists/first-success.md)
+rather than copying its text or inspecting the target repository. Its relative
+links refer to the BeautifulRepo source tree. No resource templates or arbitrary
+file paths are exposed; the checklist remains readable if the configured target
+disappears. The three audit tools retain their existing root checks.
+
+This addition is **not included in the immutable trial pin below**. Resource
+support in actual model hosts is unverified. A client without resources can
+read the linked checklist directly. The implementation uses the pinned
+[SDK v2.3.0 resource API](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs/servers/resources.md)
+and [client API](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs/client/index.md#resources),
+source-checked 2026-11-30; the real SDK smoke is required to validate the addition.
+
+### Audit tools
+
 The tools are `audit_repository` (entry-point findings),
 `check_documentation_links` (local Markdown destinations), and
 `check_html_navigation` (local HTML/media/heading anchors).
