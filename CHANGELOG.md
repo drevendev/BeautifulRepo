@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Expose the bundled first-success checklist as a fixed read-only MCP resource
+  in the development adapter; keep the three audit tools and immutable host
+  trial unchanged. Add source-parity and missing-target resource checks.
+
 - Exercise unexpected MCP `root` and `path` arguments against a second
   synthetic checkout in both SDK lifecycles; require rejection or exact
   fixed-root evidence, followed by a successful normal call and unchanged
