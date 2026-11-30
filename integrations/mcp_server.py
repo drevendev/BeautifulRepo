@@ -18,6 +18,8 @@ import time
 from typing import Any
 
 BUNDLE = Path(__file__).resolve().parents[1] / "tools" / "audit_bundle.py"
+FIRST_SUCCESS_CHECKLIST = BUNDLE.parents[1] / "checklists" / "first-success.md"
+FIRST_SUCCESS_URI = "beautifulrepo://checklists/first-success"
 CHECKS = {
     "audit_repository": "entry_points",
     "check_documentation_links": "markdown_links",
@@ -312,7 +314,7 @@ def run_check(root: Path, tool_name: str) -> dict[str, Any]:
 
 
 def make_server(root: Path):
-    """Create three argument-free, read-only tools bound to one configured root."""
+    """Create three fixed-root tools and one bundled, read-only resource."""
     from mcp.server import MCPServer  # Optional dependency, v2.
     server = MCPServer("BeautifulRepo local read-only audit")
 
@@ -330,6 +332,11 @@ def make_server(root: Path):
     def check_html_navigation() -> dict[str, Any]:
         """Check local HTML/media destinations and Markdown section anchors."""
         return run_check(root, "check_html_navigation")
+
+    @server.resource(FIRST_SUCCESS_URI, mime_type="text/markdown")
+    def get_first_success_checklist() -> str:
+        """Read BeautifulRepo\'s bundled first-success checklist, not target files."""
+        return FIRST_SUCCESS_CHECKLIST.read_text(encoding="utf-8")
 
     return server
 
