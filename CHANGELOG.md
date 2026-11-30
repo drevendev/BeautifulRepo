@@ -1218,6 +1218,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Report duplicate explicit HTML anchors on different elements in one Markdown
+  file, with the first and repeated source lines; keep same-element aliases,
+  separate files and inactive code examples distinct.
+
 - Keep the manual README approval trial's lab path available after setup and
   provide an independent expected-copy patch preflight before approval.
   This is operator-side preparation guidance, not an observed model result.

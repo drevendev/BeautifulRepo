@@ -326,6 +326,41 @@ class HtmlNavigationTests(unittest.TestCase):
             {"intro", "intro-1", "intro-2"},
         )
 
+    def test_duplicate_explicit_anchors_report_first_location(self):
+        errors, checked, documents = self.check(
+            '<span id="jump"></span>\n'
+            '<a name="jump"></a>\n'
+            '<div id="jump"></div>\n'
+            '<a href="#jump">Ambiguous jump</a>\n'
+        )
+        self.assertEqual(checked, 1)
+        self.assertEqual(documents, 1)
+        self.assertEqual(errors, [
+            "README.md:2: duplicate explicit HTML anchor 'jump' (first at line 1)",
+            "README.md:3: duplicate explicit HTML anchor 'jump' (first at line 1)",
+        ])
+
+    def test_same_element_id_and_name_and_separate_files_are_not_duplicates(self):
+        errors, checked, documents = self.check(
+            '<a id="jump" name="jump"></a>\n'
+            '<a id="Jump"></a>\n'
+            '<a href="#jump">Jump</a>\n'
+            '<a href="other.md#jump">Other</a>\n',
+            {"other.md": '<a name="jump"></a>\n'},
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual(checked, 2)
+        self.assertEqual(documents, 2)
+
+    def test_duplicate_explicit_anchors_in_literal_examples_are_ignored(self):
+        errors, checked, _ = self.check(
+            'Example: `<a name="jump"></a>`\n\n'
+            '```html\n<span id="jump"></span>\n```\n\n'
+            '<a name="jump"></a><a href="#jump">Jump</a>\n'
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual(checked, 1)
+
     def test_named_html_anchor_is_resolved(self):
         errors, checked, _ = self.check(
             '<a name="handmade"></a>\n'

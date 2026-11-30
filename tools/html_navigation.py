@@ -114,6 +114,8 @@ class MarkupReferences(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.refs: list[tuple[int, str, str]] = []
         self.ids: set[str] = set()
+        self.anchor_lines: dict[str, int] = {}
+        self.duplicate_anchors: list[tuple[int, str, int]] = []
         self.images_without_alt: list[int] = []
         self.duplicate_attributes: list[tuple[int, str, str]] = []
         self.empty_url_attributes: list[tuple[int, str, str]] = []
@@ -133,11 +135,18 @@ class MarkupReferences(HTMLParser):
         if tag == "img" and "alt" not in attributes:
             self.images_without_alt.append(self.getpos()[0])
         identifier = attributes.get("id")
-        if identifier:
-            self.ids.add(identifier)
         named_anchor = attributes.get("name") if tag == "a" else None
-        if named_anchor:
-            self.ids.add(named_anchor)
+        # An id and legacy name on the same element can denote one location.
+        # Only distinct elements with the same explicit anchor are ambiguous.
+        for anchor in dict.fromkeys((identifier, named_anchor)):
+            if not anchor:
+                continue
+            line = self.getpos()[0]
+            if anchor in self.anchor_lines:
+                self.duplicate_anchors.append((line, anchor, self.anchor_lines[anchor]))
+            else:
+                self.anchor_lines[anchor] = line
+            self.ids.add(anchor)
         for attribute in HTML_URL_ATTRIBUTES.get(tag, ()):
             value = attributes.get(attribute)
             # Explicitly empty media sources are invalid even though there is
@@ -350,12 +359,14 @@ def check_repo(root: Path, exclude=()) -> tuple[list[str], int, int]:
     inspected = 0
     parsed_files: dict[Path, tuple[set[str], list[tuple[int, str, str]],
                                    list[int], list[tuple[int, str, str]],
-                                   list[tuple[int, str, str]]]] = {}
+                                   list[tuple[int, str, str]],
+                                   list[tuple[int, str, int]]]] = {}
     names: dict = {}  # directory listings shared by every resolution in this scan
 
     def parse_document(path: Path) -> tuple[set[str], list[tuple[int, str, str]],
                                              list[int], list[tuple[int, str, str]],
-                                             list[tuple[int, str, str]]]:
+                                             list[tuple[int, str, str]],
+                                             list[tuple[int, str, int]]]:
         if path not in parsed_files:
             content = docs_links.read_markdown_source(path)
             # A type-6 HTML block is literal Markdown but its real <a>/<img>
@@ -379,6 +390,7 @@ def check_repo(root: Path, exclude=()) -> tuple[list[str], int, int]:
                 heading_ids(heading_masked, markup.ids, content),
                 markup.refs, markup.images_without_alt,
                 markup.duplicate_attributes, markup.empty_url_attributes,
+                markup.duplicate_anchors,
             )
         return parsed_files[path]
 
@@ -390,9 +402,8 @@ def check_repo(root: Path, exclude=()) -> tuple[list[str], int, int]:
             continue
         inspected += 1
         try:
-            _, refs, images_without_alt, duplicate_attributes, empty_urls = (
-                parse_document(resolved_source)
-            )
+            (_, refs, images_without_alt, duplicate_attributes, empty_urls,
+             duplicate_anchors) = parse_document(resolved_source)
         except (OSError, UnicodeError):
             errors.append(f"{name}: cannot decode Markdown source")
             continue
@@ -401,6 +412,12 @@ def check_repo(root: Path, exclude=()) -> tuple[list[str], int, int]:
             errors.append(f"{name}:{line}: HTML {tag} duplicate {attribute} attribute")
         for line, tag, attribute in empty_urls:
             errors.append(f"{name}:{line}: HTML {tag} empty {attribute} attribute")
+
+        for line, anchor, first_line in duplicate_anchors:
+            errors.append(
+                f"{name}:{line}: duplicate explicit HTML anchor {anchor!r} "
+                f"(first at line {first_line})"
+            )
 
         # Unlike alt="", omitting alt leaves a raw HTML image without a text
         # alternative. An empty alt is valid for purely decorative images;
@@ -435,7 +452,7 @@ def check_repo(root: Path, exclude=()) -> tuple[list[str], int, int]:
                 continue
             if parsed.fragment and target.suffix.lower() in {".md", ".markdown"}:
                 try:
-                    anchors, _, _, _, _ = parse_document(target)
+                    anchors, _, _, _, _, _ = parse_document(target)
                 except (OSError, UnicodeError):
                     errors.append(f"{name}:{line}: cannot read anchor target: {value!r}")
                     continue
