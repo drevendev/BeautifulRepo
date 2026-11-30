@@ -463,7 +463,18 @@ broken-Markdown-link fixture in each SDK lifecycle. They contain selected observ
 `tools/call` fields, a direct CLI comparison, the first link diagnostic (if any),
 and unchanged fixture evidence. These are synthetic SDK results, not raw wire
 traces, model-host results or evidence for the older immutable installation pin.
-Check the actual run and source revision before quoting any receipt. The smoke
+Check the actual run and source revision before quoting any receipt.
+The current development smoke also passes unexpected `root` and `path`
+arguments pointing at a second synthetic repository with different direct
+CLI evidence. In both SDK lifecycles, each of the three tools must reject
+the argument without structured data or return the configured root's exact
+result; a subsequent argument-free call must still work. Look for the
+`MCP synthetic argument-scope receipt` line for observed outcome counts.
+Both fixtures must remain unchanged. This is a result-routing regression,
+not proof that no unrelated filesystem read occurred, and does not apply
+to the older immutable installation pin. See the SDK's
+[tool-error handling](https://py.sdk.modelcontextprotocol.io/v2/advanced/low-level-server/)
+for the distinction between argument validation and low-level handlers. The smoke
 also exercises real-process refusal of relative, missing, home and filesystem
 roots, plus a symlink root where the platform permits creating one. While an
 MCP client stays connected, the test temporarily renames its synthetic target
