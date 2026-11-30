@@ -19,6 +19,7 @@ import sys
 import tempfile
 
 from mcp import Client, StdioServerParameters
+from mcp.types import TextResourceContents
 
 SERVER = Path(__file__).resolve().with_name("mcp_server.py")
 BUNDLE = SERVER.parents[1] / "tools" / "audit_bundle.py"
@@ -156,6 +157,29 @@ async def probe_argument_scope(client: Client, root: Path, *, mode: str) -> None
     }, sort_keys=True))
 
 
+async def probe_checklist(client: Client) -> None:
+    """Verify the concrete public resource against its independent bundled source."""
+    uri = "beautifulrepo://checklists/first-success"
+    listed = await client.list_resources()
+    if [str(resource.uri) for resource in listed.resources] != [uri]:
+        raise AssertionError("unexpected MCP resource inventory")
+    if listed.resources[0].mime_type != "text/markdown":
+        raise AssertionError("unexpected checklist resource media type")
+    templates = await client.list_resource_templates()
+    if templates.resource_templates:
+        raise AssertionError("the bundled checklist must not expose a path template")
+    result = await client.read_resource(uri)
+    expected = (SERVER.parents[1] / "checklists" / "first-success.md").read_text(
+        encoding="utf-8"
+    )
+    if (len(result.contents) != 1
+            or not isinstance(result.contents[0], TextResourceContents)
+            or str(result.contents[0].uri) != uri
+            or result.contents[0].mime_type != "text/markdown"
+            or result.contents[0].text != expected):
+        raise AssertionError("MCP checklist differs from the bundled public source")
+
+
 async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
                 fixture: str, exercise_missing_root: bool = False) -> str:
     """Compare every tool with direct CLI evidence and fixture-specific exits."""
@@ -221,12 +245,14 @@ async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
                 receipt["first_diagnostic"] = diagnostics[0] if diagnostics else None
             receipts.append(receipt)
         if exercise_missing_root:
+            await probe_checklist(client)
             await probe_argument_scope(client, root, mode=mode)
             # The configured path must be revalidated on EACH tool invocation,
             # even while the real MCP process/client session remains connected.
             parked = root.parent / "temporarily-absent-repository"
             root.rename(parked)
             try:
+                await probe_checklist(client)
                 for name, check in CHECKS.items():
                     response = await client.call_tool(name, {})
                     expected = {
@@ -479,6 +505,7 @@ async def main() -> None:
             "3 tools listed and matched separate direct CLI bundle runs on healthy, "
             "HTML-only broken-anchor, and broken Markdown synthetic roots in both "
             "lifecycles; "
+            "bundled checklist listed and read in both lifecycles, even while the target is absent; "
             f"fixture files unchanged; {refusal_count} unsafe startup roots refused "
             f"(symlink exercised: {symlink_tested}); missing root during an active "
             "session returns incomplete evidence for all 3 tools in both lifecycles; "
