@@ -371,6 +371,95 @@ async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
     return version
 
 
+async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
+                            fixture: str) -> None:
+    """Exercise legacy JSON-RPC directly, without the SDK's client or models.
+
+    This intentionally narrow client expects one reply per request and no
+    unsolicited messages for these small synthetic fixtures. It is not a
+    general-purpose MCP client or a third-party host compatibility test.
+    """
+    before = snapshot(root)
+    process = await asyncio.create_subprocess_exec(
+        sys.executable, "-I", "-B", str(SERVER), "--root", str(root),
+        stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+        limit=1024 * 1024,
+    )
+    sequence = 0
+
+    async def send(message: dict) -> None:
+        process.stdin.write((json.dumps(message) + "\n").encode("utf-8"))
+        await asyncio.wait_for(process.stdin.drain(), timeout=5)
+
+    async def request(method: str, params: dict) -> dict:
+        nonlocal sequence
+        sequence += 1
+        await send({"jsonrpc": "2.0", "id": sequence,
+                    "method": method, "params": params})
+        line = await asyncio.wait_for(process.stdout.readline(), timeout=40)
+        if not line.endswith(b"\n"):
+            raise AssertionError(f"{method}: missing newline-delimited response")
+        reply = json.loads(line.decode("utf-8"))
+        if (not isinstance(reply, dict) or reply.get("jsonrpc") != "2.0"
+                or type(reply.get("id")) is not int or reply["id"] != sequence
+                or "error" in reply or not isinstance(reply.get("result"), dict)):
+            raise AssertionError(f"{method}: unexpected JSON-RPC response")
+        return reply["result"]
+
+    exits = {}
+    try:
+        initialized = await request("initialize", {
+            "protocolVersion": "2025-11-25",
+            "capabilities": {},
+            "clientInfo": {"name": "beautifulrepo-wire-smoke", "version": "1"},
+        })
+        version = initialized.get("protocolVersion")
+        if version != "2025-11-25" or "tools" not in initialized.get("capabilities", {}):
+            raise AssertionError("legacy wire initialization did not advertise tools")
+        await send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        listing = await request("tools/list", {})
+        listed = listing["tools"]
+        if (len(listed) != len(CHECKS) or listing.get("nextCursor")
+                or {item["name"] for item in listed} != set(CHECKS)):
+            raise AssertionError("legacy wire tool inventory differs")
+        for item in listed:
+            name = item["name"]
+            if item["inputSchema"].get("properties"):
+                raise AssertionError(f"{name}: unexpected wire arguments")
+            reply = await request("tools/call", {"name": name, "arguments": {}})
+            direct_record, direct_exit = direct_cli_receipt(root, name)
+            expected = {
+                "checker": CHECKS[name], "state": "complete",
+                "exit_code": direct_exit, "evidence": direct_record,
+                "bundle_exit_code": direct_exit, "coverage": COVERAGE,
+            }
+            if (reply.get("isError", False) or reply.get("structuredContent") != expected
+                    or direct_exit != expected_exits[name]):
+                raise AssertionError(f"{name}: legacy wire evidence differs from direct CLI")
+            exits[name] = direct_exit
+
+        # Explicit empty input closes stdin on Python 3.11 as well as newer
+        # versions. A bare communicate() can wait for EOF without sending it.
+        trailing, _ = await asyncio.wait_for(process.communicate(input=b""), timeout=10)
+        if process.returncode != 0 or trailing:
+            raise AssertionError("legacy wire shutdown was not clean")
+    finally:
+        if process.returncode is None:
+            try:
+                process.kill()
+            except ProcessLookupError:
+                pass
+            await asyncio.wait_for(process.communicate(), timeout=10)
+
+    if before != snapshot(root):
+        raise AssertionError("legacy wire check changed synthetic fixture files")
+    print("MCP synthetic independent wire receipt " + json.dumps({
+        "fixture": fixture, "protocol_version": version,
+        "direct_cli_evidence_equal": True, "fixture_files_unchanged": True,
+        "tool_exits": exits,
+    }, sort_keys=True))
+
+
 async def probe_refused_alias(root: Path, *, mode: str, label: str) -> str:
     """Check fail-closed tool results over the real SDK connection."""
     params = StdioServerParameters(
@@ -517,6 +606,7 @@ async def main() -> None:
             root, expected_exits=healthy, mode="legacy", fixture="healthy",
             exercise_missing_root=True
         )
+        await probe_legacy_wire(root, expected_exits=healthy, fixture="healthy")
         # An existing Markdown destination with a broken raw HTML fragment is
         # an HTML-navigation-only failure, not a Markdown destination failure.
         # Distinct outcomes prove the wrapper does not conflate the two tools.
@@ -550,6 +640,7 @@ async def main() -> None:
         legacy_broken = await probe(
             root, expected_exits=broken, mode="legacy", fixture="broken-markdown-link"
         )
+        await probe_legacy_wire(root, expected_exits=broken, fixture="broken-markdown-link")
         if (modern_healthy != modern_broken or modern_healthy != modern_html
                 or legacy_healthy != legacy_broken or legacy_healthy != legacy_html):
             raise AssertionError("protocol version changed within an MCP lifecycle")

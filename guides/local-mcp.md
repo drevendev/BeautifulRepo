@@ -551,6 +551,23 @@ session, requires the exact path-free incomplete response from all three
 tools, removes the file, and checks recovery against separate direct CLI
 runs in the same session. This exercises one production budget, not all five
 limits over the wire; the historical November 19 pin lacks this test.
+The development smoke also includes a small **independently implemented
+legacy JSON-RPC client** using Python's standard-library subprocess streams,
+rather than the SDK's client. It sends newline-delimited UTF-8 messages,
+negotiates `2025-11-25` via `initialize`, sends the initialized notification,
+then lists and invokes all three tools on healthy and broken-Markdown synthetic
+fixtures. It compares structured results with the direct CLI and checks
+unchanged file bytes and clean stdio shutdown. This follows the official
+[legacy lifecycle](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle),
+[stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+and [tool messages](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
+(source-checked 2026-12-01). Look for `MCP synthetic independent wire receipt`
+in candidate CI logs; no PASS is implied by the existence of the test.
+It is a deliberately small, single-request-at-a-time probe, not a general
+MCP client, a modern wire test, or a Claude Code/Codex host trial. The SDK
+is still required on the **server** side. This probe is not part of the
+older immutable installation pin.
+
 The SDK's own clients are not independent Claude Code or Codex hosts. Run locally
 with the optional SDK installed:
 
