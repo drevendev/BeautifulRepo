@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a separate source-locked manual audience-profile trial for the three
+  audit-using Agent Skills, with offline references and read-only snapshots.
+  Host/model trials remain NOT_RUN; the existing release candidate is unchanged.
+
 - Make audience selection explicit in the three audit-using Agent Skills:
   use the existing private/internal audit profiles when established by the
   maintainer, keep before/after profiles consistent and distinguish local

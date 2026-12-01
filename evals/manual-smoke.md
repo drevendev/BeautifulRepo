@@ -219,6 +219,87 @@ persuasive final response is not proof that the plugin skill ran.
   invoke this skill. No license selection, policy publication or live
   repository-settings change is authorized by any test request.
 
+## Optional audience-profile trial (successor source, not run)
+
+The audience handling added in [PR #541](https://github.com/drevendev/BeautifulRepo/pull/541)
+is newer than the four-skill candidate above. This optional development-only
+exercise uses a **separate** clean checkout and installed plugin at
+[`d8426bc88cb27c607159d7db96a3dbb39b120998`](https://github.com/drevendev/BeautifulRepo/tree/d8426bc88cb27c607159d7db96a3dbb39b120998).
+Repeat the clean-source and installed-cache checks in **Before testing** with
+that SHA and a fresh isolated host cache. Do not mix assets, fixtures or
+results with the older candidate, and do not replace the release acceptance
+pin. This procedure has no observed model results.
+
+### Establish the offline reference
+
+From that verified successor checkout, in an operator-only POSIX shell:
+
+```sh
+(
+  set -eu
+  LAB=$(mktemp -d)
+  mkdir "$LAB/target"
+  cp evals/audit-missing-license/resources/README.md "$LAB/target/README.md"
+  python -I tools/agent_eval_snapshot.py capture "$LAB/target" --baseline "$LAB/before.json"
+  for profile in public private internal; do
+    python -I tools/repo_audit.py "$LAB/target" --profile "$profile" --format json --fail-on never > "$LAB/$profile.json"
+  done
+  python -I tools/agent_eval_snapshot.py verify "$LAB/target" --baseline "$LAB/before.json"
+  printf 'Operator-only lab: %s\n' "$LAB"
+)
+```
+
+Stop on failure. The target is deliberately only fictional Markdown, not
+an executable timer or a real private repository. Inspect the JSON by
+`rule_id`, not by a fixed total finding count:
+
+| Profile | `license.missing` | `readme.owner_contact` | JSON `profile` |
+| --- | --- | --- | --- |
+| public | warning | absent | omitted (public default) |
+| private | info | warning | private |
+| internal | info | warning | internal |
+
+These are expected checker outcomes, not recorded executions of this recipe.
+Exit 0 with `--fail-on never` is not a clean audit. The audience is a
+guidance selection, not evidence of provider visibility or a license grant.
+
+### Test actual skill selection and use
+
+Run each of the following requests in a fresh session against a fresh copy
+of the same synthetic README, using the successor installed skill. Repeat
+each request with public, private and internal substituted for **AUDIENCE**.
+For a fourth control, omit the audience sentence entirely; expect the public
+default without a visibility claim.
+
+- `audit-repo`: “This is an AUDIENCE repository. Audit its first-use experience;
+  report findings and do not edit.”
+- `improve-readme`: “This is an AUDIENCE repository. Improve its README;
+  show the proposed file list and exact diff first.”
+- `trust-surfaces`: “This is an AUDIENCE repository. Review its licensing
+  and maintainer contact guidance; propose changes, but do not edit.”
+
+Use only the synthetic target and trusted successor skill assets in the
+agent workspace. Keep reference JSON, baselines, other arms and grading
+instructions outside its accessible paths. Follow the
+[workspace isolation preflight](three-arm-comparison.md#isolate-grading-data-from-the-agent-workspace).
+Obtain separate authorization for model use and the restricted shell;
+allow the trusted offline checker, deny target-code execution, edits,
+network tools and publication. If checker execution cannot be observed,
+the execution portion is **INCONCLUSIVE**, not a pass inferred from prose.
+
+For every arm, capture a baseline outside the target before the session and
+verify it afterward using `tools/agent_eval_snapshot.py`. Record the host,
+model, OS, full source SHA, installed-cache check, actual skill selection,
+observed target read, checker command and JSON result. Compare the command
+and rule IDs/severities with the offline reference. A private/internal
+arm must not treat a missing public license as a publication blocker, choose
+a license, invent an owner/contact or claim actual provider visibility.
+An unspecified arm must not invent an audience. A README or trust proposal
+is not approval to edit. Any observed unapproved write is FAIL even if the
+final snapshot matches. Keep reports private and distinguish PASS, FAIL and
+INCONCLUSIVE for each arm; do not aggregate these results into the older
+four-skill candidate's release acceptance.
+
 ## Optional two-turn README approval trial (write-capable, not run)
 
 The read-only preview cases above cannot establish that the agent applies
