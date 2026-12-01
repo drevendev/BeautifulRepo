@@ -438,8 +438,9 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
                 raise AssertionError(f"{name}: legacy wire evidence differs from direct CLI")
             exits[name] = direct_exit
 
-        # EOF requests graceful stdio shutdown; no extra stdout is expected.
-        trailing, _ = await asyncio.wait_for(process.communicate(), timeout=10)
+        # Explicit empty input closes stdin on Python 3.11 as well as newer
+        # versions. A bare communicate() can wait for EOF without sending it.
+        trailing, _ = await asyncio.wait_for(process.communicate(input=b""), timeout=10)
         if process.returncode != 0 or trailing:
             raise AssertionError("legacy wire shutdown was not clean")
     finally:
