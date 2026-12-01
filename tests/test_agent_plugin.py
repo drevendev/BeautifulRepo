@@ -303,6 +303,19 @@ class SkillTests(unittest.TestCase):
                 self.assertIsNotNone(first_check)
                 self.assertLess(body.index(probe), first_check.start())
 
+    def test_audit_using_skills_select_audience_profile(self):
+        """Keep the CLI's audience choice explicit in each audit-using skill."""
+        for name in ("audit-repo", "improve-readme", "trust-surfaces"):
+            body = (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+            with self.subTest(skill=name):
+                self.assertIn("--profile private", body)
+                self.assertIn("--profile internal", body)
+                self.assertIn("default public guidance", body)
+                self.assertIn("do not infer actual GitHub visibility", body)
+                self.assertIn("Report the selected profile", body)
+                if name != "audit-repo":
+                    self.assertIn("same profile when re-running the audit", body)
+
     def test_tool_commands_are_isolated_explicit_and_read_only(self):
         for path in self.skills():
             commands = [line for line in path.read_text(encoding="utf-8").splitlines()
