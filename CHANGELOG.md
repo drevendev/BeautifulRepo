@@ -967,6 +967,10 @@ keep their original themed headings.
 
 ### Changed
 
+- Document observed independent legacy MCP client receipts and a reader triage
+  workflow; distinguish candidate wire evidence from SDK-only and real-host
+  acceptance without changing the immutable installation pin.
+
 - Refresh the Hacktoberfest catalog entry for the concluded 2026 season and
   regenerate its Markdown view; future participation terms remain unverified.
 
