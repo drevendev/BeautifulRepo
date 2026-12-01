@@ -13,6 +13,11 @@ keep their original themed headings.
 
 ### Added
 
+- Add a direct legacy JSON-RPC stdio probe independent of the SDK client:
+  negotiate the protocol, list and invoke all three tools on two synthetic
+  fixtures, compare direct CLI evidence, and check unchanged files and clean
+  shutdown. This does not certify third-party hosts or model behavior.
+
 - Offer an argument-free, user-selected MCP reader-readiness prompt with
   actionable evidence, incomplete-check handling and a read-only workflow.
   Prompt rendering itself does not invoke checkers or a model; real host
