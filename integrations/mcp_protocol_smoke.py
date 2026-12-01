@@ -37,13 +37,15 @@ COVERAGE = (
 )
 
 
-def direct_cli_receipt(root: Path, tool_name: str) -> tuple[dict, int]:
+def direct_cli_receipt(root: Path, tool_name: str, *,
+                       profile: str = "public") -> tuple[dict, int]:
     """Get independent source evidence from the real CLI, not run_check again."""
     check = CHECKS[tool_name]
     completed = subprocess.run(
         [
             sys.executable, "-I", "-B", str(BUNDLE), str(root),
             "--format", "json", "--fail-on", "never", "--only", check,
+            *(["--profile", profile] if check == "entry_points" and profile != "public" else []),
         ],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
@@ -371,6 +373,93 @@ async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
     return version
 
 
+async def probe_profile(root: Path, *, mode: str, profile: str) -> None:
+    """Check non-public startup profiles against independent CLI evidence."""
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-I", "-B", str(SERVER), "--root", str(root), "--profile", profile],
+    )
+    before = snapshot(root)
+    expected_results = {}
+    public_record, _ = direct_cli_receipt(root, "audit_repository")
+    for name, check in CHECKS.items():
+        record, code = direct_cli_receipt(root, name, profile=profile)
+        expected_results[name] = {
+            "checker": check, "state": "complete", "exit_code": code,
+            "evidence": record, "bundle_exit_code": code, "coverage": COVERAGE,
+        }
+        if name == "audit_repository":
+            report = record["report"]
+            findings = {item["rule_id"]: item["severity"] for item in report["findings"]}
+            public_findings = {
+                item["rule_id"]: item["severity"]
+                for item in public_record["report"]["findings"]
+            }
+            if (report.get("profile") != profile
+                    or findings.get("license.missing") != "info"
+                    or findings.get("readme.owner_contact") != "warning"
+                    or public_findings.get("license.missing") != "warning"
+                    or "readme.owner_contact" in public_findings):
+                raise AssertionError("profile fixture does not distinguish audience guidance")
+        elif code != 1:
+            raise AssertionError("profile fixture must retain both broken-link diagnostics")
+
+    async with Client(params, mode=mode) as client:
+        version = str(client.protocol_version)
+        if version != {"auto": "2026-07-28", "legacy": "2025-11-25"}[mode]:
+            raise AssertionError(f"{mode}: unexpected profile probe protocol {version}")
+        listed = {tool.name: tool for tool in (await client.list_tools()).tools}
+        if set(listed) != set(CHECKS) or any(
+            tool.input_schema.get("properties") for tool in listed.values()
+        ):
+            raise AssertionError("profile configuration changed the tool contract")
+
+        for name, expected in expected_results.items():
+            response = await client.call_tool(name, {})
+            if response.is_error or response.structured_content != expected:
+                raise AssertionError(f"{mode} {profile}: {name} differs from direct CLI")
+
+        # The host must not be able to select a different profile in a tool call.
+        override = await client.call_tool("audit_repository", {"profile": "public"})
+        if override.is_error:
+            if override.structured_content is not None:
+                raise AssertionError("rejected profile override returned structured data")
+        elif override.structured_content != expected_results["audit_repository"]:
+            raise AssertionError("tool argument changed the startup profile")
+
+        parked = root.parent / "temporarily-absent-profile-root"
+        root.rename(parked)
+        try:
+            for name, check in CHECKS.items():
+                expected = {
+                    "checker": check, "state": "incomplete", "exit_code": 2,
+                    "reason": "configured repository root is no longer safe or available",
+                    "coverage": COVERAGE,
+                }
+                if name == "audit_repository":
+                    expected["requested_profile"] = profile
+                response = await client.call_tool(name, {})
+                if response.is_error or response.structured_content != expected:
+                    raise AssertionError(f"{mode} {profile}: incorrect incomplete evidence")
+        finally:
+            parked.rename(root)
+
+        for name, expected in expected_results.items():
+            response = await client.call_tool(name, {})
+            if response.is_error or response.structured_content != expected:
+                raise AssertionError(f"{mode} {profile}: {name} did not recover")
+
+    if before != snapshot(root):
+        raise AssertionError("profile probe changed synthetic fixture files")
+    print("MCP synthetic audience receipt " + json.dumps({
+        "sdk_mode": mode, "protocol_version": version, "profile": profile,
+        "fixture": "broken-markdown-link", "direct_cli_evidence_equal": True,
+        "profile_override": "rejected" if override.is_error else "fixed_profile",
+        "incomplete_context_and_recovery_verified": True,
+        "fixture_files_unchanged": True,
+    }, sort_keys=True))
+
+
 async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
                             fixture: str) -> None:
     """Exercise legacy JSON-RPC directly, without the SDK's client or models.
@@ -641,6 +730,9 @@ async def main() -> None:
             root, expected_exits=broken, mode="legacy", fixture="broken-markdown-link"
         )
         await probe_legacy_wire(root, expected_exits=broken, fixture="broken-markdown-link")
+        for profile in ("private", "internal"):
+            for mode in ("auto", "legacy"):
+                await probe_profile(root, mode=mode, profile=profile)
         if (modern_healthy != modern_broken or modern_healthy != modern_html
                 or legacy_healthy != legacy_broken or legacy_healthy != legacy_html):
             raise AssertionError("protocol version changed within an MCP lifecycle")
@@ -668,6 +760,8 @@ async def main() -> None:
             "active-session symlink-root replacement refused in: "
             f"{', '.join(redirected_modes) or 'none'} "
             f"(untested: {', '.join(mode for mode in ('auto', 'legacy') if mode not in redirected_modes) or 'none'}). "
+            "Private/internal startup profiles matched direct CLI and retained incomplete "
+            "audit context in both SDK lifecycles; "
             "Not a Claude Code/Codex host test."
         )
 
