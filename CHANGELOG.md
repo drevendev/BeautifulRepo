@@ -13,6 +13,11 @@ keep their original themed headings.
 
 ### Added
 
+- Exercise private and internal MCP startup profiles over real SDK stdio in
+  both lifecycle modes, including audience-specific findings, independent link
+  diagnostics, attempted profile overrides and missing-root recovery. The
+  immutable public trial pin and host/model acceptance remain unchanged.
+
 - Allow the experimental development MCP server to select the entry-point
   audience at startup, preserving argument-free tools and independent link
   checks. Reject mismatched profile evidence and retain the requested profile
