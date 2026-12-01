@@ -206,6 +206,46 @@ class CheckerWrapperTests(unittest.TestCase):
         ])
         self.assertEqual(kwargs, {})
 
+    def test_nonpublic_profile_is_fixed_and_mismatched_evidence_is_incomplete(self):
+        for profile in ("private", "internal"):
+            with self.subTest(profile=profile):
+                payload = json.loads(self.response("entry_points", 0).stdout)
+                payload["checks"]["entry_points"]["report"]["profile"] = profile
+                with mock.patch.object(adapter, "_bounded_run", return_value=(
+                        0, json.dumps(payload).encode(), None)) as run:
+                    result = adapter.run_check(self.root, "audit_repository", profile)
+                self.assertEqual(result["state"], "complete")
+                self.assertEqual(result["evidence"]["report"]["profile"], profile)
+                self.assertEqual(run.call_args.args[0][-2:], ["--profile", profile])
+                with mock.patch.object(adapter, "_bounded_run", return_value=(
+                        0, self.response("entry_points", 0).stdout, None)):
+                    result = adapter.run_check(self.root, "audit_repository", profile)
+                self.assertEqual(result["state"], "incomplete")
+                self.assertEqual(result["requested_profile"], profile)
+                self.assertNotIn("evidence", result)
+                with mock.patch.object(adapter, "_bounded_run", return_value=(
+                        1, self.response().stdout, None)) as run:
+                    result = adapter.run_check(self.root, "check_documentation_links", profile)
+                self.assertEqual(result["exit_code"], 1)
+                self.assertNotIn("--profile", run.call_args.args[0])
+
+    def test_real_bundle_uses_maintainer_selected_profile(self):
+        readme = self.root / "README.md"
+        readme.write_text("# Example\n", encoding="utf-8")
+        before = readme.read_bytes()
+        for profile in ("public", "private", "internal"):
+            with self.subTest(profile=profile):
+                result = adapter.run_check(self.root, "audit_repository", profile)
+                self.assertEqual(result["state"], "complete", result)
+                report = result["evidence"]["report"]
+                self.assertEqual(report.get("profile", "public"), profile)
+                findings = {f["rule_id"]: f["severity"] for f in report["findings"]}
+                self.assertEqual(findings["license.missing"],
+                                 "warning" if profile == "public" else "info")
+                self.assertEqual(findings.get("readme.owner_contact"),
+                                 None if profile == "public" else "warning")
+        self.assertEqual(readme.read_bytes(), before)
+
     def test_timeout_is_incomplete_not_success(self):
         with mock.patch.object(adapter, "_bounded_run",
                                side_effect=subprocess.TimeoutExpired("audit", 1)):
@@ -672,7 +712,10 @@ class ToolSurfaceTests(unittest.TestCase):
                 (target / "checklists").mkdir()
                 decoy = target / "checklists" / "first-success.md"
                 decoy.write_text("Synthetic target decoy.", encoding="utf-8")
-                server = adapter.make_server(target)
+                server = adapter.make_server(target, "internal")
+                with mock.patch.object(adapter, "run_check") as checker:
+                    registrations["audit_repository"]()
+                    checker.assert_called_once_with(target, "audit_repository", "internal")
                 self.assertEqual(set(resources), {"beautifulrepo://checklists/first-success"})
                 mime_type, reader = resources["beautifulrepo://checklists/first-success"]
                 self.assertEqual(mime_type, "text/markdown")
