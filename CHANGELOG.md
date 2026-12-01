@@ -1270,6 +1270,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Preserve the requested private/internal audience in incomplete combined
+  entry-point audit reports without implying that the audit succeeded.
+
 - Report Markdown section anchors in always-skipped dependency or metadata
   trees as unchecked instead of reading their document contents through a
   fragment link. Ordinary in-scope anchors and file-existence checks remain.
