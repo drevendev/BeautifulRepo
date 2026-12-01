@@ -310,7 +310,7 @@ class AuditBundleTests(unittest.TestCase):
         for profile in ("private", "internal"):
             for failure in (RuntimeError("private diagnostic"), public_report, oversized):
                 with self.subTest(profile=profile, failure=type(failure).__name__):
-                    def check(name, *args, **kwargs):
+                    def check(name, *args, failure=failure, **kwargs):
                         if name == "entry_points":
                             if isinstance(failure, Exception):
                                 raise failure
