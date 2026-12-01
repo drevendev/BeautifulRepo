@@ -983,6 +983,10 @@ keep their original themed headings.
 
 ### Changed
 
+- Explain the experimental MCP adapter's public-only audit profile and
+  show the audience-aware offline CLI alternative for approved internal
+  or private targets. The adapter, installation pin and releases are unchanged.
+
 - Document observed independent legacy MCP client receipts and a reader triage
   workflow; distinguish candidate wire evidence from SDK-only and real-host
   acceptance without changing the immutable installation pin.
