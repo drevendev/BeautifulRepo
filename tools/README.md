@@ -236,6 +236,11 @@ installing packages:
 python -I tools/audit_bundle.py ../your-repository --format json
 ```
 
+For a private/internal target, the Unreleased combined CLI also accepts
+`--profile private` or `--profile internal` for the entry-point audit only.
+See the [audience-specific example](../guides/combined-audit.md#audit-a-private-or-internal-repository)
+for the older-pin boundary and unchanged link-check scope.
+
 For an offline, browsable HTML view, run
 `python -I tools/audit_bundle.py ../your-repository --format html > audit-report.html`.
 The HTML contains no scripts or remote assets; review paths before sharing.
