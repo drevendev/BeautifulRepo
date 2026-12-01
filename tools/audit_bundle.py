@@ -132,6 +132,9 @@ def run_bundle(root: Path, *, fail_on: str = "error",
             record = {"state": "incomplete", "exit_code": None,
                       "reason": "checker failed before producing complete evidence"}
         if record["state"] != "complete":
+            # Keep requested audience context even without a native report.
+            if name == "entry_points" and profile != "public":
+                record = {**record, "requested_profile": profile}
             incomplete = True
         elif name == "entry_points":
             counts = record["report"]["summary"]
@@ -170,6 +173,8 @@ def render_text(result: dict) -> str:
         item = result["checks"][name]
         lines.extend(("", f"{name}: {item['state']} (checker exit {item['exit_code']})"))
         if item["state"] != "complete":
+            if "requested_profile" in item:
+                lines.append(f"  Requested audit profile: {item['requested_profile']}")
             lines.append("  Incomplete: " + item["reason"])
         elif name == "entry_points":
             report = item["report"]
@@ -231,6 +236,8 @@ def render_html(result: dict) -> str:
             f"<p>Checker state: <strong>{safe(item['state'])}</strong></p>",
         ))
         if item["state"] != "complete":
+            if "requested_profile" in item:
+                parts.append(f"<p>Requested audit profile: {safe(item['requested_profile'])}</p>")
             parts.append(f"<p>Incomplete: {safe(item['reason'])}</p>")
         elif name == "entry_points":
             report = item["report"]
