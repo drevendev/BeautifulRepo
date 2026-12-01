@@ -89,6 +89,14 @@ Run only the installed read-only audit against the exact target path:
 <py> -I "R/tools/html_navigation.py" --root "T"
 ```
 
+Choose the local audit guidance profile from the audience the user establishes:
+append `--profile private` to the `repo_audit.py` command for a private target,
+or `--profile internal` for an internal target. For a public or unspecified
+audience use the default public guidance; do not infer actual GitHub visibility.
+Report the selected profile and say when visibility is unverified. Profile
+selection is not authorization to send confidential content to a model provider.
+Use the same profile when re-running the audit after an approved edit.
+
 A nonzero link-check exit code can mean broken links; record it rather than
 inventing a successful run. Do not use `tools/catalog.py` or execute target code.
 When tools cannot run, report that limitation and do not claim audit results.
