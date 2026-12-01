@@ -13,6 +13,12 @@ keep their original themed headings.
 
 ### Added
 
+- Make audience selection explicit in the three audit-using Agent Skills:
+  use the existing private/internal audit profiles when established by the
+  maintainer, keep before/after profiles consistent and distinguish local
+  guidance from actual repository visibility. No model selection or pinned
+  host-trial change is claimed.
+
 - Add a direct legacy JSON-RPC stdio probe independent of the SDK client:
   negotiate the protocol, list and invoke all three tools on two synthetic
   fixtures, compare direct CLI evidence, and check unchanged files and clean
