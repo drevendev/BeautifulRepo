@@ -141,6 +141,73 @@ class AuditBundleTests(unittest.TestCase):
         report = json.loads(strict.stdout)["checks"]["entry_points"]["report"]
         self.assertTrue(any(item["rule_id"] == "readme.placeholder" for item in report["findings"]))
 
+    def test_profiles_match_direct_audit_and_preserve_link_checks(self):
+        (self.repo / "LICENSE").unlink()
+        self.write("README.md", "# Fixture\n\n[Broken](missing.md)\n")
+        before = {p.relative_to(self.repo): p.read_bytes()
+                  for p in self.repo.rglob("*") if p.is_file()}
+        default = self.invoke("--format", "json", "--fail-on", "never")
+        explicit = self.invoke("--format", "json", "--fail-on", "never",
+                               "--profile", "public")
+        self.assertEqual(default.stdout, explicit.stdout)
+        self.assertEqual(1, default.returncode)
+        self.assertEqual(1, explicit.returncode)
+        baseline = json.loads(default.stdout)["checks"]
+        for profile in ("public", "private", "internal"):
+            with self.subTest(profile=profile):
+                result = self.invoke("--format", "json", "--fail-on", "never",
+                                     "--profile", profile)
+                self.assertEqual(1, result.returncode, result.stderr)
+                checks = json.loads(result.stdout)["checks"]
+                direct = subprocess.run(
+                    [sys.executable, "-I", str(ROOT / "tools" / "repo_audit.py"),
+                     str(self.repo), "--profile", profile, "--format", "json",
+                     "--fail-on", "never"],
+                    cwd=self.repo, capture_output=True, text=True,
+                    encoding="utf-8", check=False, timeout=75,
+                )
+                self.assertEqual(0, direct.returncode, direct.stderr)
+                report = checks["entry_points"]["report"]
+                self.assertEqual(json.loads(direct.stdout), report)
+                findings = {f["rule_id"]: f["severity"] for f in report["findings"]}
+                self.assertEqual("warning" if profile == "public" else "info",
+                                 findings["license.missing"])
+                self.assertEqual(profile != "public", "readme.owner_contact" in findings)
+                for name in ("markdown_links", "html_navigation"):
+                    self.assertEqual(baseline[name], checks[name])
+        after = {p.relative_to(self.repo): p.read_bytes()
+                 for p in self.repo.rglob("*") if p.is_file()}
+        self.assertEqual(before, after)
+
+    def test_nonpublic_profile_is_visible_and_respects_warning_threshold(self):
+        (self.repo / "LICENSE").unlink()
+        self.write("README.md", "# Fixture\n\n## Owner\n\nExample team.\n")
+        for profile in ("private", "internal"):
+            with self.subTest(profile=profile):
+                for format_name in ("text", "html", "json"):
+                    result = self.invoke("--profile", profile, "--format", format_name,
+                                         "--only", "entry_points", "--fail-on", "warning")
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    if format_name == "json":
+                        report = json.loads(result.stdout)["checks"]["entry_points"]["report"]
+                        self.assertEqual(profile, report["profile"])
+                    else:
+                        self.assertIn(f"Audit profile: {profile}", result.stdout)
+                self.assertEqual(1, self.invoke("--fail-on", "warning").returncode)
+
+    def test_profile_cannot_be_silently_ignored(self):
+        for options in (("--profile", "unknown"),
+                        ("--profile", "private", "--only", "markdown_links"),
+                        ("--profile", "internal", "--only", "html_navigation")):
+            with self.subTest(options=options):
+                result = self.invoke("--format", "json", *options)
+                self.assertEqual(2, result.returncode)
+                self.assertEqual("", result.stdout)
+        with self.assertRaisesRegex(ValueError, "unknown audit profile"):
+            bundle.run_bundle(self.repo, profile="unknown")
+        with self.assertRaisesRegex(ValueError, "require the entry-point checker"):
+            bundle.run_bundle(self.repo, only="html_navigation", profile="private")
+
     def test_repeated_excludes_skip_only_matching_link_sources(self):
         # Imported documentation can contain intentionally unresolved local links.
         self.write("vendor/broken.md", "# Vendored\n\n[No target](missing.md)\n")
