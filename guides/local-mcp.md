@@ -179,24 +179,35 @@ rendered accessibility test, GitHub write, README editor or repository runner
 is included. All three tools are **argument-free**: their root is fixed when
 the server starts, so the model cannot select another directory.
 
-**Audience limitation:** both the immutable installation pin below and the
-current development adapter use the default `public` entry-point audit
-profile. Selecting a different audience in a prompt does not change the
-server's checker arguments. Do not interpret a missing-license warning as
-an instruction to publish or relicense private code; the public-profile
-result also does not check for the private/internal owner-contact rule.
-For an approved private or internal checkout, use the Unreleased offline
-CLI from a reviewed checkout instead (from the BeautifulRepo root):
+**Audience selection (development checkout only):** the maintainer can
+set the entry-point audit profile once when starting the server. In a reviewed
+checkout containing this change, with its optional SDK installed:
+
+```bash
+python -I integrations/mcp_server.py --root /absolute/path/to/team-repository --profile internal
+```
+
+Choose `private` for a private target or omit the option for the original
+`public` behavior. All three tools still accept empty arguments only; the
+model cannot change the root or audience. The two link checkers remain
+independent. Complete entry-point reports must match the configured profile;
+an incomplete non-public audit records the requested profile, not a result.
+
+The immutable installation pin below still uses only `public` and does not
+accept this server option or the new combined CLI option. Keep that trial
+unchanged. For audience-specific offline evidence in a separate reviewed
+checkout containing the new bundle, use:
 
 ```bash
 python -I tools/audit_bundle.py ../team-repository --profile internal --format json
 ```
 
-Choose `private` instead when appropriate. This runs the entry-point audit
-with the selected profile and both local link checkers independently.
-See [profile selection](repository-audit.md#choose-a-profile-explicitly) and
-apply the [confidentiality checklist](../checklists/confidentiality.md)
-before sharing any report. No MCP profile option or host trial is implied.
+Do not infer repository visibility from a prompt or interpret missing-license
+findings as instructions to publish private code. See
+[profile selection](repository-audit.md#choose-a-profile-explicitly) and apply
+the [confidentiality checklist](../checklists/confidentiality.md)
+before sharing any report. Real host compatibility is not established by this
+development option.
 
 Only use a trusted, stable local checkout containing synthetic or otherwise
 approved documentation. The adapter rejects relative, missing, redirected,

@@ -25,6 +25,7 @@ CHECKS = {
     "check_documentation_links": "markdown_links",
     "check_html_navigation": "html_navigation",
 }
+PROFILES = ("public", "private", "internal")
 TIMEOUT_SECONDS = 30
 MAX_OUTPUT_BYTES = 512 * 1024
 JUNCTION_TAG = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", 0xA0000003)
@@ -243,36 +244,47 @@ def _bounded_run(cmd: list[str]) -> tuple[int, bytes, str | None]:
         return child.returncode, bytes(captured[0]), None
 
 
-def run_check(root: Path, tool_name: str) -> dict[str, Any]:
+def run_check(root: Path, tool_name: str, profile: str = "public") -> dict[str, Any]:
     """Run only our fixed checker with a fixed argument vector; never target code."""
     check = CHECKS[tool_name]
+    if profile not in PROFILES:
+        raise ValueError("unknown audit profile")
+
+    def failed(reason: str) -> dict[str, Any]:
+        result = incomplete(check, reason)
+        if check == "entry_points" and profile != "public":
+            result["requested_profile"] = profile
+        return result
+
     try:
         # Recheck the configured target on every invocation, not just at startup.
         fixed_root = allowed_root(str(root))
     except ValueError:
-        return incomplete(check, "configured repository root is no longer safe or available")
+        return failed("configured repository root is no longer safe or available")
     # The entry-point audit reads Markdown too: it needs the same preflight as
     # both link checkers so a hard-linked README cannot evade scope checks.
     problem = _source_tree_problem(fixed_root)
     if problem is not None:
-        return incomplete(check, problem)
+        return failed(problem)
     if not BUNDLE.is_file():
-        return incomplete(check, "checked-in bundle is unavailable")
+        return failed("checked-in bundle is unavailable")
     # Invoke only the requested checker: unrelated noisy/failed checks must not
     # exhaust this tool's output budget or turn its evidence incomplete.
     cmd = [sys.executable, "-I", "-B", str(BUNDLE), str(fixed_root),
            "--format", "json", "--fail-on", "never", "--only", check]
+    if check == "entry_points" and profile != "public":
+        cmd.extend(["--profile", profile])
     try:
         return_code, output, capture_error = _bounded_run(cmd)
         if capture_error:
-            return incomplete(check, capture_error)
+            return failed(capture_error)
     except subprocess.TimeoutExpired:
-        return incomplete(check, "offline checker timed out")
+        return failed("offline checker timed out")
     except OSError:
-        return incomplete(check, "offline checker could not be started")
+        return failed("offline checker could not be started")
 
     if return_code not in (0, 1, 2):
-        return incomplete(check, "checker exited unexpectedly")
+        return failed("checker exited unexpectedly")
     try:
         result = json.loads(output.decode("utf-8"))
         record = result["checks"][check]
@@ -291,7 +303,7 @@ def run_check(root: Path, tool_name: str) -> dict[str, Any]:
                     "checker result exceeded the 128-KiB limit",
                     "checker failed before producing complete evidence"):
                 reason = "checker reported incomplete evidence"
-            return incomplete(check, reason)
+            return failed(reason)
         # One --only checker was requested with --fail-on never. Mismatches
         # must not yield a misleading complete/clean MCP tool response.
         if (type(record["exit_code"]) is not int
@@ -302,10 +314,12 @@ def run_check(root: Path, tool_name: str) -> dict[str, Any]:
         if check == "entry_points":
             if not isinstance(record.get("report"), dict):
                 raise ValueError("missing entry-point report")
+            if record["report"].get("profile", "public") != profile:
+                raise ValueError("unexpected entry-point profile")
         elif not isinstance(record.get("diagnostics"), list):
             raise ValueError("missing link diagnostics")
     except (UnicodeError, ValueError, KeyError, TypeError):
-        return incomplete(check, "checker returned an invalid report")
+        return failed("checker returned an invalid report")
     return {
         "checker": check, "state": record["state"],
         "exit_code": record["exit_code"], "evidence": record,
@@ -313,7 +327,7 @@ def run_check(root: Path, tool_name: str) -> dict[str, Any]:
     }
 
 
-def make_server(root: Path):
+def make_server(root: Path, profile: str = "public"):
     """Create fixed-root tools, a bundled resource and a user-selected prompt."""
     from mcp.server import MCPServer  # Optional dependency, v2.
     server = MCPServer("BeautifulRepo local read-only audit")
@@ -321,7 +335,7 @@ def make_server(root: Path):
     @server.tool()
     def audit_repository() -> dict[str, Any]:
         """Inspect local README, license, contribution and trust entry points."""
-        return run_check(root, "audit_repository")
+        return run_check(root, "audit_repository", profile)
 
     @server.tool()
     def check_documentation_links() -> dict[str, Any]:
@@ -362,6 +376,8 @@ def make_server(root: Path):
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True, help="absolute path to one stable repository")
+    parser.add_argument("--profile", choices=PROFILES, default="public",
+                        help="maintainer-selected entry-point audience; fixed for this server")
     args = parser.parse_args(argv)
     try:
         root = allowed_root(args.root)
@@ -369,7 +385,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"BeautifulRepo MCP: {exc}", file=sys.stderr)
         return 2
     try:
-        server = make_server(root)
+        server = make_server(root, args.profile)
     except ImportError:
         print("BeautifulRepo MCP requires optional mcp==2.3.0 (SDK v2).", file=sys.stderr)
         return 2

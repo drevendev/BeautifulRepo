@@ -81,9 +81,10 @@ python -I tools/audit_bundle.py ../team-repository --profile internal --format j
 
 This selects the audience for entry-point findings only; both local link
 checks retain their own coverage and exit codes. The experimental
-[MCP adapter](local-mcp.md#audit-tools) still uses `public`, including when
-the target is private. Use the offline CLI for audience-specific evidence
-rather than assuming a model prompt can change the adapter's profile.
+[MCP adapter](local-mcp.md#audit-tools) also accepts a maintainer-selected
+startup profile in a development checkout containing that option. Its older
+immutable installation pin remains public-only. A model prompt cannot
+change either adapter's profile.
 
 ## Findings you can act on
 
