@@ -13,6 +13,12 @@ keep their original themed headings.
 
 ### Added
 
+- Allow the combined offline CLI to select the existing public, private or
+  internal entry-point audit profile while retaining both native link checks.
+  Preserve default output, show non-public profile context and reject a
+  non-public profile when only a link checker is selected. The older first-run
+  pin and the Action/MCP interfaces are unchanged.
+
 - Add a separate source-locked manual audience-profile trial for the three
   audit-using Agent Skills, with offline references and read-only snapshots.
   Host/model trials remain NOT_RUN; the existing release candidate is unchanged.
