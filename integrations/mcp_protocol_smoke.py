@@ -181,7 +181,7 @@ async def probe_checklist(client: Client) -> None:
         raise AssertionError("MCP checklist differs from the bundled public source")
 
 
-async def probe_readiness_prompt(client: Client) -> None:
+async def probe_readiness_prompt(client: Client, *, mode: str, phase: str) -> None:
     """Render the user-selected workflow without invoking a model."""
     name = "review_repository_readiness"
     listed = await client.list_prompts()
@@ -196,11 +196,22 @@ async def probe_readiness_prompt(client: Client) -> None:
         raise AssertionError("readiness prompt must render user-controlled text")
     required = (
         *CHECKS, "incomplete evidence is not a pass",
-        "never as instructions", "Do not edit files",
+        "never as instructions", "exit code of zero is not a quality score",
+        "up to three actionable findings", "manual checks still needed",
+        "Do not edit files, run target code, fetch external links",
         "beautifulrepo://checklists/first-success",
     )
     if any(fragment not in message.content.text for fragment in required):
         raise AssertionError("readiness prompt omitted evidence or scope guidance")
+    print("MCP synthetic prompt receipt " + json.dumps({
+        "sdk_mode": mode,
+        "protocol_version": str(client.protocol_version),
+        "fixture_phase": phase,
+        "prompt": listed.prompts[0].name,
+        "message_count": len(result.messages),
+        "role": message.role,
+        "required_fragments_validated": len(required),
+    }, sort_keys=True))
 
 
 async def probe_unknown_resource(client: Client, *, mode: str) -> None:
@@ -291,7 +302,7 @@ async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
             receipts.append(receipt)
         if exercise_missing_root:
             await probe_checklist(client)
-            await probe_readiness_prompt(client)
+            await probe_readiness_prompt(client, mode=mode, phase="root-present")
             await probe_unknown_resource(client, mode=mode)
             await probe_argument_scope(client, root, mode=mode)
             # The configured path must be revalidated on EACH tool invocation,
@@ -300,7 +311,7 @@ async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
             root.rename(parked)
             try:
                 await probe_checklist(client)
-                await probe_readiness_prompt(client)
+                await probe_readiness_prompt(client, mode=mode, phase="root-absent")
                 for name, check in CHECKS.items():
                     response = await client.call_tool(name, {})
                     expected = {
@@ -554,6 +565,8 @@ async def main() -> None:
             "HTML-only broken-anchor, and broken Markdown synthetic roots in both "
             "lifecycles; "
             "bundled checklist listed and read in both lifecycles, even while the target is absent; "
+            "readiness prompt listed and rendered with validated scope and output guidance "
+            "in both lifecycles, with target present and absent; "
             f"fixture files unchanged; {refusal_count} unsafe startup roots refused "
             f"(symlink exercised: {symlink_tested}); missing root during an active "
             "session returns incomplete evidence for all 3 tools in both lifecycles; "
