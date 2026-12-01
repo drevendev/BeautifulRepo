@@ -13,6 +13,11 @@ keep their original themed headings.
 
 ### Added
 
+- Allow the experimental development MCP server to select the entry-point
+  audience at startup, preserving argument-free tools and independent link
+  checks. Reject mismatched profile evidence and retain the requested profile
+  on incomplete non-public audits. The immutable trial pin is unchanged.
+
 - Allow the combined offline CLI to select the existing public, private or
   internal entry-point audit profile while retaining both native link checks.
   Preserve default output, show non-public profile context and reject a
