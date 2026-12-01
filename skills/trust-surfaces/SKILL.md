@@ -70,6 +70,14 @@ checklist. The installed local checker may be run with an explicit target:
 <py> -I "R/tools/repo_audit.py" "T" --format json --fail-on never
 ```
 
+Choose the local audit guidance profile from the audience the user establishes:
+append `--profile private` to the `repo_audit.py` command for a private target,
+or `--profile internal` for an internal target. For a public or unspecified
+audience use the default public guidance; do not infer actual GitHub visibility.
+Report the selected profile and say when visibility is unverified. Profile
+selection is not authorization to send confidential content to a model provider.
+Use the same profile when re-running the audit after an approved edit.
+
 Record actual exit status and findings. An audit report checks *files*,
 not whether a GitHub reporting setting is enabled or someone reads reports.
 Inherited organization policies and live settings are **Not verified** unless

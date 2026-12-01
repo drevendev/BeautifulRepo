@@ -387,6 +387,36 @@ The skill audits the current repository unless you name another path. Before run
 anything, it states which repository it will audit. If most link findings come from
 vendored or archived Markdown, it asks before excluding them.
 
+### Choose an audience for the audit
+
+When auditing a private team repository, do not treat the absence of an
+open-source licence as a public contribution blocker or as permission to
+reuse the code. Establish the intended audience with the maintainer; model
+provider data authorization is a separate prerequisite.
+
+The local checker already accepts `--profile public` (default),
+`--profile private` and `--profile internal`. For example, from a trusted
+BeautifulRepo checkout, a maintainer can run the private profile directly
+without invoking an agent:
+
+```text
+python -I tools/repo_audit.py "/absolute/path/to/target" --format json --fail-on never --profile private
+```
+
+In this profile, a missing licence is informational (`license.missing`),
+while a readable Markdown README without an explicit owner/contact section
+can produce `readme.owner_contact` (warning). These are local source findings,
+not a verified licence grant or working internal support route. The JSON
+includes `"profile": "private"`; exit 0 with `--fail-on never` does not mean
+that all findings are resolved. Local link checks are unchanged.
+
+The development skills on `master` explicitly instruct the agent to select
+the audience profile for audit, README proposals and trust review. The older
+pinned candidate above contains the CLI option, but its skill instructions
+are unchanged; a model selecting the correct flag in either host has not
+been observed. Use the same profile for before/after evidence and report
+unverified visibility rather than querying GitHub without permission.
+
 ## Improve a README (development version only)
 
 The `improve-readme` skill on `master` is **not included in the pinned

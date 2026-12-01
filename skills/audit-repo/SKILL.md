@@ -78,6 +78,13 @@ Always pass `T` explicitly, run in isolated mode (`-I`), and quote paths:
 <py> -I "R/tools/html_navigation.py" --root "T"
 ```
 
+Choose the local audit guidance profile from the audience the user establishes:
+append `--profile private` to the `repo_audit.py` command for a private target,
+or `--profile internal` for an internal target. For a public or unspecified
+audience use the default public guidance; do not infer actual GitHub visibility.
+Report the selected profile and say when visibility is unverified. Profile
+selection is not authorization to send confidential content to a model provider.
+
 - The link checkers exit with 1 when they find broken destinations. That is a result,
   not a crash. Read the findings on stderr.
 - `.git` and `node_modules` are always skipped. If most link findings come from
