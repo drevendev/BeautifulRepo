@@ -147,6 +147,39 @@ and separate `checks`: `entry_points`, `markdown_links`, and
 `repo_audit.py` report; link results retain their native diagnostics and inspected-source counts. A `state: incomplete` entry has a generic reason
 instead of pretending an unrun or truncated check passed.
 
+## Audit a private or internal repository
+
+The combined CLI in **Unreleased** source now accepts the same audience
+profiles as the [entry-point audit](repository-audit.md#choose-a-profile-explicitly).
+Choose the audience yourself; the tool never detects GitHub visibility.
+From a reviewed BeautifulRepo checkout containing this option (not the older
+immutable first-run pin above):
+
+```bash
+python -I tools/audit_bundle.py ../team-repository --profile internal --fail-on warning --format json
+```
+
+Use `private` for a private project and `public` (the unchanged default)
+for a public project. In a synthetic README with a recognizable owner
+section but no dedicated license, the private/internal profile reports
+`license.missing` as informational instead of a warning. A missing owner
+section can still produce a warning. Do not invent a license or contact
+to clear either finding.
+
+The profile changes only the entry-point audit; both local-link checkers
+retain exactly the same scope and failure behavior. An unresolved link
+still produces exit 1 even with `--fail-on never`. Non-public profiles
+are rejected with exit 2 when `--only` selects a link checker, because
+no entry-point audit would run. JSON preserves the native nested
+`report.profile` field for non-public reports; text and HTML identify the
+selected non-public profile. Keep the same profile when comparing reports.
+
+The pinned first-run checkout above does not expose this combined option.
+If you are using that pin, run the entry-point audit separately with
+`python -I tools/repo_audit.py ../team-repository --profile internal`
+and the two local link checkers independently. Neither the new combined
+option nor the older profile is evidence of actual access rights.
+
 ## Boundaries and privacy
 
 The wrapper imports only the three fixed, checked-in Python checker modules,
