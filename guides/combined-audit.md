@@ -172,7 +172,11 @@ still produces exit 1 even with `--fail-on never`. Non-public profiles
 are rejected with exit 2 when `--only` selects a link checker, because
 no entry-point audit would run. JSON preserves the native nested
 `report.profile` field for non-public reports; text and HTML identify the
-selected non-public profile. Keep the same profile when comparing reports.
+selected non-public profile. If the entry-point check is incomplete, JSON
+instead records `checks.entry_points.requested_profile` for a non-public
+selection; text and HTML label it as requested, not verified. Exit 2 still
+means incomplete evidence, even if both link checks pass. Keep the same
+profile when comparing reports.
 
 The pinned first-run checkout above does not expose this combined option.
 If you are using that pin, run the entry-point audit separately with

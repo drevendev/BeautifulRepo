@@ -299,6 +299,47 @@ class AuditBundleTests(unittest.TestCase):
                             for item in result["checks"].values()))
         self.assertNotIn("private diagnostic", json.dumps(result))
 
+    def test_incomplete_entry_point_preserves_requested_nonpublic_profile(self):
+        public_report = {
+            "state": "complete", "exit_code": 0,
+            "report": {"schema_version": 1, "findings": [],
+                       "summary": {"error": 0, "warning": 0, "info": 0}},
+        }
+        oversized = {"state": "complete", "exit_code": 0,
+                     "report": {"findings": ["x" * (bundle.RESULT_LIMIT + 1)]}}
+        for profile in ("private", "internal"):
+            for failure in (RuntimeError("private diagnostic"), public_report, oversized):
+                with self.subTest(profile=profile, failure=type(failure).__name__):
+                    def check(name, *args, failure=failure, **kwargs):
+                        if name == "entry_points":
+                            if isinstance(failure, Exception):
+                                raise failure
+                            return failure
+                        return {"state": "complete", "exit_code": 0, "diagnostics": [],
+                                "checked_destinations": 0, "inspected_markdown_files": 0}
+                    with patch.object(bundle, "check_once", side_effect=check):
+                        result, code = bundle.run_bundle(self.repo, profile=profile,
+                                                         fail_on="never")
+                    self.assertEqual(2, code)
+                    self.assertEqual(2, result["exit_code"])
+                    item = json.loads(json.dumps(result))["checks"]["entry_points"]
+                    self.assertEqual("incomplete", item["state"])
+                    self.assertIsNone(item["exit_code"])
+                    self.assertEqual(profile, item["requested_profile"])
+                    self.assertNotIn("report", item)
+                    for name in ("markdown_links", "html_navigation"):
+                        self.assertEqual("complete", result["checks"][name]["state"])
+                        self.assertNotIn("requested_profile", result["checks"][name])
+                    for render in (bundle.render_text, bundle.render_html):
+                        output = render(result)
+                        self.assertIn(f"Requested audit profile: {profile}", output)
+                        self.assertNotIn("private diagnostic", output)
+        with patch.object(bundle, "check_once", side_effect=RuntimeError("failure")):
+            result, code = bundle.run_bundle(self.repo)
+        self.assertEqual(2, code)
+        self.assertTrue(all("requested_profile" not in item
+                            for item in result["checks"].values()))
+
     def test_invalid_audit_payload_is_not_silently_passed(self):
         with patch.object(bundle, "check_once", return_value={
             "state": "complete", "exit_code": 0, "report": {"schema_version": 1}
