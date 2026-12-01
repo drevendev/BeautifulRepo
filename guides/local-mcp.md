@@ -179,6 +179,25 @@ rendered accessibility test, GitHub write, README editor or repository runner
 is included. All three tools are **argument-free**: their root is fixed when
 the server starts, so the model cannot select another directory.
 
+**Audience limitation:** both the immutable installation pin below and the
+current development adapter use the default `public` entry-point audit
+profile. Selecting a different audience in a prompt does not change the
+server's checker arguments. Do not interpret a missing-license warning as
+an instruction to publish or relicense private code; the public-profile
+result also does not check for the private/internal owner-contact rule.
+For an approved private or internal checkout, use the Unreleased offline
+CLI from a reviewed checkout instead (from the BeautifulRepo root):
+
+```bash
+python -I tools/audit_bundle.py ../team-repository --profile internal --format json
+```
+
+Choose `private` instead when appropriate. This runs the entry-point audit
+with the selected profile and both local link checkers independently.
+See [profile selection](repository-audit.md#choose-a-profile-explicitly) and
+apply the [confidentiality checklist](../checklists/confidentiality.md)
+before sharing any report. No MCP profile option or host trial is implied.
+
 Only use a trusted, stable local checkout containing synthetic or otherwise
 approved documentation. The adapter rejects relative, missing, redirected,
 home and filesystem root directories; it rechecks the bound path on each tool

@@ -73,6 +73,18 @@ Unreleased additions on `master`; they are **not** part of the v0.2.0
 Action pin used by the adoption-guide example. Use a reviewed checkout
 containing this change until a release includes it.
 
+The Unreleased combined offline CLI also accepts the same profile:
+
+```bash
+python -I tools/audit_bundle.py ../team-repository --profile internal --format json
+```
+
+This selects the audience for entry-point findings only; both local link
+checks retain their own coverage and exit codes. The experimental
+[MCP adapter](local-mcp.md#audit-tools) still uses `public`, including when
+the target is private. Use the offline CLI for audience-specific evidence
+rather than assuming a model prompt can change the adapter's profile.
+
 ## Findings you can act on
 
 **Entry-point availability:** missing or empty README; missing or empty dedicated license
