@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a disposable browser-save verification recipe for game repositories,
+  distinguishing reload, later sessions, version migration, reset and hosted
+  embed evidence; do not infer save compatibility from a successful launch.
+
 - Explain how to choose full-release, preview and direct-asset links and inspect
   release metadata without confusing a published release with a verified binary
   download or installation. Separate authorized maintainer verification from
