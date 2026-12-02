@@ -237,6 +237,11 @@ or synchronization mechanism.
 
 ### A disposable save-compatibility trial
 
+This is a maintainer procedure. The offline `improve-readme` skill uses it
+as writing guidance only; running game builds or accessing hosted previews
+requires separate explicit authorization. Without supplied evidence, mark the
+corresponding save behavior not verified.
+
 Use a fresh browser profile and synthetic progress, never a player's real
 save or account. With the maintainer's permission, test the exact old and
 new builds in their intended launch contexts. For each row record the build
