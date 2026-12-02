@@ -292,3 +292,52 @@ Do not call a historical CI log an independent clean-clone result, a test
 of a later merged revision, or evidence of editorial quality. No new
 upstream execution, failure-path test, artifact download or target change
 was performed for this review.
+
+## Observed engine CI output — reviewed 2026-12-02
+
+The engine's [PR #42](https://github.com/drevendev/Quillgrain/pull/42)
+also supplies a concrete first-success receipt. Its
+[synthetic-check workflow](https://github.com/drevendev/Quillgrain/actions/runs/43709040138)
+ran on 2026-11-15. Both the [Python 3.11 job](https://github.com/drevendev/Quillgrain/actions/runs/43709040138/job/132796400281)
+and [Python 3.14 job](https://github.com/drevendev/Quillgrain/actions/runs/43709040138/job/132796400126)
+logged checkout `92c76121bee00f0e0ff1f6d17a3798ba9c9d700c` (the
+synthetic PR merge checkout, not PR head
+`698cc6698758c209f5c51712ec2deae508195da9` or the final merged engine
+revision). Both installed Quillgrain 0.1.0rc5 and reported 203 passing Python
+tests. Both completed the following two workflow steps successfully:
+
+```sh
+qg pack build --pack examples/synthetic/common --register essay --public --out out/demo
+qg check --draft examples/synthetic/draft.md --context out/demo/context.json --out out/check.json
+```
+
+This is the observed stdout from the check step in both jobs, reformatted
+for readability without changing the values:
+
+```json
+{
+  "coverage": {
+    "executed_rule_ids": ["synthetic.no-unshipped"],
+    "human_review_rule_ids": ["synthetic.clarity"],
+    "mechanical_coverage": "EXECUTED",
+    "unavailable_character_rule_ids": [],
+    "voice_quality": "NOT_MEASURED"
+  },
+  "findings": 0,
+  "human_review_checks": 1
+}
+```
+
+**How to present this first success:** show the mechanical coverage and the
+remaining human check alongside the zero finding count. Zero findings is
+not proof of prose quality. The job reports success for the command, but
+the log does not print a separate numeric process exit code or the contents
+of `out/check.json`; this excerpt is stdout, not that file. The build step
+also reports a synthetic demonstration with no author claim.
+
+Unlike the earlier Common pack receipt, this run uses the engine's bundled
+synthetic pack and rc5, not the separate Common pack's rc4 dependency pin.
+Both logs support the same bounded engine result; neither establishes a
+fresh reader-side clone, a missing-context failure transcript, a model-host
+skill invocation, or the current private reporting capability. No target
+repository was edited or executed by BeautifulRepo during this review.
