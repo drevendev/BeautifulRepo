@@ -13,6 +13,11 @@ keep their original themed headings.
 
 ### Added
 
+- Make the development MCP readiness prompt audience-aware: distinguish observed
+  and requested profiles, avoid visibility inference, and remind reviewers to
+  check findings for confidential details before sharing. The tool schema,
+  immutable trial pin and host/model evidence remain unchanged.
+
 - Add a disposable browser-save verification recipe for game repositories,
   distinguishing reload, later sessions, version migration, reset and hosted
   embed evidence; do not infer save compatibility from a successful launch.
