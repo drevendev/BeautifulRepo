@@ -61,6 +61,61 @@ and [release API](https://docs.github.com/en/rest/releases/releases)
 were consulted **2026-11-14**; provider state must be rechecked for any
 current release claim.
 
+## Verify a download link, not just a release page
+
+Choose the destination to match the reader's intent:
+
+- **Current full release:** use `/releases/latest` for a moving pointer.
+  Drafts and prereleases are not eligible for GitHub's Latest designation,
+  and maintainers can control that designation. Do not infer the destination
+  from tag sorting, commit dates or the highest version number.
+- **Opt-in preview:** link the specific published prerelease and label it
+  as a preview. Do not send readers looking for a stable build there.
+- **Reproduce a particular version:** link its version-specific release and
+  record the resolved tag's commit. Neither the Latest pointer nor an
+  unverified tag name is an immutable record of the artifact bytes.
+- **Direct binary download:** link an actual uploaded asset. GitHub supports
+  `/releases/latest/download/asset-name.zip`, but the named asset must exist
+  on the release selected by Latest. An automatically generated source archive
+  is not evidence that a runnable binary was uploaded.
+
+### Read-only release metadata preflight
+
+With GitHub CLI installed and suitable read access, replace `OWNER/REPO`
+and inspect the result before adding a moving download link:
+
+```sh
+gh api repos/OWNER/REPO/releases/latest --jq '{tag_name, draft, prerelease, published_at, html_url, assets: [.assets[] | {name, state, size, digest, browser_download_url}]}'
+```
+
+Record the date, selected tag and actual asset name. For a pinned version,
+substitute `repos/OWNER/REPO/releases/tags/vX.Y.Z` in the same command.
+Check the tag ref separately as above; an annotated tag may require dereferencing
+to obtain its commit. If the response is inaccessible or fails, stop and mark
+the link unverified. If the intended asset is missing or not uploaded, link to
+the release notes instead of inventing a filename. For private repositories,
+keep metadata and download URLs within the authorized audience.
+
+**Fictional example (not a live release):** a project publishes v1.4.0 with
+`tool-linux.zip`, and v1.5.0-rc.1 with `tool-preview.zip`. If Latest selects
+v1.4.0, a link to `releases/latest/download/tool-preview.zip` cannot select
+the preview asset. Provide a separately labelled version-specific preview link.
+If the next full release renames its Linux asset, recheck the moving download
+link before claiming it still works.
+
+A metadata response is not a successful download or install. Separately
+retrieve the intended asset in a disposable environment, compare its bytes
+with a trusted checksum or available digest, and test the documented first
+command on the stated platform before claiming that route works. A matching
+digest alone does not establish safety, provenance or runtime compatibility.
+
+Sources reviewed **2026-12-02**:
+[GitHub release API](https://docs.github.com/en/rest/releases/releases),
+[release link syntax](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases)
+and [release asset API](https://docs.github.com/en/rest/releases/assets).
+The commands above are a source-reviewed recipe, not an observed download,
+installation or publication by BeautifulRepo.
+
 ## Write for the person upgrading
 
 Start with the result and the affected audience. A useful note answers:
