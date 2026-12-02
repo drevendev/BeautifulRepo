@@ -4,6 +4,13 @@ A release note is a **user-facing explanation of one shipped state**: what chang
 who is affected, whether action is required, and where to verify the details.
 It is not a pasted list of commits, internal tickets, or pull request titles.
 
+**Execution boundary:** the provider queries, asset retrieval and upgrade tests
+in this guide are maintainer procedures requiring separate authorization for
+network access and any execution. The offline `draft-release-notes` skill uses
+this guide as writing guidance only; it must not run those procedures. Without
+supplied evidence, report publication, download and upgrade checks as
+**Not verified**, rather than trying to obtain that evidence online.
+
 ## Do not confuse the artifacts
 
 - A **Git tag** identifies a commit in the repository history.
