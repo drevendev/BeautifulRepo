@@ -37,6 +37,10 @@ Restart/quit: {{ACTUAL_CONTROLS}}
 
 Progress/save/reset: {{OBSERVED_PERSISTENCE_AND_MIGRATION_BEHAVIOR}}
 
+For browser games, identify the tested build and launch context for reload,
+reopen, upgrade and reset. Mark untested cases explicitly; see the
+[save verification recipe](../guides/game-repositories.md#verify-browser-saves-before-promising-persistence).
+
 ## Build from source
 
 Prerequisites: {{TESTED_ENGINE_RUNTIME_AND_DEPENDENCY_VERSIONS}}

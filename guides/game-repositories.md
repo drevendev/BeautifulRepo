@@ -222,6 +222,67 @@ tokens, local usernames and save data before sharing logs. Only record an
 itch.io launch after observing the exact uploaded build in its actual embed;
 neither this record nor the local server grants permission to upload.
 
+## Verify browser saves before promising persistence
+
+For a browser game using Web Storage, distinguish an in-session checkpoint,
+a reload, a later browser session and an upgrade. A working launch is not
+evidence of any of these. In the normal origin-based storage model,
+`localStorage` is scoped to the scheme, host and port, not the URL path;
+`sessionStorage` is also scoped to a tab. An iframe may have a different
+origin from the visible store page, and browser privacy policies may restrict
+or partition embedded storage. Private browsing may discard local state when
+the private session ends. Do not promise that saves follow a player across
+devices, origins or embed modes unless you have tested an actual migration
+or synchronization mechanism.
+
+### A disposable save-compatibility trial
+
+This is a maintainer procedure. The offline `improve-readme` skill uses it
+as writing guidance only; running game builds or accessing hosted previews
+requires separate explicit authorization. Without supplied evidence, mark the
+corresponding save behavior not verified.
+
+Use a fresh browser profile and synthetic progress, never a player's real
+save or account. With the maintainer's permission, test the exact old and
+new builds in their intended launch contexts. For each row record the build
+IDs, browser version, launch mode, observed result and any error. These are
+test scenarios, **not observed results**:
+
+| Scenario | What to verify |
+| --- | --- |
+| New game, then reload | Create a recognizable checkpoint; the expected progress returns or the game explicitly says it does not save. |
+| Close and reopen the browser | Check the documented persistence policy in the same profile and launch context. |
+| Old build to new build | Create progress using the old build, load the new build without clearing storage, and verify migration or an explicit incompatibility warning. |
+| New build with storage unavailable | Check that the player gets an accurate warning or a documented no-save mode, rather than a false save confirmation. |
+| Reset | Reset only the game's own save; confirm an unrelated synthetic storage key remains intact. |
+| Hosted embed | Repeat the relevant checks in the actual authorized preview, including its launch mode; do not infer this outcome from a local origin. |
+
+If there is no migration mechanism, state the expected reset behavior before
+an update. Avoid blanket storage clearing: namespace save keys and version
+the saved format, preserving unrelated application data. Test recovery from
+an incompatible save separately from the happy path. Never ask a player to
+paste private save contents or disable browser privacy protections to make
+a test pass.
+
+**Fictional comparison:** moving a test page from
+`http://localhost:8000/v1/index.html` to
+`http://localhost:8000/v2/index.html` leaves its origin unchanged; moving to
+port 8001 changes it. This predicts a storage boundary, not the outcome of
+a particular game's save migration. The hosted iframe may have additional
+constraints.
+
+A short reader-facing note could be: "Progress is stored locally in the
+browser. Reload: verified on [build and browser]. Upgrade from [version]:
+not verified. Other browsers, private browsing and hosted embed: not
+verified." Replace each placeholder with actual evidence; the sample is
+not a tested game claim.
+
+Sources re-read **2026-12-02**: [MDN Web Storage API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API),
+[MDN origin definition](https://developer.mozilla.org/en-US/docs/Glossary/Origin),
+[MDN Storage Access API](https://developer.mozilla.org/en-US/docs/Web/API/Storage_Access_API)
+and [itch.io HTML5 upload guide](https://itch.io/docs/creators/html5).
+This is a manual verification recipe, not a browser or hosted-storage test.
+
 ## Screenshots, motion and store presentation
 
 Use a real gameplay still before any large animation. Include descriptive
