@@ -89,15 +89,20 @@ Record the full Git SHA of each target and the auditor, the interpreter version,
 OS and observation date. A SHA alone does not establish a clean checkout.
 
 For a POSIX shell, run this from the trusted auditor checkout. Replace both
-paths: the target must be an already prepared snapshot, and the evidence directory
+paths and the audit audience: the target must be an already prepared snapshot, and the evidence directory
 must be new, outside both checkouts, with an existing trusted private parent.
 Repeat for the after snapshot with a different evidence directory.
 
 ```bash
 target='/absolute/path/to/target-snapshot'
 evidence='/absolute/path/to/new-case-evidence'
+profile='public'
 (
   set -eu
+  case "$profile" in
+    public|private|internal) ;;
+    *) printf '%s\n' 'Choose public, private or internal.' >&2; exit 2 ;;
+  esac
   umask 077
   mkdir "$evidence"
   capture() {
@@ -106,14 +111,16 @@ evidence='/absolute/path/to/new-case-evidence'
     "$@" > "$evidence/$name.out" 2> "$evidence/$name.err" || status=$?
     printf '%s\n' "$status" > "$evidence/$name.status"
   }
-  capture audit python -I tools/repo_audit.py "$target" --profile public --format json --fail-on never
+  capture audit python -I tools/repo_audit.py "$target" --profile "$profile" --format json --fail-on never
   capture markdown python -I tools/docs_links.py --root "$target"
   capture html python -I tools/html_navigation.py --root "$target"
 )
 ```
 
-Select the appropriate profile for non-public targets; do not publish their
-evidence. The capture block continues after a nonzero checker exit so all three
+Set `profile` to `private` or `internal` for those audiences; the example
+uses `public`. An invalid profile stops before creating evidence or running
+any checker. The link-check commands and their failure behavior are unchanged.
+Do not publish evidence from non-public targets. The capture block continues after a nonzero checker exit so all three
 independent results can be inspected. Its own success means only that the capture
 steps completed, **not** that the checks passed. Inspect every status, stdout and
 stderr file; a missing, incomplete or invalid report, launch failure or unexpected
@@ -127,10 +134,11 @@ publishing excerpts.
 If a POSIX shell is unavailable, save the following Python 3.11+ block as
 `capture_case.py` in a trusted private directory **outside both checkouts**.
 Run it from the pinned auditor checkout with the same trusted Python interpreter
-used for the audit. Pass two absolute paths (quote paths with spaces):
+used for the audit. Pass two absolute paths (quote paths with spaces) and
+the explicit audience (`public`, `private` or `internal`):
 
 ```powershell
-python -I "C:\private\capture_case.py" "C:\snapshots\target" "C:\private\case-before"
+python -I "C:\private\capture_case.py" "C:\snapshots\target" "C:\private\case-before" public
 ```
 
 ```python
@@ -138,10 +146,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-if len(sys.argv) != 3:
-    raise SystemExit("usage: capture_case.py TARGET NEW_EVIDENCE_DIR")
+if len(sys.argv) != 4:
+    raise SystemExit("usage: capture_case.py TARGET NEW_EVIDENCE_DIR PROFILE")
+profile = sys.argv[3]
+if profile not in ("public", "private", "internal"):
+    print("Choose public, private or internal.", file=sys.stderr)
+    raise SystemExit(2)
 auditor = Path.cwd().resolve()
-target, evidence = map(Path, sys.argv[1:])
+target, evidence = map(Path, sys.argv[1:3])
 if not target.is_absolute() or not evidence.is_absolute():
     raise SystemExit("use absolute target and evidence paths")
 target, evidence = target.resolve(), evidence.resolve()
@@ -151,7 +163,7 @@ if any(evidence.is_relative_to(root) for root in (auditor, target)):
     raise SystemExit("evidence must be outside both checkouts")
 
 checks = (
-    ("audit", "repo_audit.py", [str(target), "--profile", "public",
+    ("audit", "repo_audit.py", [str(target), "--profile", profile,
                              "--format", "json", "--fail-on", "never"]),
     ("markdown", "docs_links.py", ["--root", str(target)]),
     ("html", "html_navigation.py", ["--root", str(target)]),
@@ -170,6 +182,10 @@ for name, tool, args in checks:
 ```
 
 The path example is illustrative; substitute your own existing directories.
+Supply the same audience for before and after; check the audit JSON's `profile`
+field (`public` is represented by its absence in schema v1). The portable
+recipe rejects an invalid audience before creating the evidence directory.
+Audience selection affects entry-point advice only; it is not access control.
 On POSIX the new directory requests mode `0700`; on Windows, choose a parent
 whose ACL already restricts access. The script does not configure ACLs. As in
 the shell recipe, the output directory must not already exist, and all paths
