@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Clarify the Quillgrain case index and add an evidence map that separates
+  historical source observations, proposed commands and observed upstream CI
+  output from the still-unverified before/after case.
+
 - Record observed Quillgrain engine synthetic CLI output from two upstream
   Python CI jobs, distinguishing stdout, mechanical coverage and remaining
   human review from a reader-side clean clone or editorial-quality result.

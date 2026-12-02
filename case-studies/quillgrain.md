@@ -6,9 +6,34 @@ no commands were executed in a clean checkout, and no accessibility, model or
 human editorial-quality result was measured.
 
 This is a practical intake for [the real-case workflow](README.md), not an
-endorsement of untested instructions. The target PR, after-merge snapshot, actual
-stdout/stderr, private-reporting verification and rendered evidence are still
-missing. BeautifulRepo maintenance does **not** authorize changing either target.
+endorsement of untested instructions. At that initial intake, the target PR,
+after-merge snapshot, actual stdout/stderr, private-reporting verification and
+rendered evidence were still missing. BeautifulRepo maintenance does **not**
+authorize changing either target.
+
+## Evidence map — updated 2026-12-02
+
+This case now includes historical upstream CI output as well as pinned source
+observations. Choose the evidence that matches the claim you want to make:
+
+- [Original source baseline](#target-and-pinned-source) — inspected README,
+  package metadata and reporting instructions; no local execution.
+- [Engine and agent-skill follow-up](#follow-up-the-first-success-route-changed-source-review-2026-11-16)
+  — source observations, not proof of skill discovery or invocation.
+- [Pinned two-repository trial](#2026-11-29-a-copyable-pinned-two-repository-trial)
+  — a proposed Bash recipe, syntax-checked but not executed end to end.
+- [Common pack CI output](#observed-upstream-ci-output--reviewed-2026-11-29)
+  — observed upstream validation and public build output using engine rc4.
+- [Engine CLI CI output](#observed-engine-ci-output--reviewed-2026-12-02)
+  — observed upstream synthetic check stdout using engine rc5 on two Python
+  versions; editorial quality remains unmeasured.
+
+**Still open:** an independent clean-checkout run with observed exit codes,
+a missing-context failure transcript, an actual report artifact inspection,
+live private-reporting verification, host invocation and rendered
+accessibility evidence. The case also lacks an authorized target-side
+intervention and paired before/after audits. The upstream receipts below do
+not close those gaps. See [case #83](https://github.com/drevendev/BeautifulRepo/issues/83).
 
 ## Target and pinned source
 
