@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
@@ -57,7 +58,8 @@ def inspect_svg(raw: bytes) -> dict[str, object]:
         ("aria-labelledby", "title", "title"),
         ("aria-describedby", "desc", "description"),
     ):
-        references = root.get(attribute, "").split()
+        # ID references use ASCII whitespace, not Python's Unicode whitespace.
+        references = re.findall(r"[^ \t\n\r\f]+", root.get(attribute, ""))
         if not references or len(set(references)) != len(references):
             raise ValueError(f"{attribute} must contain unique, nonempty ID references")
         texts = []
