@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Record observed Quillgrain engine synthetic CLI output from two upstream
+  Python CI jobs, distinguishing stdout, mechanical coverage and remaining
+  human review from a reader-side clean clone or editorial-quality result.
+
 - Exercise private and internal MCP startup profiles over real SDK stdio in
   both lifecycle modes, including audience-specific findings, independent link
   diagnostics, attempted profile overrides and missing-root recovery. The
