@@ -384,7 +384,10 @@ python -I tools/mermaid_svg_check.py capture.svg --format json
 ```
 
 Exit 0 reports `STRUCTURE_PASS`, the captured bytes' SHA-256 and resolved
-texts; exit 1 reports an absent/ambiguous/empty reference or invalid SVG
+texts. ID references are split only on ASCII whitespace, not Unicode spaces
+such as U+00A0 (nonbreaking space); other characters remain part of the exact ID.
+See the [HTML reflected element-list algorithm](https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#reflecting-content-attributes-in-idl-attributes)
+(reviewed 2026-12-02). Exit 1 reports an absent/ambiguous/empty reference or invalid SVG
 structure; exit 2 reports an unreadable path. The file must be ordinary,
 UTF-8 XML of at most 1 MiB; NUL bytes, DTD/entity declarations and symlinked
 input files are rejected. The tool never fetches GitHub, runs SVG scripts,

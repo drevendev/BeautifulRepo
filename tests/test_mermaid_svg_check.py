@@ -49,6 +49,42 @@ class MermaidSvgCheckTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, result.stdout)
                 self.assertIn("FAIL:", result.stderr)
 
+    def test_non_ascii_whitespace_does_not_split_id_references(self):
+        body = (
+            "<title id='name'>First</title><title id='next'>Success</title>"
+            "<desc id='detail'>Promise</desc><desc id='more'>Example</desc>"
+        )
+        for separator in ("&#160;", "&#8195;", "&#8232;"):
+            for bad in (
+                svg(named=f"name{separator}next", body=body),
+                svg(described=f"detail{separator}more", body=body),
+            ):
+                with self.subTest(bad=bad):
+                    result = self.run_tool(bad)
+                    self.assertEqual(result.returncode, 1, result.stdout)
+                    self.assertIn("reference is missing or ambiguous", result.stderr)
+
+    def test_ascii_whitespace_and_reference_order(self):
+        body = (
+            "<title id='name'>First</title><title id='next'>Success</title>"
+            "<desc id='detail'>Promise</desc><desc id='more'>Example</desc>"
+        )
+        result = self.run_tool(
+            svg(named=" next&#9;&#10;name&#13; ", described="detail  more", body=body),
+            "--format", "json",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        value = json.loads(result.stdout)
+        self.assertEqual(value["aria-labelledby"], ["next", "name"])
+        self.assertEqual(value["title"], "Success First")
+        self.assertEqual(value["aria-describedby"], ["detail", "more"])
+
+    def test_non_ascii_whitespace_is_preserved_in_exact_id(self):
+        body = "<title id='name&#160;next'>First success</title><desc id='detail'>Description</desc>"
+        result = self.run_tool(svg(named="name&#160;next", body=body), "--format", "json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["aria-labelledby"], ["name\u00a0next"])
+
     def test_invalid_xml_doctype_nul_and_large_input_reject(self):
         for bad, status in (
             ("<html/>", 1),
