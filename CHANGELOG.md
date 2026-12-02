@@ -15,7 +15,8 @@ keep their original themed headings.
 
 - Explain how to choose full-release, preview and direct-asset links and inspect
   release metadata without confusing a published release with a verified binary
-  download or installation.
+  download or installation. Separate authorized maintainer verification from
+  offline release-note drafting, which marks missing evidence as Not verified.
 
 - Make the audience explicit in the POSIX and portable case-evidence capture
   recipes, with private/internal regression cases and early rejection of
