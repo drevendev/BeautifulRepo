@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Explain how to choose full-release, preview and direct-asset links and inspect
+  release metadata without confusing a published release with a verified binary
+  download or installation.
+
 - Make the audience explicit in the POSIX and portable case-evidence capture
   recipes, with private/internal regression cases and early rejection of
   invalid profiles before evidence is written. Link checks remain independent.
