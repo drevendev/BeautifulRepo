@@ -37,7 +37,7 @@ class CaseStudyIndexTests(unittest.TestCase):
 
     def test_audit_recipe_captures_each_checker_in_isolated_mode(self):
         for command in (
-            'capture audit python -I tools/repo_audit.py "$target" --profile public '
+            'capture audit python -I tools/repo_audit.py "$target" --profile "$profile" '
             '--format json --fail-on never',
             'capture markdown python -I tools/docs_links.py --root "$target"',
             'capture html python -I tools/html_navigation.py --root "$target"',
@@ -70,13 +70,13 @@ class PortableCaseCaptureRecipeTests(unittest.TestCase):
         )
         self.index = (CASES / "README.md").read_text(encoding="utf-8")
 
-    def run_recipe(self):
+    def run_recipe(self, profile="public"):
         blocks = re.findall(r"^\x60{3}python\n(.*?)^\x60{3}$", self.index, re.M | re.S)
         (block,) = [item for item in blocks if "capture_case.py TARGET" in item]
         script = self.home / "capture_case.py"
         script.write_text(block, encoding="utf-8")
         return subprocess.run(
-            [sys.executable, "-I", str(script), str(self.target), str(self.evidence)],
+            [sys.executable, "-I", str(script), str(self.target), str(self.evidence), profile],
             cwd=ROOT, capture_output=True, text=True, timeout=40, check=False,
         )
 
@@ -104,6 +104,31 @@ class PortableCaseCaptureRecipeTests(unittest.TestCase):
         self.assertEqual(original, self.readme.read_bytes())
         self.assertEqual(["README.md"], sorted(item.name for item in self.target.iterdir()))
 
+    def test_explicit_nonpublic_profiles_retain_link_failures(self):
+        original = self.readme.read_bytes()
+        for profile in ("private", "internal"):
+            with self.subTest(profile=profile):
+                self.evidence = self.home / f"{profile} evidence"
+                result = self.run_recipe(profile)
+                self.assertEqual(0, result.returncode, result.stderr)
+                report = json.loads(self.read("audit", "out"))
+                self.assertEqual(profile, report["profile"])
+                self.assertEqual("0\n", self.read("audit", "status"))
+                missing = [item["severity"] for item in report["findings"]
+                           if item["rule_id"] == "license.missing"]
+                self.assertEqual(["info"], missing)
+                self.assertEqual("1\n", self.read("markdown", "status"))
+                self.assertIn("absent.md", self.read("markdown", "err"))
+                self.assertEqual("1\n", self.read("html", "status"))
+                self.assertIn("absent-heading", self.read("html", "err"))
+                self.assertEqual(original, self.readme.read_bytes())
+
+    def test_invalid_profile_stops_before_creating_evidence(self):
+        result = self.run_recipe("unknown")
+        self.assertEqual(2, result.returncode, result.stderr)
+        self.assertIn("Choose public, private or internal.", result.stderr)
+        self.assertFalse(self.evidence.exists())
+
     def test_existing_evidence_is_not_overwritten(self):
         self.evidence.mkdir()
         marker = self.evidence / "audit.out"
@@ -116,10 +141,11 @@ class PortableCaseCaptureRecipeTests(unittest.TestCase):
 
 @unittest.skipUnless(os.name == "posix" and shutil.which("sh"), "requires POSIX shell")
 class CaseCaptureRecipeTests(PortableCaseCaptureRecipeTests):
-    def run_recipe(self):
+    def run_recipe(self, profile="public"):
         blocks = re.findall(r"^\x60{3}bash\n(.*?)^\x60{3}$", self.index, re.M | re.S)
         (block,) = [item for item in blocks if item.startswith("target=")]
-        for name, value in (("target", self.target), ("evidence", self.evidence)):
+        for name, value in (("target", self.target), ("evidence", self.evidence),
+                            ("profile", profile)):
             assignment = f"{name}={shlex.quote(str(value))}"
             block, count = re.subn(
                 rf"^{name}=.*$", lambda _, assignment=assignment: assignment, block, flags=re.M
