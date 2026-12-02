@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Make the audience explicit in the POSIX and portable case-evidence capture
+  recipes, with private/internal regression cases and early rejection of
+  invalid profiles before evidence is written. Link checks remain independent.
+
 - Clarify the Quillgrain case index and add an evidence map that separates
   historical source observations, proposed commands and observed upstream CI
   output from the still-unverified before/after case.
