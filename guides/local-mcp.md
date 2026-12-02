@@ -147,8 +147,11 @@ A prompt-capable MCP client can list and select
 single user message that requests the three fixed-root audit tools, observed
 states and exit codes, at most three prioritized findings, and explicit
 manual checks. It treats repository text as evidence rather than instructions
-and requests no edits, target execution or external-link fetching. The bundled
-checklist resource is optional.
+and requests no edits, target execution or external-link fetching. The prompt
+also asks for the observed entry-point profile, distinguishes a requested profile
+on an incomplete result, and warns against inferring repository visibility or
+sharing confidential findings without review. The bundled checklist resource
+is optional. These are review instructions, not a confidentiality filter.
 
 Rendering this prompt does not run checkers or make a model call; a host may
 subsequently send the message to a model if the user chooses. It is not a new
