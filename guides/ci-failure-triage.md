@@ -39,6 +39,69 @@ include logs from other jobs; prefer the specific job in the Actions UI.
 Do **not** run commands copied from untrusted log text. Preserve only the
 minimal redacted excerpt needed to explain the failure.
 
+### When the required check has no run yet
+
+An expected check with no visible Actions run is not a failed test. First
+distinguish a missing run from a queued run, an approval wait, a skipped job,
+or a check attached to an older revision. Record the PR URL, current head
+SHA, expected check name and source, observation time, and whether a run ID
+exists. If none is visible, write `NO RUN OBSERVED`, not `FAIL` or `PASS`.
+
+From an authorized checkout, these read-only GitHub CLI queries help locate
+the evidence (replace `PR_NUMBER` and `HEAD_SHA` with actual values):
+
+```sh
+gh pr checks PR_NUMBER
+gh run list --commit HEAD_SHA --event pull_request --limit 50
+```
+
+A successful query with no matching runs is different from an access or
+network error. The list is bounded and filters by commit and event; also
+inspect the PR checks box and Actions UI for the PR's test merge commit and
+other expected check providers. No single empty list proves a trigger failed.
+
+Before requesting another attempt:
+
+- Inspect the workflow's enabled state, `on:` event/activity types, branch
+  and path filters, skip annotations, fork approvals and merge conflicts.
+  Verify the required check's exact name/source; a renamed or deliberately
+  filtered workflow may leave a required check pending.
+- If an existing run is queued or awaiting approval, do not create another
+  run just to hide the wait. If it failed, use the retry/repair distinction
+  below. If no run exists, there is no attempt to re-run.
+- When the workflow is configured for `pull_request` with the default
+  activity types (or explicitly includes `reopened`), an authorized
+  maintainer may consider closing and reopening the **same** open PR once,
+  after checking the impact on other automations, reviews and merge queues.
+  Record why this is appropriate, then verify the head is unchanged and
+  inspect the new run. Do not do this to somebody else's PR without
+  coordination, or use repeated close/reopen cycles as a polling mechanism.
+- A manually dispatched workflow may aid diagnosis if supported, but do
+  not assume its result satisfies a required PR check. Confirm the
+  actual check in the merge box. Never switch to a more privileged trigger,
+  loosen protection or push empty commits merely to obtain a green badge.
+
+If the run remains absent, classify the result as **INCOMPLETE / ESCALATE**:
+retain the observation and seek the smallest authorized investigation.
+Recovery of a run is not proof of the original trigger failure's cause.
+
+For an example of the **positive evidence to look for**, BeautifulRepo
+[PR #555](https://github.com/drevendev/BeautifulRepo/pull/555) has
+[Quality CI 46951071226](https://github.com/drevendev/BeautifulRepo/actions/runs/46951071226)
+with six successful jobs and an
+[exact-head review](https://github.com/drevendev/BeautifulRepo/pull/555#pullrequestreview-6158251192)
+that distinguishes the tested synthetic merge commit from the later merge
+candidate. The PR merged on 2026-12-02. Those records confirm successful
+checks, not the cause of any earlier missing run.
+
+Trigger and check-source guidance reviewed **2026-12-02**:
+[GitHub workflow trigger troubleshooting](https://docs.github.com/en/actions/how-tos/troubleshoot-workflows#troubleshooting-workflow-triggers),
+[PR activity types](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request),
+[required status checks](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks),
+and the CLI references for [PR checks](https://cli.github.com/manual/gh_pr_checks)
+and [run listing](https://cli.github.com/manual/gh_run_list).
+The example commands were reviewed against the CLI reference, not executed here.
+
 ## 2. Distinguish the next action
 
 **REPAIR — deterministic product/test failure.** A failing assertion,
