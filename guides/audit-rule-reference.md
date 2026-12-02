@@ -34,7 +34,7 @@ These checks inspect a nonempty **Markdown** README (`.md` or `.markdown`) using
 | `readme.title` | warning | No supported nonempty level-one heading was found. |
 | `heading.skipped_level` | warning | The detected heading order jumps over a level. |
 | `heading.multiple_titles` | info | Another detected level-one heading follows the first. |
-| `table.empty_headers` | warning | A pipe table's header cells are all empty in the supported syntax. |
+| `table.empty_headers` | warning | A simple pipe table's header cells are all empty and match the delimiter cell count; inline code counts as header content. |
 | `readme.placeholder` | warning | A visible uppercase TODO/TBD/FIXME or `{{PROJECT_NAME}}`-style token appears outside supported code/comments. |
 | `link.vague_text` | info | A simple inline Markdown link uses a context-dependent label such as “here” or “read more”. Its surrounding context is **not** assessed. |
 | `readme.absolute_repo_asset` | warning | A supported Markdown or HTML image points to a recognized GitHub raw-file URL instead of a checkout-relative asset. |

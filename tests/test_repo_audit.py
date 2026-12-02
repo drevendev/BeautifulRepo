@@ -432,6 +432,22 @@ class AuditTests(unittest.TestCase):
                 self.write("README.md", f"# Example\n\n{header}\n| --- | --- |\n| A | B |\n")
                 self.assertEqual("table.empty_headers" in self.codes(), expected)
 
+    def test_empty_table_headers_require_matching_cells_and_preserve_inline_content(self):
+        cases = (
+            ("| | |", "| --- |", False),
+            ("| | |", "| --- | --- | --- |", False),
+            ("| | |", "|| --- | --- |", False),
+            ("|||", "| --- | --- |", True),
+            ("| ||", "| :--- | ---: |", True),
+            ("| | |", "--- | ---", True),
+            ("| `Result` | |", "| --- | --- |", False),
+            ("| | `Name` |", "| --- | --- |", False),
+        )
+        for header, separator, expected in cases:
+            with self.subTest(header=header, separator=separator):
+                self.write("README.md", f"# Example\n\n{header}\n{separator}\n| A | B |\n")
+                self.assertEqual("table.empty_headers" in self.codes(), expected)
+
     def test_invalid_utf8_and_nul_report_encoding_without_leaking_content(self):
         for raw in (b"# Example\n\xffPRIVATE", b"# Example\n\x00PRIVATE"):
             with self.subTest(raw=raw):

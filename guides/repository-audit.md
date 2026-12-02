@@ -94,8 +94,11 @@ about a local artifact, not a legal determination. Dedicated contribution guidan
 optional, so its absence is informational; the project may use an intentional alternative.
 
 **README structure:** missing level-one title, skipped heading levels, additional level-one
-titles, and tables whose header cells are all empty. These observations prompt a rendered
-review; they do not prove that every heading or table is semantically wrong.
+titles, and simple pipe tables whose header cells are all empty. The table heuristic
+requires matching header and delimiter cell counts and retains inline code as header
+content. It does not parse every GFM table form. See [GFM tables](https://github.github.com/gfm/#tables-extension-)
+(reviewed 2026-12-03). These observations prompt a rendered review; they do not prove
+that every heading or table is semantically wrong.
 
 **Unfinished prose:** uppercase `TODO`, `TBD`, `FIXME` or tokens such as `{{PROJECT_NAME}}`
 outside supported code/comment syntax. Intentional discussion of these terms can still

@@ -526,11 +526,15 @@ def _inspect_markdown(text: str, path: str, *,
             findings.append(finding("image.empty_alt", "info", path, index + 1,
                                     "Markdown image has empty alternative text; human review is needed.",
                                     "Keep it empty for decoration; describe information-bearing images."))
-        if line.lstrip().startswith("|") and index + 1 < len(lines):
-            cells = line.strip().strip("|").split("|")
-            separator = lines[index + 1].strip().strip("|").split("|")
-            if len(cells) > 1 and all(not cell.strip() for cell in cells) and all(
-                    re.fullmatch(r"\s*:?-{3,}:?\s*", cell) for cell in separator):
+        if (line.lstrip().startswith("|") and heading_line.lstrip().startswith("|")
+                and index + 1 < len(lines)):
+            # Strip at most one boundary pipe on either side: adjacent pipes
+            # represent empty cells. Keep inline code visible as header content.
+            cells = heading_line.strip().removeprefix("|").removesuffix("|").split("|")
+            separator = heading_lines[index + 1].strip().removeprefix("|").removesuffix("|").split("|")
+            if (len(cells) > 1 and len(cells) == len(separator)
+                    and all(not cell.strip() for cell in cells)
+                    and all(re.fullmatch(r"\s*:?-{3,}:?\s*", cell) for cell in separator)):
                 findings.append(finding("table.empty_headers", "warning", path, index + 1,
                                         "Table header cells are empty; this may be a layout table.",
                                         "Use a list for layout, or give a genuine data table meaningful headers."))

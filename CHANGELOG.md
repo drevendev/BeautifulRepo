@@ -1314,6 +1314,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Avoid false empty-table-header warnings for mismatched delimiter rows or
+  inline-code headers, and retain adjacent empty cells in simple pipe tables.
+
 - Preserve exact SVG ARIA IDs by splitting reference lists only on ASCII whitespace;
   prevent false structural passes for missing IDs separated by nonbreaking or
   other Unicode spaces.
