@@ -1310,6 +1310,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Preserve exact SVG ARIA IDs by splitting reference lists only on ASCII whitespace;
+  prevent false structural passes for missing IDs separated by nonbreaking or
+  other Unicode spaces.
+
 - Preserve the requested private/internal audience in incomplete combined
   entry-point audit reports without implying that the audit succeeded.
 
