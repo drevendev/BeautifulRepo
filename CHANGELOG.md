@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Extend CI triage and the failure record to distinguish missing runs from
+  failed, queued or skipped jobs; inspect trigger evidence and actual PR
+  checks before a bounded, authorized recovery attempt.
+
 - Make the development MCP readiness prompt audience-aware: distinguish observed
   and requested profiles, avoid visibility inference, and remind reviewers to
   check findings for confidential details before sharing. The tool schema,
