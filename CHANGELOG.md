@@ -1318,6 +1318,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Clarify that the Action's HTML navigation check scans Markdown sources,
+  checks Markdown section fragments, and does not crawl standalone HTML pages.
+  Distinguish the released pin from newer `.markdown` fragment support.
+
 - Preserve correct HTML heading and image finding line numbers in Markdown files
   with bare CR or mixed line endings, without changing Markdown source spans.
 
