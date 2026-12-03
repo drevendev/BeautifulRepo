@@ -132,6 +132,39 @@ passed and compare it with the PR's current head. Downloaded logs from a
 partially re-run workflow may cover only re-run jobs: inspect earlier attempts
 when reconstructing the full result.
 
+### When a date check fails near midnight
+
+A date-sensitive assertion can fail on the same bytes at one instant and
+pass later. That is not necessarily a flaky test or an infrastructure fault.
+First identify the intended time standard. BeautifulRepo's
+`tools/review_dates.py` and `tools/catalog.py` both compare source review
+dates against the current UTC calendar date.
+
+Print the current UTC date with the same cross-platform Python expression:
+
+```sh
+python -c "from datetime import datetime, timezone; print(datetime.now(timezone.utc).date())"
+```
+
+For example, 00:30 on December 3 at UTC+02:00 is still December 2 in UTC.
+A source actually read at that instant should be recorded with the December
+2 UTC date. The inverse discrepancy is possible west of UTC.
+
+Record the original observation time with its offset, the validator's
+reference date, and the exact failing date. Correct an incorrectly recorded
+date using the actual review evidence, then verify the new head. If the
+record is accurate and a deliberate time-dependent condition has changed,
+a same-head retry can establish the later result, not retroactively pass
+the earlier attempt. If the review time is unknown, re-read the source and
+record that new observation; do not guess or silently backdate it.
+
+For a reproducible diagnosis, `tools/review_dates.py --today YYYY-MM-DD`
+accepts an explicit reference date. Replace the placeholder with the
+original UTC date, then compare with the next UTC date on a disposable
+fixture. The override is for diagnosis, not a way to make required CI pass.
+Keep future-date checks enabled; record historical and current attempts
+separately. Do not edit the machine clock or relax the date assertion.
+
 ## 3. Real case: one failing Windows matrix cell
 
 [BeautifulRepo PR #429](https://github.com/drevendev/BeautifulRepo/pull/429)
