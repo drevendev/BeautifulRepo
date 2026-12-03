@@ -63,6 +63,9 @@ unreadable README retains its existing error instead of duplicating that warning
 Every profile also warns as `readme.absolute_repo_asset` for common
 Markdown inline/reference or HTML images loaded from
 `raw.githubusercontent.com` or a `github.com/OWNER/REPO/raw/…` URL.
+Full reference images such as `![][banner]` are included when the reference
+resolves, even if the image has an intentionally empty description. See the
+[CommonMark image syntax](https://spec.commonmark.org/0.31.2/#images).
 Prefer checked-in relative image paths that work in authorized clones and
 mirrors. A legitimate external image can be documented as an exception; these
 heuristics cannot determine whether a viewer has access. Code spans, fenced

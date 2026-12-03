@@ -671,6 +671,28 @@ class AuditTests(unittest.TestCase):
                          if f["rule_id"] == "readme.absolute_repo_asset"]
                 self.assertEqual([f["line"] for f in items], [3, 4, 6])
 
+    def test_absolute_image_references_accept_empty_descriptions(self):
+        raw = "https://raw.githubusercontent.com/acme/app/main/banner.png"
+        cases = (
+            ("![][hero]", 1),
+            ("![][HERO]", 1),
+            ("![][local]", 0),
+            ("![][missing]", 0),
+            ("![][]", 0),
+            ("![Hero][]", 1),
+            ("![Logo][hero]", 1),
+            (r"\![][hero]", 0),
+            ("![][hero] ![][hero]", 2),
+            ("![][ ]", 0),
+        )
+        for image, expected in cases:
+            with self.subTest(image=image):
+                self.write("README.md", "# Example\n\n" + image + "\n\n"
+                           f"[hero]: {raw}\n[local]: assets/banner.png\n")
+                items = [f for f in self.report()["findings"]
+                         if f["rule_id"] == "readme.absolute_repo_asset"]
+                self.assertEqual([f["line"] for f in items], [3] * expected)
+
     def test_absolute_image_references_use_first_definition_even_if_local(self):
         raw = "https://raw.githubusercontent.com/acme/app/main/banner.png"
         cases = (
