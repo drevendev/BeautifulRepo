@@ -1318,6 +1318,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Detect GitHub raw asset dependencies in full-reference Markdown images with
+  empty descriptions, including intentionally decorative images.
+
 - Correct HTML image role tokenization in the audit and its standalone copies:
   non-ASCII whitespace cannot turn an invalid role into a decorative marker.
 
