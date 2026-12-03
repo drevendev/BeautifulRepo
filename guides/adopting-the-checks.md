@@ -9,11 +9,30 @@ on itself:
 | --- | --- | --- |
 | `audit` | [`repo_audit.py`](repository-audit.md) | A README, license or contribution finding reaches `audit-fail-on` (default: errors only, such as a missing README). |
 | `docs-links` | [`docs_links.py`](../tools/README.md#relative-documentation-link-checker) | A relative Markdown link or image in a repository-owned file points to a missing path or escapes the repository. |
-| `html-navigation` | [`html_navigation.py`](../tools/README.md#html-navigation-and-fragment-checker) | A local HTML `href`/`src`/`srcset` or a `#section` fragment does not resolve. |
+| `html-navigation` | [`html_navigation.py`](../tools/README.md#html-navigation-and-fragment-checker) | A supported local destination in Markdown source (including embedded raw HTML) does not resolve, or a supported Markdown section fragment is missing. |
 
 None of them fetches external URLs, executes your project, renders GitHub
 Markdown completely or certifies accessibility. A green run means these bounded
 source checks found nothing, not that the documentation is good.
+
+### What the HTML navigation check actually covers
+
+The input is repository-owned Markdown, not a crawl of standalone HTML pages.
+For example, suppose `README.md` contains the following links and both
+destination files exist, but neither contains a section named `missing`:
+
+- `[Guide](guide.md#missing)`: the checker reports a missing Markdown section.
+- `[Site](site.html#missing)`: the checker checks the local file path, not
+  the HTML fragment. It does not report a missing section in this case.
+- A broken link written inside `site.html` itself is not scanned.
+
+The same boundaries apply to the pinned v0.2.0 Action below and the current
+development source for these examples. The newer source also checks fragments
+in `.markdown` targets; v0.2.0 checks fragments in `.md` targets only.
+See the [detailed checker contract](../tools/README.md#html-navigation-and-fragment-checker)
+for supported attributes and limitations in the current source.
+For a GitHub Pages site or other standalone HTML output, separately check
+the generated pages, their anchors and the deployed reader experience.
 
 ## Add it to a workflow
 
