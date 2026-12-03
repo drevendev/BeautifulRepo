@@ -1318,6 +1318,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Preserve correct HTML heading and image finding line numbers in Markdown files
+  with bare CR or mixed line endings, without changing Markdown source spans.
+
 - Correct vague-link detection after paired Markdown backslashes in inline,
   full/collapsed reference and shortcut links; keep source spans on the link
   itself rather than the preceding escaped punctuation.

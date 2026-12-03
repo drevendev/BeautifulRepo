@@ -891,6 +891,39 @@ class AuditTests(unittest.TestCase):
         )
         self.assertTrue(all("location" not in item for item in legacy["findings"]))
 
+    def test_html_findings_use_markdown_line_endings(self):
+        rows = [
+            "# Example",
+            '<img src="local.svg">',
+            '<h3>Details</h3>',
+            '<img src="local.svg" alt="" alt="Ignored">',
+            '<img src="https://raw.githubusercontent.com/acme/demo/main/a.svg" alt="Result">',
+            "[here](guide.md)",
+        ]
+        expected = {
+            "image.missing_alt": [2],
+            "heading.skipped_level": [3],
+            "image.empty_alt": [4],
+            "image.duplicate_attribute": [4],
+            "readme.absolute_repo_asset": [5],
+            "link.vague_text": [6],
+        }
+        for endings in (["\n"] * 5, ["\r\n"] * 5, ["\r"] * 5,
+                        ["\r", "\n", "\r\n", "\r", "\n"]):
+            with self.subTest(endings=endings):
+                source = "".join(
+                    row + ending for row, ending in zip(rows[:-1], endings, strict=True)
+                ) + rows[-1]
+                self.write("README.md", source.encode("utf-8"))
+                for report in (self.report(),
+                               audit.audit_repository(self.root, source_spans=True)):
+                    for rule, lines in expected.items():
+                        self.assertEqual([f["line"] for f in report["findings"]
+                                          if f["rule_id"] == rule], lines, rule)
+                link = next(f for f in report["findings"] if f["rule_id"] == "link.vague_text")
+                self.assertEqual(link["location"]["start"], {"line": 6, "column": 1})
+                self.assertEqual(link["location"]["end"], {"line": 6, "column": 17})
+
     def test_unknown_spans_are_null_and_hidden_code_is_not_reported(self):
         (self.root / "LICENSE").unlink()
         tick = chr(96)

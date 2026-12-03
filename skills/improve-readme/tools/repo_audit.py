@@ -450,7 +450,9 @@ def _inspect_markdown(text: str, path: str, *,
     heading_lines = [line.rstrip("\r\n")
                      for line in _split_lines(visible_source(text, mask_inline=False))]
     html = _HTMLFacts()
-    html.feed(visible)
+    # HTMLParser counts LF only; normalize its input without changing the
+    # Markdown source used for exact spans. CRLF and bare CR are line breaks.
+    html.feed(visible.replace("\r\n", "\n").replace("\r", "\n"))
     html.close()
     for line, name in html.duplicate_image_attrs:
         findings.append(finding(
