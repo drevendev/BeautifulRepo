@@ -119,7 +119,10 @@ WCAG 2.2 SC 2.4.4 allows a link's purpose to be established by its
 programmatically determined context, so **this is not an automatic accessibility
 failure**. The heuristic does not compute that context, parse nested labels,
 resolve multiline definitions or inspect HTML anchor names. It ignores
-supported code/comment syntax and reports no URL contents. Inline destinations
+supported code/comment syntax and reports no URL contents. Paired backslashes
+before an opening link bracket leave the link active; an odd number escapes
+it. Optional source spans start at the link bracket, not the preceding slashes.
+Inline destinations
 longer than 2,048 characters are outside the heuristic.
 [W3C Understanding Link Purpose (In Context)](https://www.w3.org/WAI/WCAG21/Understanding/link-purpose-in-context)
 (reviewed 2026-10-31) and [GitHub Flavored Markdown's link syntax](https://github.github.com/gfm/#links)

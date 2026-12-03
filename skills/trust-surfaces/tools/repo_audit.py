@@ -24,16 +24,17 @@ DOCUMENT_SUFFIXES = (".md", ".markdown", ".rst", ".txt", "")
 LEVELS = {"error": 0, "warning": 1, "info": 2}
 PROFILES = ("public", "internal", "private")
 # Heuristic for common context-dependent labels in simple inline Markdown links.
+# Paired backslashes leave the opening bracket active; source spans exclude them.
 # This is not a renderer or a WCAG link-purpose decision.
 # Cap destination scans: repeated unterminated `[here](` prefixes must not
 # trigger quadratic work on a permitted 500 KiB README.
 VAGUE_INLINE_LINK = re.compile(
-    r"(?<!!)(?<!\\)\[([^\[\]\r\n]{1,80})\]\([^\r\n)]{0,2048}\)"
+    r"(?<!\\)(?:\\\\)*(?<!!)\[([^\[\]\r\n]{1,80})\]\([^\r\n)]{0,2048}\)"
 )
 # Bounded, single-line full and collapsed Markdown reference links. Require a
 # source definition before reporting: bracketed prose is not itself a link.
 VAGUE_REFERENCE_USE = re.compile(
-    r"(?<!!)(?<!\\)\[([^\[\]\r\n]{1,80})\]\[([^\[\]\r\n]{0,128})\]"
+    r"(?<!\\)(?:\\\\)*(?<!!)\[([^\[\]\r\n]{1,80})\]\[([^\[\]\r\n]{0,128})\]"
 )
 VAGUE_REFERENCE_DEFINITION = re.compile(
     r"^ {0,3}\[([^\[\]\r\n]{1,128})\]:[ \t]*\S"
@@ -41,7 +42,7 @@ VAGUE_REFERENCE_DEFINITION = re.compile(
 # A defined [label] is a shortcut link. Exclude attached image syntax and
 # labels following another bracketed link part; definitions are filtered below.
 VAGUE_REFERENCE_SHORTCUT = re.compile(
-    r"(?<!!)(?<!\\)(?<!\])\[([^\[\]\r\n]{1,80})\](?![\[(])"
+    r"(?<!\\)(?:\\\\)*(?<!!)(?<!\])\[([^\[\]\r\n]{1,80})\](?![\[(])"
 )
 VAGUE_LINK_LABELS = frozenset({
     "here", "click here", "read more", "learn more", "more info", "this link",
@@ -473,7 +474,7 @@ def _inspect_markdown(text: str, path: str, *,
             label = " ".join(link[1].split()).casefold().strip(" .,!?")
             if label in VAGUE_LINK_LABELS:
                 location = (_source_span(
-                    line_starts, line_starts[index] + link.start(),
+                    line_starts, line_starts[index] + link.start(1) - 1,
                     line_starts[index] + link.end(),
                 ) if source_spans else None)
                 findings.append(finding(
@@ -487,7 +488,7 @@ def _inspect_markdown(text: str, path: str, *,
             reference = " ".join((link[2] or link[1]).split()).casefold()
             if label in VAGUE_LINK_LABELS and reference in reference_definitions:
                 location = (_source_span(
-                    line_starts, line_starts[index] + link.start(),
+                    line_starts, line_starts[index] + link.start(1) - 1,
                     line_starts[index] + link.end(),
                 ) if source_spans else None)
                 findings.append(finding(
@@ -501,10 +502,10 @@ def _inspect_markdown(text: str, path: str, *,
             label = " ".join(link[1].split()).casefold().strip(" .,!?")
             if (label not in VAGUE_LINK_LABELS
                     or label not in reference_definitions
-                    or (definition and link.start() == definition.start(1) - 1)):
+                    or (definition and link.start(1) == definition.start(1))):
                 continue
             location = (_source_span(
-                line_starts, line_starts[index] + link.start(),
+                line_starts, line_starts[index] + link.start(1) - 1,
                 line_starts[index] + link.end(),
             ) if source_spans else None)
             findings.append(finding(
