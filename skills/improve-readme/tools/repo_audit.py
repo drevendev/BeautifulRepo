@@ -562,7 +562,9 @@ def _inspect_markdown(text: str, path: str, *,
         # `none presentation` pairing is decorative; a later decorative token
         # must not override a first explicit non-decorative role (e.g. `img`).
         # Full unsupported-role fallback and conflict resolution need a browser.
-        role_tokens = (attrs.get("role") or "").lower().split()
+        # HTML space-separated tokens use ASCII whitespace, not Python's
+        # Unicode whitespace (e.g. NBSP is part of a role token).
+        role_tokens = re.findall(r"[^ \t\n\r\f]+", (attrs.get("role") or "").lower())
         decorative_role = bool(role_tokens and role_tokens[0] in {"none", "presentation"})
         # Whitespace alone cannot yield a nonempty accessible name.
         # This does not resolve aria-labelledby targets or compute browser names.

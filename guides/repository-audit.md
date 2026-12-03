@@ -130,8 +130,11 @@ images. For HTML `<img>`, duplicate `alt`, `src`, `role`, `aria-label`,
 source diagnostic, not a complete parser, image-purpose classifier or check of
 the resulting accessible name. Whitespace-only `aria-label` or `aria-labelledby`
 values do not count as naming candidates. For `role`, the checker reads the
-**first whitespace-separated token**: `role="none presentation"` is treated as
-presentational, but `role="img presentation"` is not. Unsupported leading-role
+**first ASCII-whitespace-separated token**: `role="none presentation"` is treated as
+presentational, but `role="img presentation"` is not. Non-ASCII spaces, such as
+NBSP, are part of the token, so `role="none&nbsp;presentation"` does not suppress
+a missing-alt finding. See [W3C ACT: valid role values](https://www.w3.org/WAI/standards-guidelines/act/rules/674b10/)
+for the token model. Unsupported leading-role
 fallbacks and browser presentational-role conflict resolution are **not**
 computed. Nonempty `aria-labelledby` references are not resolved against IDs,
 so a clear audit is not proof of an accessible name.
