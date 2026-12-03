@@ -181,6 +181,56 @@ and [workflow permissions](https://docs.github.com/en/actions/reference/workflow
 to Git and to installed packages, not to your repository. An excluded file is
 not scanned, but a link **to** it from a scanned file is still checked.
 
+## Choose a root for monorepos and shared documentation
+
+The `path` input changes the root for **all** selected checks, not just
+the directory containing Markdown sources. Use the checkout root when
+packages share a license, contributor guide, screenshots or documentation.
+
+For example, consider this fictional checkout:
+
+```text
+README.md
+LICENSE
+docs/setup.md
+packages/widget/README.md
+packages/widget/vendor/README.md
+```
+
+The widget README contains the Markdown destination
+`../../docs/setup.md`. Both files exist, but the result depends on the
+chosen root:
+
+- With `path: .`, the shared document is inside the scanned root.
+- With `path: packages/widget`, the destination escapes that root. The
+  link check reports it even though it exists elsewhere in the checkout.
+  The entry-point audit also looks for its own root-level reader surfaces;
+  it does not inherit the monorepo's license or contribution guide.
+
+For shared documentation, keep the full checkout as the root and exclude
+only sources you do not maintain. Replace the BeautifulRepo step in the
+workflow above with:
+
+```yaml
+- uses: drevendev/BeautifulRepo@4f06f26ccef6e8b28d77c71633482b7a1a68518a # v0.2.0
+  with:
+    path: .
+    checks: audit docs-links html-navigation
+    exclude: |
+      packages/widget/vendor
+```
+
+For a genuinely self-contained package, a separate step can instead use
+`path: packages/widget`, with `exclude: vendor` (relative to that root).
+Do not use the narrower step as a replacement for full-repository checks
+if shared destinations must remain valid. Excluding a source also does
+not exempt links to it from other scanned files.
+
+These are scope choices, not a way to sandbox an untrusted checkout.
+The example follows source inspection of the pinned v0.2.0 Action and
+the current development checkers; it is not an observed hosted monorepo
+workflow run.
+
 ## Private and enterprise repositories
 
 **Check the plan before requiring CI:** branch protection and repository
