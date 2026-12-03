@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Document UTC source-review date recording and midnight-boundary CI diagnosis;
+  align the repository date assertion with the validators and exercise the default
+  review-date CLI immediately before and at UTC midnight.
+
 - Extend CI triage and the failure record to distinguish missing runs from
   failed, queued or skipped jobs; inspect trigger evidence and actual PR
   checks before a bounded, authorized recovery attempt.
