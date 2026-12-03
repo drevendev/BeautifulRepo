@@ -671,6 +671,22 @@ class AuditTests(unittest.TestCase):
                          if f["rule_id"] == "readme.absolute_repo_asset"]
                 self.assertEqual([f["line"] for f in items], [3, 4, 6])
 
+    def test_absolute_image_markers_respect_backslash_parity(self):
+        raw = "https://raw.githubusercontent.com/acme/app/main/banner.png"
+        images = (f"![Hero]({raw})", "![Logo][hero]", "![hero][]",
+                  "![hero]", "![][hero]")
+        for image in images:
+            for count in range(7):
+                for prefix in ("", "Text "):
+                    with self.subTest(image=image, count=count, prefix=prefix):
+                        self.write("README.md", "# Example\n\n" + prefix
+                                   + "\\" * count + image + "\n\n"
+                                   f"[hero]: {raw}\n")
+                        items = [f for f in self.report()["findings"]
+                                 if f["rule_id"] == "readme.absolute_repo_asset"]
+                        self.assertEqual([f["line"] for f in items],
+                                         [3] if count % 2 == 0 else [])
+
     def test_absolute_image_references_accept_empty_descriptions(self):
         raw = "https://raw.githubusercontent.com/acme/app/main/banner.png"
         cases = (
