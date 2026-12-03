@@ -306,7 +306,7 @@ class AuditTests(unittest.TestCase):
         self.assertNotIn("link.vague_text", self.codes())
 
     def test_vague_link_escape_parity_preserves_exact_source_spans(self):
-        for syntax in ("[here](guide.md)", "[here][guide]", "[here]"):
+        for syntax in ("[here](guide.md)", "[here][guide]", "[here][]", "[here]"):
             for count in range(7):
                 for prefix in ("", "Text ", "!"):
                     with self.subTest(syntax=syntax, count=count, prefix=prefix):
