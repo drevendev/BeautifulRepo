@@ -911,7 +911,9 @@ class AuditTests(unittest.TestCase):
         for endings in (["\n"] * 5, ["\r\n"] * 5, ["\r"] * 5,
                         ["\r", "\n", "\r\n", "\r", "\n"]):
             with self.subTest(endings=endings):
-                source = "".join(row + ending for row, ending in zip(rows, endings)) + rows[-1]
+                source = "".join(
+                    row + ending for row, ending in zip(rows[:-1], endings, strict=True)
+                ) + rows[-1]
                 self.write("README.md", source.encode("utf-8"))
                 for report in (self.report(),
                                audit.audit_repository(self.root, source_spans=True)):
