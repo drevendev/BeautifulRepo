@@ -1318,6 +1318,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Detect GitHub raw asset dependencies in Markdown images preceded by paired
+  backslashes while retaining the exclusion for escaped image markers.
+
 - Detect GitHub raw asset dependencies in full-reference Markdown images with
   empty descriptions, including intentionally decorative images.
 

@@ -393,9 +393,10 @@ def _absolute_image_findings(visible: str, path: str,
         r"""(?:[ \t]+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\)))?"""
         r"[ \t]*$"
     )
-    inline = re.compile(r"(?<!\\)!\[[^\]\r\n]{0,256}\]\(\s*<?(https?://[^\s)>]+)", re.I)
-    referenced = re.compile(r"(?<!\\)!\[([^\]\r\n]{0,256})\]\[([^\]\r\n]{0,128})\]")
-    shortcut = re.compile(r"(?<!\\)!\[([^\]\r\n]{1,256})\](?![\[(])")
+    # Paired backslashes escape each other, not the following image marker.
+    inline = re.compile(r"(?<!\\)(?:\\\\)*!\[[^\]\r\n]{0,256}\]\(\s*<?(https?://[^\s)>]+)", re.I)
+    referenced = re.compile(r"(?<!\\)(?:\\\\)*!\[([^\]\r\n]{0,256})\]\[([^\]\r\n]{0,128})\]")
+    shortcut = re.compile(r"(?<!\\)(?:\\\\)*!\[([^\]\r\n]{1,256})\](?![\[(])")
 
     for line in lines:
         match = definition.match(line)
