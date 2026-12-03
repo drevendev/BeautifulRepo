@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import copy
-from datetime import date
+from datetime import date, datetime, timezone
 import importlib.util
 import json
 from pathlib import Path
@@ -405,10 +405,24 @@ class ReviewDateTests(unittest.TestCase):
         strict = self.run_tool(root, "--today", "2026-10-23", "--fail-on-warning")
         self.assertEqual(1, strict.returncode)
 
+    def test_default_cli_date_changes_at_utc_midnight(self):
+        root = self.repo({"guides/a.md": "Reviewed 2026-12-03\n"})
+        cases = (
+            (datetime(2026, 12, 2, 23, 59, tzinfo=timezone.utc), 1),
+            (datetime(2026, 12, 3, 0, 0, tzinfo=timezone.utc), 0),
+        )
+        for instant, expected in cases:
+            with self.subTest(instant=instant):
+                with mock.patch.object(review_dates, "datetime", wraps=datetime) as clock:
+                    clock.now.return_value = instant
+                    with mock.patch("builtins.print"):
+                        self.assertEqual(expected, review_dates.main(["--root", str(root)]))
+                    clock.now.assert_called_once_with(timezone.utc)
+
     def test_beautifulrepo_dates_are_parseable_and_not_in_the_future(self):
         found = review_dates.find_review_dates(ROOT)
         self.assertGreaterEqual(len(found), 15)
-        errors, _ = review_dates.check(found, date.today())
+        errors, _ = review_dates.check(found, datetime.now(timezone.utc).date())
         self.assertEqual([], errors)
 
     def test_scheduled_workflow_fails_on_due_dates_but_pull_requests_do_not(self):
