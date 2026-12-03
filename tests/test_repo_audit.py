@@ -305,6 +305,26 @@ class AuditTests(unittest.TestCase):
                    "[Descriptive installation instructions](install.md)\n")
         self.assertNotIn("link.vague_text", self.codes())
 
+    def test_vague_link_escape_parity_preserves_exact_source_spans(self):
+        for syntax in ("[here](guide.md)", "[here][guide]", "[here][]", "[here]"):
+            for count in range(7):
+                for prefix in ("", "Text ", "!"):
+                    with self.subTest(syntax=syntax, count=count, prefix=prefix):
+                        line = prefix + "\\" * count + syntax
+                        self.write("README.md", "# Example\n\n" + line +
+                                   "\n\n[guide]: guide.md\n[here]: guide.md\n")
+                        report = audit.audit_repository(self.root, source_spans=True)
+                        matches = [item for item in report["findings"]
+                                   if item["rule_id"] == "link.vague_text"]
+                        expected = count % 2 == 0 and not (prefix == "!" and count == 0)
+                        self.assertEqual(len(matches), int(expected))
+                        if expected:
+                            start = len(prefix) + count + 1
+                            self.assertEqual(matches[0]["location"], {
+                                "start": {"line": 3, "column": start},
+                                "end": {"line": 3, "column": start + len(syntax)},
+                            })
+
     def test_vague_link_finding_never_echoes_destination(self):
         self.write("README.md", "# Example\n[here](private-route-token.md)\n")
         report = self.report()
