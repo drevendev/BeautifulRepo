@@ -394,7 +394,7 @@ def _absolute_image_findings(visible: str, path: str,
         r"[ \t]*$"
     )
     inline = re.compile(r"(?<!\\)!\[[^\]\r\n]{0,256}\]\(\s*<?(https?://[^\s)>]+)", re.I)
-    referenced = re.compile(r"(?<!\\)!\[([^\]\r\n]{1,256})\]\[([^\]\r\n]{0,128})\]")
+    referenced = re.compile(r"(?<!\\)!\[([^\]\r\n]{0,256})\]\[([^\]\r\n]{0,128})\]")
     shortcut = re.compile(r"(?<!\\)!\[([^\]\r\n]{1,256})\](?![\[(])")
 
     for line in lines:
@@ -418,7 +418,7 @@ def _absolute_image_findings(visible: str, path: str,
                 record(number)
         for match in referenced.finditer(line):
             label = " ".join((match[2] or match[1]).casefold().split())
-            if _is_repository_raw_asset(references.get(label, "")):
+            if label and _is_repository_raw_asset(references.get(label, "")):
                 record(number)
         for match in shortcut.finditer(line):
             label = " ".join(match[1].casefold().split())
