@@ -1027,6 +1027,9 @@ keep their original themed headings.
 
 ### Changed
 
+- Explain how to verify lightweight and annotated release tags before copying
+  an Action commit pin, including missing-ref and non-commit stop conditions.
+
 - Explain the experimental MCP adapter's public-only audit profile and
   show the audience-aware offline CLI alternative for approved internal
   or private targets. The adapter, installation pin and releases are unchanged.
