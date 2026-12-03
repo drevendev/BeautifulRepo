@@ -523,7 +523,11 @@ def _inspect_markdown(text: str, path: str, *,
                                     "Possible unfilled placeholder in reader-facing text.",
                                     "Replace unfinished prose, or verify that the token is intentional.",
                                     location=location))
-        if re.search(r"(?<!\\)!\[\s*\]\s*(?:\(|\[)", line):
+        # Code masks preserve offsets, but blanked inline code is not an
+        # empty source description. Require adjacent image delimiters and
+        # honor paired backslashes, as in the raw-asset checks above.
+        if any(not heading_line[match.start(1):match.end(1)].strip()
+               for match in re.finditer(r"(?<!\\)(?:\\\\)*!\[(\s*)\](?:\(|\[)", line)):
             findings.append(finding("image.empty_alt", "info", path, index + 1,
                                     "Markdown image has empty alternative text; human review is needed.",
                                     "Keep it empty for decoration; describe information-bearing images."))

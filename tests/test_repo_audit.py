@@ -328,10 +328,33 @@ class AuditTests(unittest.TestCase):
         self.assertNotIn("link.vague_text", self.codes())
 
     def test_markdown_empty_alt_is_information_not_failure(self):
-        self.write("README.md", "# Example\n\n![](decoration.svg)\n![ ] [decoration]\n")
+        self.write("README.md", "# Example\n\n![](decoration.svg)\n![ ][decoration]\n\n"
+                   "[decoration]: decoration.svg\n")
         report = self.report()
         self.assertEqual(report["summary"]["info"], 2)
         self.assertEqual(audit.exit_status(report, "warning"), 0)
+
+    def test_markdown_empty_alt_respects_marker_parity_and_adjacent_delimiters(self):
+        for count in range(7):
+            for image, active in (
+                ("![](a.svg)", True), ("![ ][decor]", True),
+                ("![] (a.svg)", False), ("![] [decor]", False),
+                ("![`label`](a.svg)", False),
+            ):
+                with self.subTest(count=count, image=image):
+                    self.write("README.md", "# Example\n\nText " + "\\" * count
+                               + image + "\n\n[decor]: a.svg\n")
+                    items = [f for f in self.report()["findings"]
+                             if f["rule_id"] == "image.empty_alt"]
+                    self.assertEqual([f["line"] for f in items],
+                                     [3] if active and count % 2 == 0 else [])
+
+    def test_markdown_empty_alt_ignores_code_examples_but_checks_later_images(self):
+        self.write("README.md", "# Example\n\n`![](example.svg)`\n"
+                   "![`label`](a.svg) ![](b.svg)\n")
+        items = [f for f in self.report()["findings"]
+                 if f["rule_id"] == "image.empty_alt"]
+        self.assertEqual([f["line"] for f in items], [4])
 
     def test_html_missing_alt_differs_from_empty_alt(self):
         self.write("README.md", '# Example\n<img src="a.svg">\n<img src="b.svg" alt="">\n')

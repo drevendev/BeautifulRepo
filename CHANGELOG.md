@@ -1318,6 +1318,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Improve empty Markdown image-description diagnostics: honor paired escapes,
+  require adjacent delimiters and preserve inline-code descriptions as source text.
+
 - Detect GitHub raw asset dependencies in Markdown images preceded by paired
   backslashes while retaining the exclusion for escaped image markers.
 

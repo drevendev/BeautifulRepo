@@ -128,7 +128,11 @@ longer than 2,048 characters are outside the heuristic.
 **Image alternatives:** an HTML image without an `alt` attribute or supported explicit
 naming/decorative marker is a warning. Empty alternative text in a Markdown or HTML image
 is informational, not an automatic failure: empty `alt` is appropriate for purely decorative
-images. For HTML `<img>`, duplicate `alt`, `src`, `role`, `aria-label`,
+images. The Markdown source heuristic recognizes adjacent image delimiters,
+respects escaped image markers, and does not treat masked inline-code descriptions
+as blank source text. It does not resolve every reference or compute rendered alt text;
+see [CommonMark images](https://spec.commonmark.org/0.31.2/#images).
+For HTML `<img>`, duplicate `alt`, `src`, `role`, `aria-label`,
 `aria-labelledby` or `aria-hidden` attributes are warnings. The tool uses the
 **first** occurrence for its findings, consistent with HTML parsing, so a later
 `alt="Description"` cannot conceal an earlier `alt=""`. This is a bounded
