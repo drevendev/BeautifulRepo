@@ -221,7 +221,7 @@ the entire prior JSON/text shape is unchanged.
 Positions are **one-based** line and column numbers in the UTF-8-decoded
 source text (after an optional UTF-8 BOM), with **end exclusive**. Columns
 count Unicode code points, not UTF-8 bytes, visual character widths or
-tab-expanded display cells. CRLF and bare CR count as line breaks; a file
+tab-expanded display cells. CRLF and bare CR count as line breaks for both Markdown and HTML findings; a file
 without a final newline remains on its last line. The span describes the
 matched source token (including the Markdown link destination's extent),
 **not** GitHub's rendered or accessible DOM range. The tool neither emits
