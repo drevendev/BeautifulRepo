@@ -1027,6 +1027,10 @@ keep their original themed headings.
 
 ### Changed
 
+- Explain whole-checkout versus package-scoped Action checks in monorepos,
+  including shared documentation, root-level reader surfaces and root-relative
+  exclusions; add a copyable pinned workflow step.
+
 - Explain how to verify lightweight and annotated release tags before copying
   an Action commit pin, including missing-ref and non-commit stop conditions.
 
