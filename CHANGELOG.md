@@ -11,10 +11,6 @@ keep their original themed headings.
 
 ## [Unreleased]
 
-- Correct vague-link detection after paired Markdown backslashes in inline,
-  full/collapsed reference and shortcut links; keep source spans on the link
-  itself rather than the preceding escaped punctuation.
-
 ### Added
 
 - Document UTC source-review date recording and midnight-boundary CI diagnosis;
@@ -1321,6 +1317,10 @@ keep their original themed headings.
   public guidance and issue history remain available.
 
 ### Fixed
+
+- Correct vague-link detection after paired Markdown backslashes in inline,
+  full/collapsed reference and shortcut links; keep source spans on the link
+  itself rather than the preceding escaped punctuation.
 
 - Improve empty Markdown image-description diagnostics: honor paired escapes,
   require adjacent delimiters and preserve inline-code descriptions as source text.
