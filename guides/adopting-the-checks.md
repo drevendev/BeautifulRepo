@@ -69,11 +69,32 @@ by its full commit SHA, with the tag kept as a comment. Pin a SHA rather than a
 branch or a tag: a tag can be moved and a branch changes under you, while the
 tools that check your pull requests should change only when you update the pin.
 Each [release](https://github.com/drevendev/BeautifulRepo/releases) names its
-commit. To confirm where a tag points before you copy it:
+commit. Before copying a pin, ask the remote for both the tag ref and its
+peeled object (the object reached through an annotated tag):
 
 ```bash
-git ls-remote https://github.com/drevendev/BeautifulRepo refs/tags/v0.2.0
+git ls-remote --exit-code https://github.com/drevendev/BeautifulRepo refs/tags/v0.2.0 'refs/tags/v0.2.0^{}'
 ```
+
+- A lightweight tag pointing at a commit normally returns one row. Compare its
+  SHA with the reviewed Action pin above.
+- An annotated tag normally returns two rows. The plain ref identifies the
+  tag object; compare the SHA on the `^{}` row instead, not the tag-object SHA.
+- Exit status 2 means no matching ref was found. Other command failures or a
+  mismatched SHA also mean stop: do not copy a replacement pin automatically.
+
+For an already fetched, trusted checkout, confirm that the tag resolves to a
+**commit** (not a tree or blob):
+
+```bash
+git rev-parse --verify 'refs/tags/v0.2.0^{commit}'
+```
+
+The local command must succeed and print the reviewed full SHA. Local tags
+can be stale; compare against the remote result as well. This establishes
+object identity, not signature validity, publisher trust or successful CI.
+See [git ls-remote](https://git-scm.com/docs/git-ls-remote) and
+[git rev-parse](https://git-scm.com/docs/git-rev-parse) (reviewed 2026-12-03).
 
 Each check also runs on Ubuntu and Windows runners in BeautifulRepo's own CI.
 macOS runners are not tested.
