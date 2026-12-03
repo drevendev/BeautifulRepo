@@ -359,6 +359,22 @@ class AuditTests(unittest.TestCase):
         self.assertEqual([f["line"] for f in findings
                           if f["rule_id"] == "image.duplicate_attribute"], [6, 7])
 
+    def test_html_role_uses_ascii_whitespace_only(self):
+        for separator in (" ", "\t", "\n", "\r", "\f", "\v", "\u0085", "\u00a0",
+                          "\u2003", "\u202f", "\u2028", "\u3000"):
+            for value in (separator + "none", "none" + separator + "presentation",
+                          "none" + separator):
+                with self.subTest(separator=repr(separator), value=repr(value)):
+                    self.write("README.md", f'# Example\n<img src="a.svg" role="{value}">\n')
+                    self.assertEqual("image.missing_alt" in self.codes(),
+                                     separator not in " \t\n\r\f")
+
+    def test_html_role_nbsp_character_reference_is_not_a_separator(self):
+        for value in ("none&nbsp;presentation", "&nbsp;none", "none&nbsp;"):
+            with self.subTest(value=value):
+                self.write("README.md", f'# Example\n<img src="a.svg" role="{value}">\n')
+                self.assertIn("image.missing_alt", self.codes())
+
     def test_whitespace_only_aria_does_not_hide_missing_image_alt(self):
         self.write("README.md",
                    '# Example\n'

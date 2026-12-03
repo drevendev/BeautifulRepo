@@ -1318,6 +1318,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Correct HTML image role tokenization in the audit and its standalone copies:
+  non-ASCII whitespace cannot turn an invalid role into a decorative marker.
+
 - Avoid false empty-table-header warnings for mismatched delimiter rows or
   inline-code headers, and retain adjacent empty cells in simple pipe tables.
 
