@@ -1048,6 +1048,10 @@ keep their original themed headings.
 
 ### Changed
 
+- Publish the observed independent MCP dual-protocol fixture matrix in the
+  local adapter guide, distinguishing current candidate evidence from the
+  historical legacy receipt, immutable install pin and unverified host trials.
+
 - Explain the Action's sequential failure behavior and provide a pinned,
   independent-check matrix recipe without suppressing failures or implying
   that skipped checks passed.
