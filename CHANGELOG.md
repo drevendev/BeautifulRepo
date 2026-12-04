@@ -1027,6 +1027,10 @@ keep their original themed headings.
 
 ### Changed
 
+- Explain the Action's sequential failure behavior and provide a pinned,
+  independent-check matrix recipe without suppressing failures or implying
+  that skipped checks passed.
+
 - Explain whole-checkout versus package-scoped Action checks in monorepos,
   including shared documentation, root-level reader surfaces and root-relative
   exclusions; add a copyable pinned workflow step.

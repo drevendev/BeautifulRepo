@@ -231,6 +231,67 @@ The example follows source inspection of the pinned v0.2.0 Action and
 the current development checkers; it is not an observed hosted monorepo
 workflow run.
 
+## Get independent results from all three checks
+
+Selecting three checks in one Action invocation does not guarantee three
+executed checks. In both the pinned v0.2.0 Action and the current source,
+the composite steps are ordered audit, Markdown links, then HTML navigation.
+Their selection expressions retain GitHub's default success condition.
+If the audit fails, the later link steps are skipped; if Markdown links
+fail, HTML navigation is skipped. A skipped check is not a pass.
+
+For example, a checkout without a README can fail the entry-point audit
+before a broken link in another Markdown file is examined. Inspect the
+individual step logs rather than counting selected checks as completed.
+
+If you need independent results on the same pull request, replace the
+`jobs:` block of the introductory workflow with this matrix. Keep its
+existing read-only permissions and triggers:
+
+```yaml
+jobs:
+  beautifulrepo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [audit, docs-links, html-navigation]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+      - uses: drevendev/BeautifulRepo@4f06f26ccef6e8b28d77c71633482b7a1a68518a # v0.2.0
+        with:
+          checks: ${{ matrix.check }}
+          exclude: |
+            vendor
+```
+
+Each matrix job checks out the same workflow revision and runs just one
+checker. Disabling matrix fail-fast prevents a failed checker from
+automatically cancelling its siblings; setup failures, manual cancellation
+and runner availability can still prevent a result. The audit keeps its
+default error threshold. Do not use `audit-fail-on: never` or
+`continue-on-error` merely to make all findings appear in a green run.
+
+This alternative uses three jobs rather than one, with separate setup costs
+and potentially different required-check names. If checks are already
+required, inspect the actual names and coordinate any protection update
+with an authorized maintainer before replacing the old job. Do not remove
+a required check to get a PR through. For a one-time diagnosis, the three
+independent local commands in [Without GitHub Actions](#without-github-actions)
+avoid changing workflow configuration.
+
+Source-inspected recipe, not an observed hosted matrix run. See GitHub's
+[status-check expressions](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions),
+[composite action metadata](https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax)
+and [matrix fail-fast](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstrategyfail-fast)
+(reviewed 2026-12-04).
+
 ## Private and enterprise repositories
 
 **Check the plan before requiring CI:** branch protection and repository
