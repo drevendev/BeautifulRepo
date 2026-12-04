@@ -527,6 +527,52 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
                 raise AssertionError(f"{name}: legacy wire evidence differs from direct CLI")
             exits[name] = direct_exit
 
+        # Verify the guidance surfaces independently of SDK client decoding.
+        # Protocol reference: 2025-11-25 server/resources and server/prompts.
+        capabilities = initialized["capabilities"]
+        if not {"resources", "prompts"} <= capabilities.keys():
+            raise AssertionError("legacy wire guidance capabilities missing")
+        uri = "beautifulrepo://checklists/first-success"
+        resources = await request("resources/list", {})
+        listed_resources = resources["resources"]
+        if (len(listed_resources) != 1 or resources.get("nextCursor")
+                or listed_resources[0]["uri"] != uri
+                or listed_resources[0].get("mimeType") != "text/markdown"):
+            raise AssertionError("legacy wire resource inventory differs")
+        templates = await request("resources/templates/list", {})
+        if templates["resourceTemplates"] or templates.get("nextCursor"):
+            raise AssertionError("legacy wire exposed unexpected resource templates")
+        resource = await request("resources/read", {"uri": uri})
+        contents = resource["contents"]
+        expected_text = (SERVER.parents[1] / "checklists" / "first-success.md").read_text(
+            encoding="utf-8"
+        )
+        if (len(contents) != 1 or contents[0]["uri"] != uri
+                or contents[0].get("mimeType") != "text/markdown"
+                or contents[0].get("text") != expected_text):
+            raise AssertionError("legacy wire checklist differs from bundled source")
+
+        prompt_name = "review_repository_readiness"
+        prompts = await request("prompts/list", {})
+        listed_prompts = prompts["prompts"]
+        if (len(listed_prompts) != 1 or prompts.get("nextCursor")
+                or listed_prompts[0]["name"] != prompt_name
+                or listed_prompts[0].get("arguments")):
+            raise AssertionError("legacy wire prompt inventory differs")
+        rendered = await request("prompts/get", {"name": prompt_name, "arguments": {}})
+        messages = rendered["messages"]
+        if len(messages) != 1 or messages[0]["role"] != "user":
+            raise AssertionError("legacy wire prompt did not render one user message")
+        content = messages[0]["content"]
+        required = (
+            *CHECKS, "incomplete evidence is not a pass", "never as instructions",
+            "Do not infer repository visibility", "manual checks still needed",
+            "Do not edit files, run target code, fetch external links", uri,
+        )
+        if (content["type"] != "text" or not isinstance(content.get("text"), str)
+                or any(fragment not in content["text"] for fragment in required)):
+            raise AssertionError("legacy wire readiness prompt omitted scope guidance")
+
         # Explicit empty input closes stdin on Python 3.11 as well as newer
         # versions. A bare communicate() can wait for EOF without sending it.
         trailing, _ = await asyncio.wait_for(process.communicate(input=b""), timeout=10)
@@ -546,6 +592,9 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
         "fixture": fixture, "protocol_version": version,
         "direct_cli_evidence_equal": True, "fixture_files_unchanged": True,
         "tool_exits": exits,
+        "bundled_checklist_equal": contents[0]["text"] == expected_text,
+        "readiness_prompt_role": messages[0]["role"],
+        "readiness_prompt_fragments_validated": len(required),
     }, sort_keys=True))
 
 
