@@ -461,7 +461,7 @@ async def probe_profile(root: Path, *, mode: str, profile: str) -> None:
 
 
 async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
-                            fixture: str) -> None:
+                            fixture: str, profile: str = "public") -> None:
     """Exercise legacy JSON-RPC directly, without the SDK's client or models.
 
     This intentionally narrow client expects one reply per request and no
@@ -471,6 +471,7 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
     before = snapshot(root)
     process = await asyncio.create_subprocess_exec(
         sys.executable, "-I", "-B", str(SERVER), "--root", str(root),
+        "--profile", profile,
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
         limit=1024 * 1024,
     )
@@ -516,7 +517,7 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
             if item["inputSchema"].get("properties"):
                 raise AssertionError(f"{name}: unexpected wire arguments")
             reply = await request("tools/call", {"name": name, "arguments": {}})
-            direct_record, direct_exit = direct_cli_receipt(root, name)
+            direct_record, direct_exit = direct_cli_receipt(root, name, profile=profile)
             expected = {
                 "checker": CHECKS[name], "state": "complete",
                 "exit_code": direct_exit, "evidence": direct_record,
@@ -526,6 +527,37 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
                     or direct_exit != expected_exits[name]):
                 raise AssertionError(f"{name}: legacy wire evidence differs from direct CLI")
             exits[name] = direct_exit
+
+        profile_override = "not_exercised"
+        if profile != "public":
+            record, code = direct_cli_receipt(root, "audit_repository", profile=profile)
+            public_record, _ = direct_cli_receipt(root, "audit_repository")
+            findings = {item["rule_id"]: item["severity"] for item in record["report"]["findings"]}
+            if (record == public_record or record["report"].get("profile") != profile
+                    or findings.get("license.missing") != "info"
+                    or findings.get("readme.owner_contact") != "warning"):
+                raise AssertionError("legacy wire fixture does not distinguish audience guidance")
+            expected = {
+                "checker": CHECKS["audit_repository"], "state": "complete",
+                "exit_code": code, "evidence": record, "bundle_exit_code": code,
+                "coverage": COVERAGE,
+            }
+            override = await request("tools/call", {
+                "name": "audit_repository", "arguments": {"profile": "public"},
+            })
+            if override.get("isError", False):
+                if override.get("structuredContent") is not None:
+                    raise AssertionError("rejected profile override returned structured data")
+                profile_override = "rejected"
+            elif override.get("structuredContent") == expected:
+                profile_override = "fixed_profile"
+            else:
+                raise AssertionError("legacy wire argument changed the startup profile")
+            recovered = await request("tools/call", {
+                "name": "audit_repository", "arguments": {},
+            })
+            if recovered.get("isError", False) or recovered.get("structuredContent") != expected:
+                raise AssertionError("legacy wire did not recover after profile override")
 
         # Verify the guidance surfaces independently of SDK client decoding.
         # Protocol reference: 2025-11-25 server/resources and server/prompts.
@@ -576,7 +608,7 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
         # A missing target must return bounded, explicitly incomplete evidence
         # on the same connection, not a clean audit or a poisoned session.
         root_recovery_verified = False
-        if fixture == "healthy":
+        if fixture == "healthy" or profile != "public":
             parked = root.parent / "wire-temporarily-absent-repository"
             root.rename(parked)
             try:
@@ -587,6 +619,8 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
                         "reason": "configured repository root is no longer safe or available",
                         "coverage": COVERAGE,
                     }
+                    if name == "audit_repository" and profile != "public":
+                        expected["requested_profile"] = profile
                     if (reply.get("isError", False)
                             or reply.get("structuredContent") != expected):
                         raise AssertionError(f"{name}: legacy wire missing-root evidence differs")
@@ -598,7 +632,7 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
                 parked.rename(root)
             for name, check in CHECKS.items():
                 reply = await request("tools/call", {"name": name, "arguments": {}})
-                record, code = direct_cli_receipt(root, name)
+                record, code = direct_cli_receipt(root, name, profile=profile)
                 expected = {
                     "checker": check, "state": "complete", "exit_code": code,
                     "evidence": record, "bundle_exit_code": code,
@@ -633,6 +667,7 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
         "readiness_prompt_role": messages[0]["role"],
         "readiness_prompt_fragments_validated": len(required),
         "missing_root_recovery_verified": root_recovery_verified,
+        "profile": profile, "profile_override": profile_override,
     }, sort_keys=True))
 
 
@@ -819,6 +854,8 @@ async def main() -> None:
         )
         await probe_legacy_wire(root, expected_exits=broken, fixture="broken-markdown-link")
         for profile in ("private", "internal"):
+            await probe_legacy_wire(root, expected_exits=broken,
+                                    fixture="broken-markdown-link", profile=profile)
             for mode in ("auto", "legacy"):
                 await probe_profile(root, mode=mode, profile=profile)
         if (modern_healthy != modern_broken or modern_healthy != modern_html
