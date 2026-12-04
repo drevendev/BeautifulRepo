@@ -1,6 +1,6 @@
 # Experimental local MCP adapter (not a released integration)
 
-**Development candidate, SDK installation evidence updated 2026-11-27 (UTC); independent legacy-wire evidence updated 2026-12-01 (UTC).** This optional adapter exposes
+**Development candidate, SDK installation evidence updated 2026-11-27 (UTC); independent wire evidence updated 2026-12-04 (UTC).** This optional adapter exposes
 BeautifulRepo's *existing* offline checkers as three read-only tools over MCP
 stdio. No successful Claude Code, Codex, or external-user installation is
 claimed. The normal CLI and GitHub Action do **not** require MCP.
@@ -104,10 +104,37 @@ answer:
    edit, rerun the same three tools; report any remaining diagnostics,
    incomplete checks and manual browser/accessibility checks separately.
 
-The independent client evidence is limited to the candidate's legacy
-protocol. It does not cover the modern wire protocol, the older immutable
-installation pin, third-party hosts or model behavior. The SDK remains on
-the server side. No host model call or edit was performed by this probe.
+**Expanded independent wire evidence, 2026-12-04 (UTC).**
+[PR #574](https://github.com/drevendev/BeautifulRepo/pull/574) completed the
+same five-scenario matrix for legacy `2025-11-25` and modern
+`2026-07-28` over standard-library JSON-RPC, on Python 3.11 with
+`mcp==2.3.0` on the server side. The
+[Ubuntu](https://github.com/drevendev/BeautifulRepo/actions/runs/47315869015/job/144982634215)
+and [Windows](https://github.com/drevendev/BeautifulRepo/actions/runs/47315869015/job/144982634209)
+candidate jobs for head [`cd46192`](https://github.com/drevendev/BeautifulRepo/commit/cd46192d74ece9723027c6c81e1f107a469243a7)
+each emitted ten successful independent wire receipts. Both jobs tested
+the PR merge checkout, not the older immutable installation pin below.
+
+| Startup profile and synthetic fixture | Audit / Markdown / HTML exits | Missing-root recovery exercised | Public-profile override attempted |
+| --- | --- | --- | --- |
+| Public, healthy | 0 / 0 / 0 | Yes | No |
+| Public, broken HTML anchor | 0 / 0 / 1 | No | No |
+| Public, broken Markdown link | 0 / 1 / 1 | No | No |
+| Private, broken Markdown link | 0 / 1 / 1 | Yes | Yes |
+| Internal, broken Markdown link | 0 / 1 / 1 | Yes | Yes |
+
+All twenty receipts reported direct CLI evidence equality, exact bundled
+checklist text, nine validated prompt fragments and unchanged final fixture
+files. In the non-public cases the attempted override retained the startup
+profile (`fixed_profile`); this is not proof of strict rejection of extra
+arguments. Recovery means the same session resumed after the directory
+was restored. A case not exercising recovery is not a failed recovery test.
+
+The independent client evidence covers this synthetic matrix, not every
+possible MCP client or request, continuous filesystem-write monitoring,
+the older immutable installation pin, third-party hosts or model behavior.
+The SDK remains on the server side. No host model call or edit was performed
+by this probe.
 
 ## Scope and boundaries
 
@@ -659,8 +686,8 @@ before claiming a PASS. Denied-root checks do not prove defenses against
 concurrent filesystem replacement or hostile mounts, and missing-root tests
 do not measure a checker timeout. The SDK-client smoke demonstrates the pinned SDK's own modern and legacy
 stdio modes. The separate standard-library probe additionally verifies a narrow
-independent legacy JSON-RPC client on the candidate checkout; it does not
-establish general third-party client compatibility. The candidate-checkout smoke alone is not a clean install from an immutable
+independent JSON-RPC client using both protocol eras on the candidate
+checkout; it does not establish general third-party client compatibility. The candidate-checkout smoke alone is not a clean install from an immutable
 public commit. The separate pinned-source jobs supply that SDK installation
 evidence, but neither job type is a Claude Code/Codex host session, model
 invocation, or external-user trial.
@@ -697,8 +724,8 @@ or concurrent filesystem swaps. They are **not** protocol tests.
 
 For MCP acceptance, confirm the SDK smoke passes for both protocol eras,
 including negotiated versions, `tools/list` and `tools/call` on good and
-broken synthetic repositories. Also inspect the independent legacy-wire
-receipts on the candidate checkout. Neither probe verifies a third-party
+broken synthetic repositories. Also inspect the independent wire
+receipts for both protocol eras on the candidate checkout. Neither probe verifies a third-party
 model host. Then connect actual
 Claude Code and Codex hosts independently and record fresh install/discovery
 and real tool invocations; follow [issue #255](https://github.com/drevendev/BeautifulRepo/issues/255).
