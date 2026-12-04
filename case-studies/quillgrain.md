@@ -11,7 +11,7 @@ after-merge snapshot, actual stdout/stderr, private-reporting verification and
 rendered evidence were still missing. BeautifulRepo maintenance does **not**
 authorize changing either target.
 
-## Evidence map — updated 2026-12-02
+## Evidence map — updated 2026-12-04
 
 This case now includes historical upstream CI output as well as pinned source
 observations. Choose the evidence that matches the claim you want to make:
@@ -27,6 +27,10 @@ observations. Choose the evidence that matches the claim you want to make:
 - [Engine CLI CI output](#observed-engine-ci-output--reviewed-2026-12-02)
   — observed upstream synthetic check stdout using engine rc5 on two Python
   versions; editorial quality remains unmeasured.
+
+- [Failure-path evidence and reader-side probe](#failure-path-evidence-and-a-reader-side-probe--reviewed-2026-12-04)
+  — exact merged-revision upstream CI, a bounded in-process regression and a
+  proposed missing-context subprocess probe (not executed).
 
 **Still open:** an independent clean-checkout run with observed exit codes,
 a missing-context failure transcript, an actual report artifact inspection,
@@ -366,3 +370,68 @@ Both logs support the same bounded engine result; neither establishes a
 fresh reader-side clone, a missing-context failure transcript, a model-host
 skill invocation, or the current private reporting capability. No target
 repository was edited or executed by BeautifulRepo during this review.
+
+## Failure-path evidence and a reader-side probe — reviewed 2026-12-04
+
+The earlier PR-merge checkout is not the only evidence for rc5. The
+[upstream push workflow](https://github.com/drevendev/Quillgrain/actions/runs/43710229959)
+on 2026-11-15 also ran against the exact engine revision
+`6b022c2e51c688ee3639628551aa5a2d80e5568a`. Both its
+[Python 3.11 job](https://github.com/drevendev/Quillgrain/actions/runs/43710229959/job/132799972850)
+and [Python 3.14 job](https://github.com/drevendev/Quillgrain/actions/runs/43710229959/job/132799973002)
+logged that checkout, installation of rc5, 203 passing Python tests and the
+same synthetic check summary shown above.
+
+The pinned [CLI regression](https://github.com/drevendev/Quillgrain/blob/6b022c2e51c688ee3639628551aa5a2d80e5568a/tests/test_cli.py#L5-L19)
+asserts a return value of 5 from `main()` when **both** the draft and context
+are missing. It is an in-process test, not a subprocess transcript. Its
+earlier stderr assertions concern the conflict path, not this missing-input
+call. The green suite supports this bounded test coverage; it does not prove
+that a valid draft with only its context missing preserves an existing report.
+
+For that distinct reader-facing negative case, the pinned
+[CLI implementation](https://github.com/drevendev/Quillgrain/blob/6b022c2e51c688ee3639628551aa5a2d80e5568a/src/quillgrain/cli.py#L323-L347)
+reads both inputs before writing the report;
+[its exception handler](https://github.com/drevendev/Quillgrain/blob/6b022c2e51c688ee3639628551aa5a2d80e5568a/src/quillgrain/cli.py#L370-L387)
+maps an I/O error to exit 5 and a fixed diagnostic.
+
+Here is a proposed POSIX Bash probe, **not an observed execution**. Use only a
+disposable checkout of that exact engine revision, after reviewing its code
+and dependencies, installing it in `.venv` and successfully running the
+bundled synthetic build and check shown above with direct virtualenv entry
+points. Do not use a private draft. The probe copies the existing synthetic
+report into a fresh directory, captures both streams, and compares report
+bytes without modifying the original report.
+
+```bash
+(
+  set -eu
+  test -f out/check.json
+  probe=$(mktemp -d out/missing-context.XXXXXXXX)
+  cp out/check.json "$probe/check.json"
+  if .venv/bin/qg check --draft examples/synthetic/draft.md \
+      --context "$probe/absent.json" --out "$probe/check.json" \
+      >"$probe/stdout.txt" 2>"$probe/stderr.txt"; then
+    status=0
+  else
+    status=$?
+  fi
+  printf 'exit=%s\n' "$status"
+  cat "$probe/stdout.txt" "$probe/stderr.txt"
+  test "$status" -eq 5
+  test ! -s "$probe/stdout.txt"
+  test "$(cat "$probe/stderr.txt")" = IO_OR_RUNTIME_ERROR
+  cmp out/check.json "$probe/check.json"
+  printf 'Existing report unchanged; evidence: %s\n' "$probe"
+)
+```
+
+The expected assertions are derived from source, not a recorded failure
+transcript. Bash syntax was checked, but the engine was not executed for this
+probe. Keep the captured files for review; a failed assertion is a finding,
+not a reason to rewrite the expected output. The transferable pattern is to
+show one successful command and one isolated failure with the actual process
+status, both streams and a check for unintended output changes. Suite-level
+success is not a substitute for that reader-facing transcript. No target
+repository change, live reporting-route verification or completed before/after
+case is claimed.
