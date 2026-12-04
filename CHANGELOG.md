@@ -13,6 +13,11 @@ keep their original themed headings.
 
 ### Added
 
+- Extend the independent legacy MCP JSON-RPC smoke to private and internal
+  startup profiles, checking direct-CLI parity, attempted public-profile overrides,
+  incomplete requested-profile evidence and recovery on the same connection.
+  This is synthetic wire coverage, not real host compatibility.
+
 - Extend the independent legacy MCP wire smoke with an HTML-only broken-anchor
   fixture and missing-root recovery on an existing connection. Verify explicitly
   incomplete evidence, bundled checklist availability and direct-checker parity
