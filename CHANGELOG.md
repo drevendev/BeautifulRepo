@@ -1048,6 +1048,10 @@ keep their original themed headings.
 
 ### Changed
 
+- Make the optional three-arm README approval trial use the separately pinned
+  evaluator consistently for baseline capture and verification, with a clean
+  checkout preflight and explicit withheld/stale verification commands.
+
 - Extend the Quillgrain case with exact-revision upstream CI evidence and a
   copyable, source-derived missing-context probe that captures process status,
   both streams and report preservation. The probe itself remains unexecuted.
