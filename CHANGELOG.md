@@ -1362,6 +1362,11 @@ keep their original themed headings.
 
 ### Fixed
 
+- Read original Git objects in the release-history inventory and its standalone
+  skill copy, ignoring local replacement refs that could otherwise attach a
+  different commit subject to the same SHA. Use matching Git flags when
+  inspecting draft release evidence; preserve local refs without changing them.
+
 - Clarify that the Action's HTML navigation check scans Markdown sources,
   checks Markdown section fragments, and does not crawl standalone HTML pages.
   Distinguish the released pin from newer `.markdown` fragment support.
