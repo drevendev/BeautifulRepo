@@ -13,6 +13,12 @@ keep their original themed headings.
 
 ### Added
 
+- Exercise the modern MCP `2026-07-28` discovery and per-request metadata
+  directly over JSON-RPC on healthy and broken public synthetic fixtures.
+  Compare all three tools with direct CLI evidence, validate guidance and
+  missing-root recovery, and require complete protocol results. No real host
+  or model compatibility is implied.
+
 - Extend the independent legacy MCP JSON-RPC smoke to private and internal
   startup profiles, checking direct-CLI parity, attempted public-profile overrides,
   incomplete requested-profile evidence and recovery on the same connection.

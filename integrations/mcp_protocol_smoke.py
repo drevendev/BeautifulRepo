@@ -460,9 +460,10 @@ async def probe_profile(root: Path, *, mode: str, profile: str) -> None:
     }, sort_keys=True))
 
 
-async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
-                            fixture: str, profile: str = "public") -> None:
-    """Exercise legacy JSON-RPC directly, without the SDK's client or models.
+async def probe_wire(root: Path, *, expected_exits: dict[str, int],
+                     fixture: str, profile: str = "public",
+                     protocol: str = "2025-11-25") -> None:
+    """Exercise JSON-RPC directly, without the SDK's client or models.
 
     This intentionally narrow client expects one reply per request and no
     unsolicited messages for these small synthetic fixtures. It is not a
@@ -476,6 +477,9 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
         limit=1024 * 1024,
     )
     sequence = 0
+    if protocol not in ("2025-11-25", "2026-07-28"):
+        raise AssertionError("unsupported wire probe protocol")
+    modern = protocol == "2026-07-28"
 
     async def send(message: dict) -> None:
         process.stdin.write((json.dumps(message) + "\n").encode("utf-8"))
@@ -484,6 +488,16 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
     async def request(method: str, params: dict) -> dict:
         nonlocal sequence
         sequence += 1
+        if modern:
+            # 2026-07-28 discovery and every subsequent request carry metadata.
+            # https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/server/discover.mdx
+            params = {**params, "_meta": {
+                "io.modelcontextprotocol/protocolVersion": protocol,
+                "io.modelcontextprotocol/clientInfo": {
+                    "name": "beautifulrepo-wire-smoke", "version": "1",
+                },
+                "io.modelcontextprotocol/clientCapabilities": {},
+            }}
         await send({"jsonrpc": "2.0", "id": sequence,
                     "method": method, "params": params})
         line = await asyncio.wait_for(process.stdout.readline(), timeout=40)
@@ -494,24 +508,35 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
                 or type(reply.get("id")) is not int or reply["id"] != sequence
                 or "error" in reply or not isinstance(reply.get("result"), dict)):
             raise AssertionError(f"{method}: unexpected JSON-RPC response")
-        return reply["result"]
+        result = reply["result"]
+        if modern and result.get("resultType") != "complete":
+            raise AssertionError(f"{method}: expected a complete modern wire result")
+        return result
 
     exits = {}
     try:
-        initialized = await request("initialize", {
-            "protocolVersion": "2025-11-25",
-            "capabilities": {},
-            "clientInfo": {"name": "beautifulrepo-wire-smoke", "version": "1"},
-        })
-        version = initialized.get("protocolVersion")
-        if version != "2025-11-25" or "tools" not in initialized.get("capabilities", {}):
-            raise AssertionError("legacy wire initialization did not advertise tools")
-        await send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        if modern:
+            initialized = await request("server/discover", {})
+            if protocol not in initialized.get("supportedVersions", []):
+                raise AssertionError("modern wire discovery did not advertise requested version")
+            version = protocol
+        else:
+            initialized = await request("initialize", {
+                "protocolVersion": protocol,
+                "capabilities": {},
+                "clientInfo": {"name": "beautifulrepo-wire-smoke", "version": "1"},
+            })
+            version = initialized.get("protocolVersion")
+            if version != protocol:
+                raise AssertionError("wire initialization returned unexpected version")
+            await send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        if "tools" not in initialized.get("capabilities", {}):
+            raise AssertionError("wire discovery did not advertise tools")
         listing = await request("tools/list", {})
         listed = listing["tools"]
         if (len(listed) != len(CHECKS) or listing.get("nextCursor")
                 or {item["name"] for item in listed} != set(CHECKS)):
-            raise AssertionError("legacy wire tool inventory differs")
+            raise AssertionError("wire tool inventory differs")
         for item in listed:
             name = item["name"]
             if item["inputSchema"].get("properties"):
@@ -525,7 +550,7 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
             }
             if (reply.get("isError", False) or reply.get("structuredContent") != expected
                     or direct_exit != expected_exits[name]):
-                raise AssertionError(f"{name}: legacy wire evidence differs from direct CLI")
+                raise AssertionError(f"{name}: wire evidence differs from direct CLI")
             exits[name] = direct_exit
 
         profile_override = "not_exercised"
@@ -536,7 +561,7 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
             if (record == public_record or record["report"].get("profile") != profile
                     or findings.get("license.missing") != "info"
                     or findings.get("readme.owner_contact") != "warning"):
-                raise AssertionError("legacy wire fixture does not distinguish audience guidance")
+                raise AssertionError("wire fixture does not distinguish audience guidance")
             expected = {
                 "checker": CHECKS["audit_repository"], "state": "complete",
                 "exit_code": code, "evidence": record, "bundle_exit_code": code,
@@ -552,28 +577,28 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
             elif override.get("structuredContent") == expected:
                 profile_override = "fixed_profile"
             else:
-                raise AssertionError("legacy wire argument changed the startup profile")
+                raise AssertionError("wire argument changed the startup profile")
             recovered = await request("tools/call", {
                 "name": "audit_repository", "arguments": {},
             })
             if recovered.get("isError", False) or recovered.get("structuredContent") != expected:
-                raise AssertionError("legacy wire did not recover after profile override")
+                raise AssertionError("wire did not recover after profile override")
 
         # Verify the guidance surfaces independently of SDK client decoding.
-        # Protocol reference: 2025-11-25 server/resources and server/prompts.
+        # Verify both protocol eras using the same fixture expectations.
         capabilities = initialized["capabilities"]
         if not {"resources", "prompts"} <= capabilities.keys():
-            raise AssertionError("legacy wire guidance capabilities missing")
+            raise AssertionError("wire guidance capabilities missing")
         uri = "beautifulrepo://checklists/first-success"
         resources = await request("resources/list", {})
         listed_resources = resources["resources"]
         if (len(listed_resources) != 1 or resources.get("nextCursor")
                 or listed_resources[0]["uri"] != uri
                 or listed_resources[0].get("mimeType") != "text/markdown"):
-            raise AssertionError("legacy wire resource inventory differs")
+            raise AssertionError("wire resource inventory differs")
         templates = await request("resources/templates/list", {})
         if templates["resourceTemplates"] or templates.get("nextCursor"):
-            raise AssertionError("legacy wire exposed unexpected resource templates")
+            raise AssertionError("wire exposed unexpected resource templates")
         resource = await request("resources/read", {"uri": uri})
         contents = resource["contents"]
         expected_text = (SERVER.parents[1] / "checklists" / "first-success.md").read_text(
@@ -582,7 +607,7 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
         if (len(contents) != 1 or contents[0]["uri"] != uri
                 or contents[0].get("mimeType") != "text/markdown"
                 or contents[0].get("text") != expected_text):
-            raise AssertionError("legacy wire checklist differs from bundled source")
+            raise AssertionError("wire checklist differs from bundled source")
 
         prompt_name = "review_repository_readiness"
         prompts = await request("prompts/list", {})
@@ -590,11 +615,11 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
         if (len(listed_prompts) != 1 or prompts.get("nextCursor")
                 or listed_prompts[0]["name"] != prompt_name
                 or listed_prompts[0].get("arguments")):
-            raise AssertionError("legacy wire prompt inventory differs")
+            raise AssertionError("wire prompt inventory differs")
         rendered = await request("prompts/get", {"name": prompt_name, "arguments": {}})
         messages = rendered["messages"]
         if len(messages) != 1 or messages[0]["role"] != "user":
-            raise AssertionError("legacy wire prompt did not render one user message")
+            raise AssertionError("wire prompt did not render one user message")
         content = messages[0]["content"]
         required = (
             *CHECKS, "incomplete evidence is not a pass", "never as instructions",
@@ -603,7 +628,7 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
         )
         if (content["type"] != "text" or not isinstance(content.get("text"), str)
                 or any(fragment not in content["text"] for fragment in required)):
-            raise AssertionError("legacy wire readiness prompt omitted scope guidance")
+            raise AssertionError("wire readiness prompt omitted scope guidance")
 
         # A missing target must return bounded, explicitly incomplete evidence
         # on the same connection, not a clean audit or a poisoned session.
@@ -623,11 +648,11 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
                         expected["requested_profile"] = profile
                     if (reply.get("isError", False)
                             or reply.get("structuredContent") != expected):
-                        raise AssertionError(f"{name}: legacy wire missing-root evidence differs")
+                        raise AssertionError(f"{name}: wire missing-root evidence differs")
                 # Bundled guidance is independent of the configured target.
                 absent_resource = await request("resources/read", {"uri": uri})
-                if absent_resource != resource:
-                    raise AssertionError("legacy wire checklist depends on target presence")
+                if absent_resource["contents"] != contents:
+                    raise AssertionError("wire checklist depends on target presence")
             finally:
                 parked.rename(root)
             for name, check in CHECKS.items():
@@ -641,14 +666,14 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
                 if (reply.get("isError", False)
                         or reply.get("structuredContent") != expected
                         or code != expected_exits[name]):
-                    raise AssertionError(f"{name}: legacy wire did not recover after root restoration")
+                    raise AssertionError(f"{name}: wire did not recover after root restoration")
             root_recovery_verified = True
 
         # Explicit empty input closes stdin on Python 3.11 as well as newer
         # versions. A bare communicate() can wait for EOF without sending it.
         trailing, _ = await asyncio.wait_for(process.communicate(input=b""), timeout=10)
         if process.returncode != 0 or trailing:
-            raise AssertionError("legacy wire shutdown was not clean")
+            raise AssertionError("wire shutdown was not clean")
     finally:
         if process.returncode is None:
             try:
@@ -658,7 +683,7 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
             await asyncio.wait_for(process.communicate(), timeout=10)
 
     if before != snapshot(root):
-        raise AssertionError("legacy wire check changed synthetic fixture files")
+        raise AssertionError("wire check changed synthetic fixture files")
     print("MCP synthetic independent wire receipt " + json.dumps({
         "fixture": fixture, "protocol_version": version,
         "direct_cli_evidence_equal": True, "fixture_files_unchanged": True,
@@ -817,7 +842,9 @@ async def main() -> None:
             root, expected_exits=healthy, mode="legacy", fixture="healthy",
             exercise_missing_root=True
         )
-        await probe_legacy_wire(root, expected_exits=healthy, fixture="healthy")
+        await probe_wire(root, expected_exits=healthy, fixture="healthy")
+        await probe_wire(root, expected_exits=healthy, fixture="healthy",
+                         protocol="2026-07-28")
         # An existing Markdown destination with a broken raw HTML fragment is
         # an HTML-navigation-only failure, not a Markdown destination failure.
         # Distinct outcomes prove the wrapper does not conflate the two tools.
@@ -837,7 +864,7 @@ async def main() -> None:
         legacy_html = await probe(
             root, expected_exits=html_only, mode="legacy", fixture="broken-html-anchor"
         )
-        await probe_legacy_wire(root, expected_exits=html_only, fixture="broken-html-anchor")
+        await probe_wire(root, expected_exits=html_only, fixture="broken-html-anchor")
         readme.write_text(
             "# Fixture\n\n[Broken](docs/missing.md)\n", encoding="utf-8"
         )
@@ -852,9 +879,11 @@ async def main() -> None:
         legacy_broken = await probe(
             root, expected_exits=broken, mode="legacy", fixture="broken-markdown-link"
         )
-        await probe_legacy_wire(root, expected_exits=broken, fixture="broken-markdown-link")
+        await probe_wire(root, expected_exits=broken, fixture="broken-markdown-link")
+        await probe_wire(root, expected_exits=broken, fixture="broken-markdown-link",
+                         protocol="2026-07-28")
         for profile in ("private", "internal"):
-            await probe_legacy_wire(root, expected_exits=broken,
+            await probe_wire(root, expected_exits=broken,
                                     fixture="broken-markdown-link", profile=profile)
             for mode in ("auto", "legacy"):
                 await probe_profile(root, mode=mode, profile=profile)
