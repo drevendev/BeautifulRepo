@@ -13,6 +13,11 @@ keep their original themed headings.
 
 ### Added
 
+- Extend the independent legacy MCP wire smoke with an HTML-only broken-anchor
+  fixture and missing-root recovery on an existing connection. Verify explicitly
+  incomplete evidence, bundled checklist availability and direct-checker parity
+  after restoring the target; no real host or model acceptance is implied.
+
 - Extend the development MCP independent legacy JSON-RPC smoke to verify the
   bundled checklist and readiness prompt directly on the wire, without SDK
   client decoding or a model invocation.
