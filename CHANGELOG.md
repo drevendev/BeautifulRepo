@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Extend the development MCP independent legacy JSON-RPC smoke to verify the
+  bundled checklist and readiness prompt directly on the wire, without SDK
+  client decoding or a model invocation.
+
 - Document UTC source-review date recording and midnight-boundary CI diagnosis;
   align the repository date assertion with the validators and exercise the default
   review-date CLI immediately before and at UTC midnight.
