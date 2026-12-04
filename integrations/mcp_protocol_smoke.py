@@ -865,6 +865,8 @@ async def main() -> None:
             root, expected_exits=html_only, mode="legacy", fixture="broken-html-anchor"
         )
         await probe_wire(root, expected_exits=html_only, fixture="broken-html-anchor")
+        await probe_wire(root, expected_exits=html_only, fixture="broken-html-anchor",
+                         protocol="2026-07-28")
         readme.write_text(
             "# Fixture\n\n[Broken](docs/missing.md)\n", encoding="utf-8"
         )
@@ -883,8 +885,10 @@ async def main() -> None:
         await probe_wire(root, expected_exits=broken, fixture="broken-markdown-link",
                          protocol="2026-07-28")
         for profile in ("private", "internal"):
-            await probe_wire(root, expected_exits=broken,
-                                    fixture="broken-markdown-link", profile=profile)
+            for protocol in ("2025-11-25", "2026-07-28"):
+                await probe_wire(root, expected_exits=broken,
+                                 fixture="broken-markdown-link", profile=profile,
+                                 protocol=protocol)
             for mode in ("auto", "legacy"):
                 await probe_profile(root, mode=mode, profile=profile)
         if (modern_healthy != modern_broken or modern_healthy != modern_html
