@@ -573,6 +573,43 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
                 or any(fragment not in content["text"] for fragment in required)):
             raise AssertionError("legacy wire readiness prompt omitted scope guidance")
 
+        # A missing target must return bounded, explicitly incomplete evidence
+        # on the same connection, not a clean audit or a poisoned session.
+        root_recovery_verified = False
+        if fixture == "healthy":
+            parked = root.parent / "wire-temporarily-absent-repository"
+            root.rename(parked)
+            try:
+                for name, check in CHECKS.items():
+                    reply = await request("tools/call", {"name": name, "arguments": {}})
+                    expected = {
+                        "checker": check, "state": "incomplete", "exit_code": 2,
+                        "reason": "configured repository root is no longer safe or available",
+                        "coverage": COVERAGE,
+                    }
+                    if (reply.get("isError", False)
+                            or reply.get("structuredContent") != expected):
+                        raise AssertionError(f"{name}: legacy wire missing-root evidence differs")
+                # Bundled guidance is independent of the configured target.
+                absent_resource = await request("resources/read", {"uri": uri})
+                if absent_resource != resource:
+                    raise AssertionError("legacy wire checklist depends on target presence")
+            finally:
+                parked.rename(root)
+            for name, check in CHECKS.items():
+                reply = await request("tools/call", {"name": name, "arguments": {}})
+                record, code = direct_cli_receipt(root, name)
+                expected = {
+                    "checker": check, "state": "complete", "exit_code": code,
+                    "evidence": record, "bundle_exit_code": code,
+                    "coverage": COVERAGE,
+                }
+                if (reply.get("isError", False)
+                        or reply.get("structuredContent") != expected
+                        or code != expected_exits[name]):
+                    raise AssertionError(f"{name}: legacy wire did not recover after root restoration")
+            root_recovery_verified = True
+
         # Explicit empty input closes stdin on Python 3.11 as well as newer
         # versions. A bare communicate() can wait for EOF without sending it.
         trailing, _ = await asyncio.wait_for(process.communicate(input=b""), timeout=10)
@@ -595,6 +632,7 @@ async def probe_legacy_wire(root: Path, *, expected_exits: dict[str, int],
         "bundled_checklist_equal": contents[0]["text"] == expected_text,
         "readiness_prompt_role": messages[0]["role"],
         "readiness_prompt_fragments_validated": len(required),
+        "missing_root_recovery_verified": root_recovery_verified,
     }, sort_keys=True))
 
 
@@ -764,6 +802,7 @@ async def main() -> None:
         legacy_html = await probe(
             root, expected_exits=html_only, mode="legacy", fixture="broken-html-anchor"
         )
+        await probe_legacy_wire(root, expected_exits=html_only, fixture="broken-html-anchor")
         readme.write_text(
             "# Fixture\n\n[Broken](docs/missing.md)\n", encoding="utf-8"
         )
