@@ -1048,6 +1048,10 @@ keep their original themed headings.
 
 ### Changed
 
+- Extend the Quillgrain case with exact-revision upstream CI evidence and a
+  copyable, source-derived missing-context probe that captures process status,
+  both streams and report preservation. The probe itself remains unexecuted.
+
 - Publish the observed independent MCP dual-protocol fixture matrix in the
   local adapter guide, distinguishing current candidate evidence from the
   historical legacy receipt, immutable install pin and unverified host trials.
