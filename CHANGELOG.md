@@ -1362,6 +1362,11 @@ keep their original themed headings.
 
 ### Fixed
 
+- Treat detected Windows reparse points consistently as incomplete media
+  inventory evidence, including unknown tags and attribute-only metadata.
+  Check root ancestors before inspecting descendants; excluded trees remain
+  outside the inventory.
+
 - Show additional precision in the text color-pair report when four-decimal
   rounding would conceal which side of a WCAG threshold the ratio falls on.
   The calculation, JSON report and exit codes are unchanged.
