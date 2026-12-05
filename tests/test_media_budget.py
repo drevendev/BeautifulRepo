@@ -49,7 +49,7 @@ class MediaBudgetTests(unittest.TestCase):
         self.put("cover.png", 40)
         self.put("assets/nested/icon.png", 2048)
         self.put("a/b.png", 10)
-        expected = inspect(self.root, 1024, 8192)
+        expected = inspect(self.root, 1024, 8192 * 1024)
         for cwd, root_args in (
             (self.root, []),
             (self.root, ["--root", "."]),
