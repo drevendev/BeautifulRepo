@@ -446,7 +446,7 @@ def _inspect_markdown(text: str, path: str, *,
     reference_definitions: dict[str, bool] = {}
     definitions_by_line: dict[int, re.Match[str]] = {}
     raw_lines = [line.rstrip("\r\n") for line in _split_lines(text)]
-    for index, (raw_line, line) in enumerate(zip(raw_lines, lines)):
+    for index, (raw_line, line) in enumerate(zip(raw_lines, lines, strict=True)):
         # Validate original syntax: masking backticks can remove invalid
         # trailing text or corrupt a valid destination/title. The masked
         # prefix still excludes definitions inside supported literal regions.
