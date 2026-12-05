@@ -1,8 +1,8 @@
 # Keep repository images proportionate to their evidence
 
 A useful screenshot can still make a checkout heavier than necessary. Before adding
-hero images, animated demos or multiple theme variants, inventory the **files
-actually checked into the repository**. Decide what is worth retaining, and keep
+hero images, animated demos or multiple theme variants, inventory the **image files
+actually present in the selected checkout**. Decide what is worth retaining, and keep
 important results available as text even when an image does not load.
 
 GitHub [recommends keeping repositories small](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)
@@ -58,6 +58,40 @@ separates ok, findings and incomplete. The total includes unreferenced
 assets and both light/dark variants; it is **not** what the README loads in a
 browser. The checker neither parses Markdown references nor measures
 compression, bandwidth, Git history, render quality or layout shifts.
+
+## Check that the checkout represents what you intend to measure
+
+The tool scans the filesystem, not the Git index. Untracked and Git-ignored
+images outside the named exclusions can count; tracked images absent from a
+sparse checkout cannot count. A Git LFS pointer with an image extension is
+counted at its local pointer-file size, not the size of the referenced object.
+
+For a trusted Git checkout, inspect coverage separately before reporting the
+result as a whole-project inventory:
+
+- Run `git sparse-checkout list` in the target checkout to see active sparse
+  patterns (a non-sparse checkout may report that it is not sparse).
+- Run `git ls-files --others --exclude-standard` to see non-ignored untracked
+  paths; ignored images can still count. Inspect relevant ignored paths too
+  with `git ls-files --others --ignored --exclude-standard`.
+- If Git LFS is used and its client is already installed, run
+  `git lfs ls-files --size`. Its status marker distinguishes a full local
+  object (`*`) from a pointer (`-`). A missing client or command failure
+  is not evidence that no pointers exist.
+
+For example, a fictional 132-byte pointer named `poster.png` declaring a
+5 MiB object contributes only 132 bytes to this metadata report; a tracked
+2 MiB screenshot outside a sparse working tree contributes zero. The
+declared object size is not verified by this tool. Record the checkout
+coverage alongside the result, or rerun against an authorized, fully
+materialized checkout if whole-project coverage is needed. The inventory
+never fetches LFS objects or changes sparse settings; the read-only commands
+above are manual checks, not new prerequisites or automated merge gates.
+
+See [GitHub's Git LFS explanation](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-git-large-file-storage),
+[Git sparse-checkout](https://git-scm.com/docs/git-sparse-checkout) and
+[Git LFS ls-files](https://github.com/git-lfs/git-lfs/blob/main/docs/man/git-lfs-ls-files.adoc)
+(checked 2026-12-05 UTC).
 
 ## Use the findings, not just the numbers
 
