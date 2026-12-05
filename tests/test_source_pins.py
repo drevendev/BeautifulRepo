@@ -162,6 +162,30 @@ class SourcePinTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("different or moving revision", result.stderr)
 
+    def test_comment_opener_obeys_backslash_escape_parity(self):
+        for count in range(5):
+            with self.subTest(backslashes=count):
+                prefix = "\\" * count
+                result = check(
+                    f"[README]({README})\n\n"
+                    f"Literal marker: {prefix}<!-- "
+                    f"[bad](https://github.com/{SOURCE}/blob/main/README.md) -->\n"
+                )
+                self.assertEqual(result.returncode, count % 2, result.stderr)
+                if count % 2:
+                    self.assertIn("different or moving revision", result.stderr)
+                else:
+                    self.assertIn("1 source permalinks", result.stdout)
+
+    def test_escaped_comment_opener_does_not_hide_later_paragraph(self):
+        result = check(
+            f"[README]({README})\n\n"
+            "\\<!-- literal marker\n\n"
+            f"[bad](https://github.com/{SOURCE}/blob/main/README.md)\n"
+        )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("different or moving revision", result.stderr)
+
     def test_unclosed_html_comment_hides_remaining_links(self):
         result = check(f"<!--\n[tree]({TREE})\n[README]({README})\n")
         self.assertEqual(result.returncode, 1)
