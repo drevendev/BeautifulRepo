@@ -36,7 +36,7 @@ These checks inspect a nonempty **Markdown** README (`.md` or `.markdown`) using
 | `heading.multiple_titles` | info | Another detected level-one heading follows the first. |
 | `table.empty_headers` | warning | A simple pipe table's header cells are all empty and match the delimiter cell count; inline code counts as header content. |
 | `readme.placeholder` | warning | A visible uppercase TODO/TBD/FIXME or `{{PROJECT_NAME}}`-style token appears outside supported code/comments. |
-| `link.vague_text` | info | A simple inline Markdown link uses a context-dependent label such as “here” or “read more”. Its surrounding context is **not** assessed. |
+| `link.vague_text` | info | A simple inline or supported reference-style Markdown link uses a context-dependent label such as “here” or “read more”. Reference links require a recognized complete one-line definition with a nonempty destination. Surrounding context is **not** assessed. |
 | `readme.absolute_repo_asset` | warning | A supported Markdown or HTML image points to a recognized GitHub raw-file URL instead of a checkout-relative asset. |
 | `image.missing_alt` | warning | An HTML `<img>` has no `alt` and no supported explicit naming/decorative marker. |
 | `image.empty_alt` | info | A supported Markdown or HTML image has empty alternative text; this may be correct for decoration. |

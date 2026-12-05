@@ -1362,6 +1362,11 @@ keep their original themed headings.
 
 ### Fixed
 
+- Avoid `link.vague_text` findings for bracketed prose backed only by malformed
+  one-line reference definitions. Require a complete destination and optional
+  title, and do not replace an empty first definition with a later duplicate.
+  Keep the three standalone audit copies identical.
+
 - Reject legacy Git graft files in the release-history inventory and its
   standalone skill copy, including grafts shared by linked worktrees. They can
   silently omit commits even when replacement refs are disabled. Preserve the

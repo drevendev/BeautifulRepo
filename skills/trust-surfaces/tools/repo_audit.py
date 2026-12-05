@@ -37,7 +37,9 @@ VAGUE_REFERENCE_USE = re.compile(
     r"(?<!\\)(?:\\\\)*(?<!!)\[([^\[\]\r\n]{1,80})\]\[([^\[\]\r\n]{0,128})\]"
 )
 VAGUE_REFERENCE_DEFINITION = re.compile(
-    r"^ {0,3}\[([^\[\]\r\n]{1,128})\]:[ \t]*\S"
+    r"^ {0,3}\[([^\[\]\r\n]{1,128})\]:[ \t]*(?:<([^<>\r\n]*)>|([^\s<>]+))"
+    r"""(?:[ \t]+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\)))?"""
+    r"[ \t]*$"
 )
 # A defined [label] is a shortcut link. Exclude attached image syntax and
 # labels following another bracketed link part; definitions are filtered below.
@@ -438,11 +440,27 @@ def _inspect_markdown(text: str, path: str, *,
     visible = visible_source(text)
     source_lines = _split_lines(visible)
     lines = [line.rstrip("\r\n") for line in source_lines]
-    reference_definitions = {
-        " ".join(match[1].split()).casefold()
-        for line in lines
-        if (match := VAGUE_REFERENCE_DEFINITION.match(line))
-    }
+    # Only complete one-line definitions qualify. Preserve the first valid
+    # definition even when its destination is empty; a later duplicate
+    # cannot turn it into a nonempty destination for this heuristic.
+    reference_definitions: dict[str, bool] = {}
+    definitions_by_line: dict[int, re.Match[str]] = {}
+    raw_lines = [line.rstrip("\r\n") for line in _split_lines(text)]
+    for index, (raw_line, line) in enumerate(zip(raw_lines, lines, strict=True)):
+        # Validate original syntax: masking backticks can remove invalid
+        # trailing text or corrupt a valid destination/title. The masked
+        # prefix still excludes definitions inside supported literal regions.
+        match = VAGUE_REFERENCE_DEFINITION.match(raw_line)
+        if match:
+            prefix_end = match.end(1) + 2  # Include the closing bracket and colon.
+            if raw_line[:prefix_end] != line[:prefix_end]:
+                continue
+            destination = match[2] if match[2] is not None else match[3]
+            if match[3] is not None and not _balanced_bare_destination(destination):
+                continue
+            reference_definitions.setdefault(" ".join(match[1].split()).casefold(),
+                                             bool(destination))
+            definitions_by_line[index] = match
     line_starts = [0]
     if source_spans:
         for source_line in source_lines[:-1]:
@@ -488,7 +506,7 @@ def _inspect_markdown(text: str, path: str, *,
         for link in VAGUE_REFERENCE_USE.finditer(line):
             label = " ".join(link[1].split()).casefold().strip(" .,!?")
             reference = " ".join((link[2] or link[1]).split()).casefold()
-            if label in VAGUE_LINK_LABELS and reference in reference_definitions:
+            if label in VAGUE_LINK_LABELS and reference_definitions.get(reference):
                 location = (_source_span(
                     line_starts, line_starts[index] + link.start(1) - 1,
                     line_starts[index] + link.end(),
@@ -499,11 +517,11 @@ def _inspect_markdown(text: str, path: str, *,
                     "Review its rendered context; prefer link text naming the destination.",
                     location=location,
                 ))
-        definition = VAGUE_REFERENCE_DEFINITION.match(line)
+        definition = definitions_by_line.get(index)
         for link in VAGUE_REFERENCE_SHORTCUT.finditer(line):
             label = " ".join(link[1].split()).casefold().strip(" .,!?")
             if (label not in VAGUE_LINK_LABELS
-                    or label not in reference_definitions
+                    or not reference_definitions.get(label)
                     or (definition and link.start(1) == definition.start(1))):
                 continue
             location = (_source_span(

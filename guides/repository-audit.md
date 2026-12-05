@@ -112,7 +112,12 @@ trigger a warning; inspect the cited line before changing it.
 **Link purpose (heuristic):** an informational `link.vague_text` finding marks
 simple, single-line **inline Markdown** links and full (`[here][guide]`),
 collapsed (`[read more][]`) or shortcut (`[here]`) reference links with a
-defined, nonempty one-line destination. Labels include `here`, `click here`,
+defined, nonempty one-line destination. The bounded definition check rejects
+unquoted trailing prose, unfinished titles and unbalanced bare destination
+parentheses; an empty first definition is not replaced by a later duplicate.
+See [CommonMark link reference definitions](https://spec.commonmark.org/0.31.2/#link-reference-definitions)
+(reviewed 2026-12-05). This does not resolve paragraph or container context.
+Labels include `here`, `click here`,
 `read more`, `learn more`, `more info` and `this link` (ignoring case
 and extra spaces). Prefer destination-specific text where appropriate.
 WCAG 2.2 SC 2.4.4 allows a link's purpose to be established by its
