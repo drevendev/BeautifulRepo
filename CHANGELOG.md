@@ -1362,6 +1362,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Preserve complete repository-relative media paths when running the image-size
+  inventory from its default current directory or an explicit relative root.
+  File counts and byte budgets are unchanged.
+
 - Keep active source permalinks visible to the offline case checker after an
   invalid backtick fence opener; preserve literal content in valid backtick
   and tilde fences with regression tests.
