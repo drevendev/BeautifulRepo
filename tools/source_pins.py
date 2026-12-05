@@ -84,8 +84,10 @@ def active_lines(document: str):
         if fence is None:
             if start is not None:
                 run = start.group("run")
-                fence = (run[0], len(run))
-                continue
+                # CommonMark forbids backticks in a backtick fence's info string.
+                if run[0] != "`" or "`" not in line[start.end():]:
+                    fence = (run[0], len(run))
+                    continue
             visible, in_comment = mask_source_markup(line, in_comment)
             yield line_no, visible
         else:
