@@ -178,7 +178,7 @@ and [itch.io's upload documentation](https://itch.io/docs/creators/html5)
 [WCAG 2.2, SC 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
 defines a **4.5:1** minimum for ordinary text at level AA and **3:1** for
 qualifying large text. Level AAA uses **7:1** and **4.5:1**, respectively.
-Review date: **2026-11-19**. The small original
+Review date: **2026-12-05**. The small original
 [color-pair calculator](color_contrast.py) uses the W3C sRGB relative-luminance
 formula and deliberately **does not round before threshold comparison**:
 
@@ -196,6 +196,10 @@ numeric threshold met, **1** = contrast below it, **2** = invalid input.
 Only opaque six-digit sRGB `#RRGGBB` foreground/background pairs are supported;
 short hex, alpha, named colors, images, gradients, CSS variables and color
 compositing are intentionally out of scope. JSON mode records the raw ratio.
+Text normally shows four decimal places, but uses additional precision when
+rounding would make an unequal ratio appear equal to the selected threshold.
+For example, `#cd25c5` on `#ffffff` fails normal AA at about 4.49997:1;
+it must not be presented as exactly 4.5000:1.
 
 A numeric PASS is **not WCAG conformance**: the tool cannot identify the
 rendered colors, size/weight, antialiasing, interaction states, theme switching,
