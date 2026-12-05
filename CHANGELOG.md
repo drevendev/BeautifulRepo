@@ -1362,6 +1362,11 @@ keep their original themed headings.
 
 ### Fixed
 
+- Reject legacy Git graft files in the release-history inventory and its
+  standalone skill copy, including grafts shared by linked worktrees. They can
+  silently omit commits even when replacement refs are disabled. Preserve the
+  user's Git metadata and return an error instead of incomplete evidence.
+
 - Keep release-history inventory local even when a promisor remote could
   supply missing objects. Disable Git transports and unnecessary rename
   detection for the dirty-worktree signal; report missing required objects.

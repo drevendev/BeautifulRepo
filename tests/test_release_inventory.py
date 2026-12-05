@@ -169,6 +169,34 @@ class ReleaseInventoryTests(unittest.TestCase):
         self.assertEqual(self.git("rev-parse", f"refs/replace/{self.head_sha}").stdout.strip(),
                          replacement)
 
+    def test_legacy_graft_cannot_silently_hide_commits_in_main_or_linked_worktree(self):
+        self.commit("third change")
+        tip = self.git("rev-parse", "HEAD").stdout.strip()
+        linked = Path(self.tmp.name) / "linked"
+        self.git("worktree", "add", "-q", "--detach", str(linked))
+        graft = self.repo / ".git" / "info" / "grafts"
+        contents = f"{tip} {self.root_sha}\n"
+        graft.write_text(contents, encoding="ascii")
+
+        # Unlike replacement refs, legacy grafts affect even this Git command.
+        self.assertEqual(self.git("--no-replace-objects", "rev-list",
+                                  f"{self.root_sha}..{tip}").stdout.splitlines(), [tip])
+        for checkout in (self.repo, linked):
+            with self.subTest(checkout=checkout.name):
+                result = subprocess.run(
+                    [sys.executable, "-I", str(TOOL), str(checkout),
+                     "--base", self.root_sha],
+                    capture_output=True, text=True, check=False, cwd=self.tmp.name,
+                )
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("local Git graft file exists", result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertEqual(graft.read_text(encoding="ascii"), contents)
+
+        graft.unlink()
+        data = json.loads(self.invoke("--base", self.root_sha).stdout)
+        self.assertEqual([x["sha"] for x in data["commits"]], [tip, self.head_sha])
+
     def test_dirty_promisor_checkout_does_not_fetch_missing_rename_blob(self):
         # A staged, modified rename can trigger a lazy blob fetch during
         # ordinary status inspection. The inventory only needs a dirty bit.
