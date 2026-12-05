@@ -824,7 +824,9 @@ INCOMPLETE instead of a false PASS. Exit 0 = within chosen budgets;
 1 = over budget; 2 = incomplete or invalid arguments. The 1 MiB per-file
 and 8 MiB total defaults are configurable examples, **not** GitHub upload
 limits or a substitute for checking the rendered README. The total counts
-unreferenced assets and theme variants too. For a practical keep/re-export
+unreferenced assets, theme variants and local untracked/ignored images outside
+excluded trees. Sparse checkouts omit absent files, and Git LFS pointers are
+counted at their local pointer size, not their referenced object size. For a practical keep/re-export
 decision, see [image weight and evidence](../guides/media-budget.md).
 
 ## Inventory old repository references before a move
