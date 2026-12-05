@@ -1362,6 +1362,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Keep active source permalinks visible after backslash-escaped HTML comment
+  openers; preserve comment masking when the opener is not escaped.
+
 - Treat detected Windows reparse points consistently as incomplete media
   inventory evidence, including unknown tags and attribute-only metadata.
   Check root ancestors before inspecting descendants; excluded trees remain
