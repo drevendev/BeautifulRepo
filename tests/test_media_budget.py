@@ -243,13 +243,13 @@ class MediaBudgetTests(unittest.TestCase):
         original_stat = os.stat
         for attributes, tag in ((0x400, 0), (0, 0xA00000AB)):
             with self.subTest(attributes=attributes, tag=tag):
-                def modified_stat(path, *args, **kwargs):
+                def modified_stat(path, *args, flags=attributes, reparse_tag=tag, **kwargs):
                     info = original_stat(path, *args, **kwargs)
                     if Path(path) in (self.root / "alias.png", self.root / "alias_dir"):
                         return SimpleNamespace(
                             st_mode=info.st_mode, st_nlink=info.st_nlink,
-                            st_size=info.st_size, st_file_attributes=attributes,
-                            st_reparse_tag=tag,
+                            st_size=info.st_size, st_file_attributes=flags,
+                            st_reparse_tag=reparse_tag,
                         )
                     return info
 
