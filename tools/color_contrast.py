@@ -58,7 +58,11 @@ def main(argv: list[str] | None = None) -> int:
                          sort_keys=True))
     else:
         status = "PASS" if passed else "FAIL"
-        print(f"Contrast {computed:.4f}:1; WCAG 2.2 {args.level} {args.text} text "
+        displayed = f"{computed:.4f}"
+        if float(displayed) == required and computed != required:
+            # Keep the displayed value on the same side of the threshold.
+            displayed = repr(computed)
+        print(f"Contrast {displayed}:1; WCAG 2.2 {args.level} {args.text} text "
               f"(minimum {required:g}:1): {status}")
     return 0 if passed else 1
 
