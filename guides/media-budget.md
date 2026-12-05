@@ -25,9 +25,14 @@ opening or decoding images, following directory/symbolic-link redirects
 or calling the network. The selected root **and every lexical parent** must
 be ordinary directories: a path such as `/tmp/link-to-elsewhere/repo` is
 refused even if its final `repo` directory is not itself a symlink. On
-Windows, redirected/junction-backed parents are also refused. Use the
-physical checkout path rather than an alias. This is a startup preflight,
-not a sandbox against concurrent filesystem changes.
+Windows, detected reparse points (including junctions) are refused in both
+root components and inventoried entries, even if the reported tag is unknown
+or only the reparse-point attribute is available. See the [Python stat result
+documentation](https://docs.python.org/3/library/os.html#os.stat_result).
+The root preflight checks ancestors before descendants. Use the physical
+checkout path rather than an alias. This is a metadata preflight, not a
+sandbox against concurrent filesystem changes or a guarantee of detecting
+all filesystem-specific redirections.
 It also refuses image files with multiple hard links
 (`st_nlink != 1`, including an unavailable count): an alias could point
 outside the selected checkout and metadata cannot establish where every link

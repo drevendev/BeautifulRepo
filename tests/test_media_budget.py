@@ -2,11 +2,15 @@
 from __future__ import annotations
 
 import json
+import os
+import stat
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -231,6 +235,51 @@ class MediaBudgetTests(unittest.TestCase):
             self.assertEqual(run.returncode, 2, run.stderr)
             self.assertEqual(json.loads(run.stdout)["files"], 0)
             self.assertEqual((external / "outside.png").read_bytes(), b"x" * 4096)
+
+    def test_detected_windows_reparse_entries_are_incomplete(self):
+        self.put("kept.png", 10)
+        self.put("alias.png", 100)
+        self.put("alias_dir/nested.png", 200)
+        original_stat = os.stat
+        for attributes, tag in ((0x400, 0), (0, 0xA00000AB)):
+            with self.subTest(attributes=attributes, tag=tag):
+                def modified_stat(path, *args, flags=attributes, reparse_tag=tag, **kwargs):
+                    info = original_stat(path, *args, **kwargs)
+                    if Path(path) in (self.root / "alias.png", self.root / "alias_dir"):
+                        return SimpleNamespace(
+                            st_mode=info.st_mode, st_nlink=info.st_nlink,
+                            st_size=info.st_size, st_file_attributes=flags,
+                            st_reparse_tag=reparse_tag,
+                        )
+                    return info
+
+                with (mock.patch.object(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400, create=True),
+                      mock.patch.object(os, "stat", modified_stat)):
+                    result = inspect(self.root, 1024, 1024)
+                self.assertEqual(result["status"], "incomplete")
+                self.assertEqual(result["files"], 1)
+                self.assertEqual(result["total_bytes"], 10)
+                self.assertEqual(result["errors"],
+                                 ["Skipped redirect: alias.png", "Skipped redirect: alias_dir"])
+
+    def test_detected_reparse_root_parent_stops_before_descendant_stat(self):
+        self.put("nested/icon.png", 32)
+        original_stat = os.stat
+
+        def modified_stat(path, *args, **kwargs):
+            if Path(path) == self.root / "nested":
+                raise AssertionError("descendant stat before parent preflight")
+            info = original_stat(path, *args, **kwargs)
+            if Path(path) == self.root:
+                return SimpleNamespace(st_mode=info.st_mode, st_file_attributes=0x400,
+                                       st_reparse_tag=0)
+            return info
+
+        with (mock.patch.object(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400, create=True),
+              mock.patch.object(os, "stat", modified_stat)):
+            result = inspect(self.root / "nested", 1024, 1024)
+        self.assertEqual(result["status"], "incomplete")
+        self.assertEqual(result["files"], 0)
 
     def test_root_symlink_is_not_followed(self):
         try:

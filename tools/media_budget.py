@@ -29,6 +29,14 @@ def _positive_kib(value: str) -> int:
     return number
 
 
+def _is_redirect(info: os.stat_result) -> bool:
+    """Reject symlinks and any detected Windows reparse point."""
+    return (stat.S_ISLNK(info.st_mode)
+            or bool(getattr(info, "st_file_attributes", 0)
+                    & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
+            or bool(getattr(info, "st_reparse_tag", 0)))
+
+
 def inspect(root: Path, max_file_bytes: int, max_total_bytes: int) -> dict[str, object]:
     """Inventory file *metadata* only; redirects are never followed.
 
@@ -49,9 +57,9 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int) -> dict[str, 
         # /tmp/alias/repository where alias is a symlink to an outside tree.
         # Check every lexical ancestor without resolving away that evidence.
         absolute_root = root.absolute()
-        for component in (absolute_root, *absolute_root.parents):
+        for component in reversed((absolute_root, *absolute_root.parents)):
             info = os.stat(component, follow_symlinks=False)
-            if not stat.S_ISDIR(info.st_mode) or getattr(info, "st_reparse_tag", 0):
+            if not stat.S_ISDIR(info.st_mode) or _is_redirect(info):
                 raise OSError("root path includes a redirect or non-directory")
     except OSError:
         report["errors"] = ["Cannot inspect root without directory redirects"]
@@ -91,7 +99,7 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int) -> dict[str, 
                 errors.append(f"Cannot inspect entry: {relative}")
                 continue
             mode = info.st_mode
-            if stat.S_ISLNK(mode) or getattr(info, "st_reparse_tag", 0) == 0xA0000003:
+            if _is_redirect(info):
                 errors.append(f"Skipped redirect: {relative}")
             elif stat.S_ISDIR(mode):
                 if depth >= MAX_DEPTH:
