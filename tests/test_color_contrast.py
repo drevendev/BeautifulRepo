@@ -62,6 +62,19 @@ class ContrastCliTests(unittest.TestCase):
         self.assertEqual(run.returncode, 1)
         self.assertIn("FAIL", run.stdout)
 
+    def test_display_distinguishes_ratios_that_round_to_the_threshold(self):
+        for color, expected_exit in (("#cd25c5", 1), ("#3b8463", 0)):
+            with self.subTest(color=color):
+                run = self.run_cli(color, "#ffffff")
+                machine = self.run_cli(color, "#ffffff", "--format", "json")
+                self.assertEqual(run.returncode, expected_exit)
+                self.assertEqual(machine.returncode, expected_exit)
+                payload = json.loads(machine.stdout)
+                self.assertEqual(f"{payload['ratio']:.4f}", "4.5000")
+                self.assertNotEqual(payload["ratio"], 4.5)
+                self.assertIn(f"Contrast {payload['ratio']}:1", run.stdout)
+                self.assertIn("PASS" if expected_exit == 0 else "FAIL", run.stdout)
+
     def test_large_aa_can_pass_when_normal_aa_fails(self):
         run = self.run_cli("#777777", "#ffffff", "--text", "large")
         self.assertEqual(run.returncode, 0)
