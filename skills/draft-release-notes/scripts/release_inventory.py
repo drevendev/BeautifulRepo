@@ -44,9 +44,12 @@ def git(target: Path, *args: str, allow_missing: bool = False) -> str | None:
     # an inventory for one checkout can silently report another checkout's SHAs.
     env = {key: value for key, value in os.environ.items()
            if not key.startswith("GIT_")}
-    # Status inspection must not take optional index locks or refresh index data.
+    # Do not let a partial clone lazily fetch missing objects. Deny Git
+    # transports as a fallback for older Git versions that ignore the flag.
+    # Status inspection must not refresh the index or take optional locks.
     env.update({"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
-                "GIT_OPTIONAL_LOCKS": "0"})
+                "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_LAZY_FETCH": "1",
+                "GIT_ALLOW_PROTOCOL": ""})
     try:
         result = subprocess.run(
             # A local replace ref can return altered contents under the original SHA.
@@ -126,9 +129,10 @@ def inventory(target: Path, base: str | None = None, limit: int = 200) -> dict:
         raise InventoryError("commit inventory does not match the selected history count")
     # Commit history is not the current worktree. Report only a boolean: local
     # paths can be sensitive, and no uncommitted content belongs in this report.
-    # Disable a configured fsmonitor hook; `status` remains a local read.
+    # Disable a configured fsmonitor hook and unnecessary rename similarity
+    # detection (which may need missing blobs in a partial clone).
     dirty = bool(git(target, "-c", "core.fsmonitor=false", "status",
-                     "--porcelain=v1", "--untracked-files=normal"))
+                     "--porcelain=v1", "--untracked-files=normal", "--no-renames"))
     return {
         "status": "unreleased_draft_only", "head_commit": head, "base_commit": base_sha,
         "base_kind": base_kind, "base_tag": tag, "commit_count": count,
