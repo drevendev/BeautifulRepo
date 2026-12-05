@@ -49,7 +49,8 @@ def git(target: Path, *args: str, allow_missing: bool = False) -> str | None:
                 "GIT_OPTIONAL_LOCKS": "0"})
     try:
         result = subprocess.run(
-            ["git", "-C", str(target), "--no-pager", *args],
+            # A local replace ref can return altered contents under the original SHA.
+            ["git", "--no-replace-objects", "-C", str(target), "--no-pager", *args],
             capture_output=True, text=True, encoding="utf-8", errors="replace",
             timeout=20, check=False, env=env,
         )

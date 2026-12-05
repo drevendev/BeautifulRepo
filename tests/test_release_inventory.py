@@ -149,6 +149,25 @@ class ReleaseInventoryTests(unittest.TestCase):
         self.assertEqual(data["commit_count"], len(expected))
         self.assertFalse(data["worktree_dirty"])
 
+    def test_replace_ref_does_not_change_commit_subject_under_original_sha(self):
+        tree = self.git("rev-parse", "HEAD^{tree}").stdout.strip()
+        replacement = self.git("commit-tree", tree, "-p", self.root_sha,
+                               "-m", "replacement claim").stdout.strip()
+        self.git("replace", self.head_sha, replacement)
+        # Ordinary Git reads are affected by the local overlay.
+        self.assertEqual(self.git("log", "-1", "--format=%H %s").stdout.strip(),
+                         f"{self.head_sha} replacement claim")
+        result = self.invoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["head_commit"], self.head_sha)
+        self.assertEqual(data["base_commit"], self.root_sha)
+        self.assertEqual(data["commits"],
+                         [{"sha": self.head_sha, "subject": "add visible option"}])
+        # Do not remove or modify a user's local replacement.
+        self.assertEqual(self.git("rev-parse", f"refs/replace/{self.head_sha}").stdout.strip(),
+                         replacement)
+
     def test_limit_rejects_instead_of_silently_truncating(self):
         self.commit("second change")
         result = self.invoke("--limit", "1")
