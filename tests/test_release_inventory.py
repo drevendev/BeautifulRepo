@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -167,6 +168,42 @@ class ReleaseInventoryTests(unittest.TestCase):
         # Do not remove or modify a user's local replacement.
         self.assertEqual(self.git("rev-parse", f"refs/replace/{self.head_sha}").stdout.strip(),
                          replacement)
+
+    def test_dirty_promisor_checkout_does_not_fetch_missing_rename_blob(self):
+        # A staged, modified rename can trigger a lazy blob fetch during
+        # ordinary status inspection. The inventory only needs a dirty bit.
+        source = self.repo / "demo.txt"
+        source.write_text("".join(f"line {n:03d}\n" for n in range(100)),
+                          encoding="utf-8")
+        self.git("add", source.name)
+        self.git("commit", "-qm", "long synthetic text")
+        origin = Path(self.tmp.name) / "origin"
+        subprocess.run(
+            ["git", "clone", "--quiet", "--no-hardlinks", str(self.repo), str(origin)],
+            capture_output=True, text=True, check=True,
+        )
+        self.git("remote", "add", "origin", origin.resolve().as_uri())
+        self.git("config", "remote.origin.promisor", "true")
+        renamed = self.repo / "renamed.txt"
+        source.rename(renamed)
+        with renamed.open("a", encoding="utf-8") as handle:
+            handle.write("extra line\n")
+        self.git("add", "-A")
+        blob = self.git("rev-parse", "HEAD:demo.txt").stdout.strip()
+        objects = self.repo / ".git" / "objects"
+        missing = objects / blob[:2] / blob[2:]
+        # Git loose objects can be read-only; Windows requires write access
+        # before unlinking this disposable fixture object.
+        missing.chmod(missing.stat().st_mode | stat.S_IWRITE)
+        missing.unlink()
+        packs_before = set((objects / "pack").iterdir())
+
+        result = self.invoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIs(json.loads(result.stdout)["worktree_dirty"], True)
+        self.assertFalse(missing.exists())
+        self.assertEqual(set((objects / "pack").iterdir()), packs_before)
+        self.assertNotIn(renamed.name, result.stdout)
 
     def test_limit_rejects_instead_of_silently_truncating(self):
         self.commit("second change")

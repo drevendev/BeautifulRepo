@@ -1362,6 +1362,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Keep release-history inventory local even when a promisor remote could
+  supply missing objects. Disable Git transports and unnecessary rename
+  detection for the dirty-worktree signal; report missing required objects.
+
 - Read original Git objects in the release-history inventory and its standalone
   skill copy, ignoring local replacement refs that could otherwise attach a
   different commit subject to the same SHA. Use matching Git flags when
