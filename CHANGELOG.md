@@ -1362,6 +1362,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Show additional precision in the text color-pair report when four-decimal
+  rounding would conceal which side of a WCAG threshold the ratio falls on.
+  The calculation, JSON report and exit codes are unchanged.
+
 - Preserve complete repository-relative media paths when running the image-size
   inventory from its default current directory or an explicit relative root.
   File counts and byte budgets are unchanged.
