@@ -256,15 +256,15 @@ class AuditTests(unittest.TestCase):
                    "[this link][valid]\n"
                    "[here][angle]\n"
                    "[here][recovered]\n"
-                   "\n[invalid]: docs/setup.md trailing prose\n"
-                   "[read more]: docs/setup.md \"title\" trailing\n"
-                   "[click here]: docs/setup.md 'unfinished\n"
+                   "\n[invalid]: docs/setup.md trailing prose\n\n"
+                   "[read more]: docs/setup.md \"title\" trailing\n\n"
+                   "[click here]: docs/setup.md 'unfinished\n\n"
                    "[empty]: <>\n"
-                   "[empty]: docs/ignored.md\n"
-                   "[unbalanced]: docs/setup(\n"
+                   "[empty]: docs/ignored.md\n\n"
+                   "[unbalanced]: docs/setup(\n\n"
                    "[valid]: docs/setup.md \"A title\"\n"
-                   "[angle]: <docs/my guide.md> (A title)\n"
-                   "[recovered]: docs/retry.md trailing\n"
+                   "[angle]: <docs/my guide.md> (A title)\n\n"
+                   "[recovered]: docs/retry.md trailing\n\n"
                    "[recovered]: docs/retry(test).md 'A title'\n")
         matches = [item for item in self.report()["findings"]
                    if item["rule_id"] == "link.vague_text"]
