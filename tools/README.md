@@ -458,8 +458,13 @@ root commit if there is no matching tag. It names both exact commit SHAs, the
 boundary kind and each commit SHA/subject. Local Git replacement refs are
 ignored (`git --no-replace-objects`) so the reported subject comes from the
 original object rather than a local overlay. Use the same flag when reviewing
-the corresponding diffs; this does not authenticate commit authorship or
-attest every Git configuration. **Shallow checkouts are rejected**,
+the corresponding diffs, together with `--no-lazy-fetch` on Git versions
+that support it. The inventory disables lazy fetching and Git transports;
+its dirty-bit check does not need rename similarity analysis. Missing objects
+needed for the inventory cause a read error instead of an automatic fetch.
+See [Git command documentation](https://git-scm.com/docs/git) for the
+lazy-fetch and transport controls. This does not authenticate commit authorship
+or attest every Git configuration. **Shallow checkouts are rejected**,
 even with an explicit `--base`: Git can mistake a truncated boundary for a
 history root. Use a complete local history (for GitHub Actions checkout, set
 `fetch-depth: 0`) before running the inventory. The initial root commit itself is
