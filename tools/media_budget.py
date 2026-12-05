@@ -78,7 +78,7 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int) -> dict[str, 
             continue
         for entry in entries:
             entries_seen += 1
-            relative = entry.path[len(os.fspath(root).rstrip(os.sep)) + 1:].replace(os.sep, "/")
+            relative = Path(entry.path).relative_to(root).as_posix()
             # Excluded trees are outside this inventory even when a path is
             # a symlink/junction. Do not inspect or follow their metadata.
             if entry.name in IGNORED_DIRECTORIES:

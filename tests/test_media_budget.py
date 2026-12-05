@@ -45,6 +45,30 @@ class MediaBudgetTests(unittest.TestCase):
         self.assertEqual(result["largest"][0], {"path": "doc/pic.svg", "bytes": 15})
         self.assertEqual(result["files"], 2)
 
+    def test_default_and_explicit_roots_report_identical_relative_paths(self):
+        self.put("cover.png", 40)
+        self.put("assets/nested/icon.png", 2048)
+        self.put("a/b.png", 10)
+        expected = inspect(self.root, 1024, 8192 * 1024)
+        for cwd, root_args in (
+            (self.root, []),
+            (self.root, ["--root", "."]),
+            (self.root.parent, ["--root", self.root.name]),
+        ):
+            with self.subTest(cwd=cwd, root_args=root_args):
+                run = subprocess.run(
+                    [sys.executable, "-I", str(ROOT / "tools/media_budget.py"),
+                     "--format", "json", "--max-file-kib", "1", *root_args],
+                    cwd=cwd, capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(run.returncode, 1, run.stderr)
+                self.assertEqual(json.loads(run.stdout), expected)
+        self.assertEqual(expected["findings"][0]["path"], "assets/nested/icon.png")
+        self.assertEqual(
+            [item["path"] for item in expected["largest"]],
+            ["assets/nested/icon.png", "cover.png", "a/b.png"],
+        )
+
     def test_single_and_total_budget_report_distinct_findings(self):
         self.put("a.png", 1200)
         self.put("b.avif", 1000)
