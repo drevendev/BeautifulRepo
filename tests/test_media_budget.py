@@ -49,6 +49,22 @@ class MediaBudgetTests(unittest.TestCase):
         self.assertEqual(result["largest"][0], {"path": "doc/pic.svg", "bytes": 15})
         self.assertEqual(result["files"], 2)
 
+    def test_pointer_and_untracked_image_sizes_are_local_metadata(self):
+        pointer = (
+            "version https://git-lfs.github.com/spec/v1\n"
+            f"oid sha256:{'0' * 64}\n"
+            "size 5242880\n"
+        ).encode("utf-8")
+        (self.root / "poster.png").write_bytes(pointer)
+        self.put("local.png", 9)
+        (self.root / ".gitignore").write_text("local.png\n", encoding="utf-8")
+        result = inspect(self.root, 1024, 1024)
+        self.assertEqual(len(pointer), 132)
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["files"], 2)
+        self.assertEqual(result["total_bytes"], 141)
+        self.assertEqual(result["largest"][0], {"path": "poster.png", "bytes": 132})
+
     def test_default_and_explicit_roots_report_identical_relative_paths(self):
         self.put("cover.png", 40)
         self.put("assets/nested/icon.png", 2048)
