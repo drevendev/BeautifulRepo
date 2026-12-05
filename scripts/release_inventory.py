@@ -74,6 +74,19 @@ def inventory(target: Path, base: str | None = None, limit: int = 200) -> dict:
     if not root:
         raise InventoryError("target must be inside a local Git checkout")
     target = ordinary_checkout_directory(Path(root))
+    # Legacy grafts rewrite parent relationships even with --no-replace-objects.
+    # Ask Git for the common metadata path (also works in linked worktrees).
+    grafts = git(target, "rev-parse", "--git-path", "info/grafts")
+    if not grafts:
+        raise InventoryError("could not locate Git graft file")
+    try:
+        (target / Path(grafts)).lstat()
+    except FileNotFoundError:
+        pass
+    except OSError as exc:
+        raise InventoryError("could not inspect Git graft file") from exc
+    else:
+        raise InventoryError("local Git graft file exists; use a checkout without grafts")
     # Git treats the boundary of a shallow clone as a root, which would
     # otherwise silently produce an incomplete (often empty) inventory.
     # Reject even explicit-base requests: this is a complete-history tool.
