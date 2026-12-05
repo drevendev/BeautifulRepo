@@ -245,6 +245,33 @@ class AuditTests(unittest.TestCase):
         self.assertNotIn("docs/advanced.md", json.dumps(matches))
         self.assertNotIn("docs/setup.md", json.dumps(matches))
 
+    def test_vague_reference_definitions_require_complete_destinations(self):
+        self.write("README.md",
+                   "# Example\n\n"
+                   "[here][invalid]\n"
+                   "[read more][]\n"
+                   "[click here]\n"
+                   "[learn more][empty]\n"
+                   "[more info][unbalanced]\n"
+                   "[this link][valid]\n"
+                   "[here][angle]\n"
+                   "[here][recovered]\n"
+                   "\n[invalid]: docs/setup.md trailing prose\n"
+                   "[read more]: docs/setup.md \"title\" trailing\n"
+                   "[click here]: docs/setup.md 'unfinished\n"
+                   "[empty]: <>\n"
+                   "[empty]: docs/ignored.md\n"
+                   "[unbalanced]: docs/setup(\n"
+                   "[valid]: docs/setup.md \"A title\"\n"
+                   "[angle]: <docs/my guide.md> (A title)\n"
+                   "[recovered]: docs/retry.md trailing\n"
+                   "[recovered]: docs/retry(test).md 'A title'\n")
+        matches = [item for item in self.report()["findings"]
+                   if item["rule_id"] == "link.vague_text"]
+        self.assertEqual([(item["line"], item["severity"]) for item in matches],
+                         [(8, "info"), (9, "info"), (10, "info")])
+        self.assertNotIn("docs/", json.dumps(matches))
+
     def test_vague_reference_link_text_ignores_literal_regions(self):
         self.write("README.md",
                    "# Example\n"

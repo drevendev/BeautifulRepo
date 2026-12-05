@@ -78,7 +78,9 @@ but is a bounded static check, not playback or browser accessibility evidence.
 The entry-point audit's `link.vague_text` informational rule now also checks
 single-line full, collapsed and shortcut Markdown reference links (such as
 `[here][guide]`, `[read more][]` or `[here]`) **only when the reference has a
-defined, nonempty one-line destination**. It ignores reference definitions
+defined, nonempty one-line destination**. The bounded definition check rejects
+trailing prose, unfinished titles and unbalanced bare parentheses, and preserves
+the first recognized definition (including an empty destination). It ignores reference definitions
 themselves, images, literal code and unknown labels. This is a bounded source
 heuristic, not a renderer, an exhaustive parser of nested/multiline references
 or a judgment of link purpose in its full context.
