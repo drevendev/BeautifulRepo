@@ -464,7 +464,11 @@ its dirty-bit check does not need rename similarity analysis. Missing objects
 needed for the inventory cause a read error instead of an automatic fetch.
 See [Git command documentation](https://git-scm.com/docs/git) for the
 lazy-fetch and transport controls. This does not authenticate commit authorship
-or attest every Git configuration. **Shallow checkouts are rejected**,
+or attest every Git configuration. **Legacy Git graft files are rejected**
+(even empty files, including those shared by linked worktrees): they can alter
+commit ancestry independently of replacement refs. The tool leaves them
+untouched; use a separate verified checkout without grafts. Recheck that
+boundary before reviewing diffs. **Shallow checkouts are rejected**,
 even with an explicit `--base`: Git can mistake a truncated boundary for a
 history root. Use a complete local history (for GitHub Actions checkout, set
 `fetch-depth: 0`) before running the inventory. The initial root commit itself is
