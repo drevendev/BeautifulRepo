@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Explain how to verify scheduled pin and source-freshness checks from actual
+  run history, distinguish missing runs from manual dispatches and avoid assuming
+  that failure notifications reach the repository owner.
+
 - Exercise the modern MCP `2026-07-28` discovery and per-request metadata
   directly over JSON-RPC on healthy, broken Markdown and HTML-only broken-anchor
   public synthetic fixtures, plus private and internal startup profiles.
