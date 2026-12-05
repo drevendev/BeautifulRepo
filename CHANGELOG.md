@@ -1048,6 +1048,11 @@ keep their original themed headings.
 
 ### Changed
 
+- Explain the media inventory's working-tree coverage: sparse checkouts, local
+  untracked/ignored assets and Git LFS pointer sizes. Add a synthetic metadata
+  regression and manual coverage checks without changing the inventory or
+  implying a verified full checkout.
+
 - Make the optional three-arm README approval trial use the separately pinned
   evaluator consistently for baseline capture and verification, with a clean
   checkout preflight and explicit withheld/stale verification commands.
