@@ -42,7 +42,8 @@ jobs:
           done < pins.txt
           exit $status
 
-  # A source due for a recheck fails this scheduled job, so GitHub notifies the owner.
+  # A source due for a recheck fails this scheduled job; inspect Actions run history.
+  # Notification delivery depends on the recipient and their settings.
   # Pull-request CI runs the same tools without --fail-on-warning: a PR must not turn
   # red because a date passed. Every step runs, so one red step shows all three results.
   freshness:

@@ -91,9 +91,43 @@ why such promises must match the project's actual capacity.
   `tools/catalog.py --fail-on-warning` for catalog entries,
   `tools/review_dates.py --fail-on-warning` for guide sources, and
   `tools/repo_audit.py . --fail-on warning` for entry-point drift. A due recheck turns
-  the run red, and GitHub notifies the owner. To clear it, re-read the source, update
-  the claim if the source changed, and only then change the date. Never move a date
-  just to make the run green.
+  the run red. To clear it, re-read the source, update the claim if the source
+  changed, and only then change the date. Never move a date just to make the run green.
+
+### Confirm scheduled checks are actually running
+
+Do not treat an absence of failure notifications as a freshness PASS. On GitHub,
+notifications for scheduled workflows depend on the receiving account's settings;
+the recipient can change when someone edits the cron expression or re-enables the
+workflow. It is not necessarily the repository owner.
+
+For this repository, open [Scheduled checks](https://github.com/drevendev/BeautifulRepo/actions/workflows/pins.yml).
+The workflow declares a daily 06:37 UTC schedule and a manual dispatch. For another
+repository, substitute its actual workflow and expected cadence.
+
+1. Inspect the latest run triggered by `schedule` (not a pull request or manual
+   dispatch). Record its run link, timestamp, commit and conclusion. Open both
+   jobs to confirm the pin check and source-freshness checks actually completed.
+2. If a scheduled run is missing, verify that the workflow exists on the default
+   branch and is enabled. GitHub may delay or drop scheduled jobs under load,
+   and can disable schedules in inactive public repositories after 60 days.
+   A missing run is unknown freshness, not a successful check.
+3. If a run failed, inspect the failing step and follow the source-review or
+   pin-repair procedure above. If recovery is authorized, a manual dispatch can
+   establish a new observed result; it does not prove that the schedule works.
+4. Agree who checks run history and receives failure notifications during a
+   maintainer handoff. Do not change settings or send a test notification without
+   permission. Record the next planned review rather than promising delivery.
+
+For example, a fictional daily check last succeeded three days ago, and no later
+scheduled run exists. Its latest known scheduled result is three days old; today's
+freshness is unverified even if a manual run passed yesterday. Investigate the
+missing schedule separately from the contents of the last report.
+
+GitHub's [schedule trigger reference](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+and [workflow notification guidance](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)
+were reviewed **2026-12-05 UTC**. This is a manual evidence recipe, not a new
+workflow gate, delivery guarantee or change to notification settings.
 
 ## 6. Cut a release
 
