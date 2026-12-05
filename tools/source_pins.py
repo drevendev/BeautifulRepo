@@ -27,6 +27,13 @@ MAX_CASE_BYTES = 256 * 1024
 BACKTICK_RUN_RE = re.compile(r"`+")
 
 
+def _is_backslash_escaped(line: str, index: int) -> bool:
+    left = index - 1
+    while left >= 0 and line[left] == "\\":
+        left -= 1
+    return (index - 1 - left) % 2 == 1
+
+
 def mask_source_markup(line: str, in_comment: bool) -> tuple[str, bool]:
     """Mask one-line inline code and HTML comments without changing offsets."""
     runs = list(BACKTICK_RUN_RE.finditer(line))
@@ -52,17 +59,14 @@ def mask_source_markup(line: str, in_comment: bool) -> tuple[str, bool]:
                 break
             in_comment = False
             continue
-        if line.startswith("<!--", index):
+        if line.startswith("<!--", index) and not _is_backslash_escaped(line, index):
             masked[index:index + 4] = "    "
             index += 4
             in_comment = True
             continue
         run_index = starts.get(index)
         if run_index is not None:
-            left = index - 1
-            while left >= 0 and line[left] == "\\":
-                left -= 1
-            escaped = (index - 1 - left) % 2 == 1
+            escaped = _is_backslash_escaped(line, index)
             closing = partners[run_index]
             if not escaped and closing is not None:
                 end = runs[closing].end()

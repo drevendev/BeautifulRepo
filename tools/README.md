@@ -218,6 +218,9 @@ fenced examples, paired single-line backtick spans and unrelated repositories,
 and runs with no network access. A backtick fence with a backtick in its info
 string is not treated as an opening code fence; tilde fences permit that
 character. See [CommonMark fenced code blocks](https://spec.commonmark.org/0.31.2/#fenced-code-blocks)
+(reviewed 2026-12-05). An HTML comment opener preceded by an odd number of backslashes is literal
+text, not a reason to hide later source links; an even number leaves a valid
+comment opener active. See [CommonMark backslash escapes](https://spec.commonmark.org/0.31.2/#backslash-escapes)
 (reviewed 2026-12-05). This remains a bounded source scanner. Unclosed or multiline inline-code spans
 are not fully parsed.
 
