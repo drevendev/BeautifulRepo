@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -191,6 +192,9 @@ class ReleaseInventoryTests(unittest.TestCase):
         blob = self.git("rev-parse", "HEAD:demo.txt").stdout.strip()
         objects = self.repo / ".git" / "objects"
         missing = objects / blob[:2] / blob[2:]
+        # Git loose objects can be read-only; Windows requires write access
+        # before unlinking this disposable fixture object.
+        missing.chmod(missing.stat().st_mode | stat.S_IWRITE)
         missing.unlink()
         packs_before = set((objects / "pack").iterdir())
 
