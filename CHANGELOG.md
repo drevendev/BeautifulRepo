@@ -1362,6 +1362,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Keep active source permalinks visible to the offline case checker after an
+  invalid backtick fence opener; preserve literal content in valid backtick
+  and tilde fences with regression tests.
+
 - Avoid `link.vague_text` findings for bracketed prose backed only by malformed
   one-line reference definitions. Require a complete destination and optional
   title, and do not replace an empty first definition with a later duplicate.

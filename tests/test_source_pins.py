@@ -78,6 +78,26 @@ class SourcePinTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("1 source permalinks", result.stdout)
 
+    def test_invalid_backtick_fence_does_not_hide_moving_link(self):
+        for opener in ("```lang`", "   ````lang`"):
+            with self.subTest(opener=opener):
+                result = check(
+                    f"[README]({README})\n\n{opener}\n\n"
+                    f"[bad](https://github.com/{SOURCE}/blob/main/README.md)\n"
+                )
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("different or moving revision", result.stderr)
+
+    def test_valid_fence_info_preserves_literal_links(self):
+        for opener in ("```lang", "~~~lang`"):
+            with self.subTest(opener=opener):
+                result = check(
+                    f"[README]({README})\n\n{opener}\n\n"
+                    f"[literal](https://github.com/{SOURCE}/blob/main/README.md)\n"
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("1 source permalinks", result.stdout)
+
     def test_inline_code_links_do_not_count_as_source_evidence(self):
         result = check(f"`[tree]({TREE}) [README]({README})`")
         self.assertEqual(result.returncode, 1)

@@ -211,7 +211,10 @@ consistently links to its declared GitHub repository at one immutable,
 40-character commit. It requires a pinned README blob link, checks other
 tree/blob source links for moving branches or different revisions, ignores
 fenced examples, paired single-line backtick spans and unrelated repositories,
-and runs with no network access. Unclosed or multiline inline-code spans
+and runs with no network access. A backtick fence with a backtick in its info
+string is not treated as an opening code fence; tilde fences permit that
+character. See [CommonMark fenced code blocks](https://spec.commonmark.org/0.31.2/#fenced-code-blocks)
+(reviewed 2026-12-05). This remains a bounded source scanner. Unclosed or multiline inline-code spans
 are not fully parsed.
 
 ```sh
