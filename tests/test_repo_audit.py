@@ -272,6 +272,26 @@ class AuditTests(unittest.TestCase):
                          [(8, "info"), (9, "info"), (10, "info")])
         self.assertNotIn("docs/", json.dumps(matches))
 
+    def test_vague_reference_definitions_keep_original_syntax(self):
+        cases = (
+            ("[here][guide]", "[guide]: /guide `trailing`", []),
+            ("[here][guide]", "[guide]: <> `not a title`\n\n[guide]: /guide", [3]),
+            ("[here][guide]", "[guide]: /a`b`c", [3]),
+            ("[here][guide]", "[guide]: <>\n\n[guide]: /guide", []),
+            ("[here]", "[here]: /a`b`c", [3]),
+            ("[here][guide]", "~~~md\n[guide]: /guide\n~~~", []),
+            ("[here][guide]", "<!--\n[guide]: /guide\n-->", []),
+            ("[here][guide]", "Example `code\n[guide]: /guide\nend`", []),
+            ("[here][guide]", "    [guide]: /guide", []),
+            ("[here][guide]", '[guide]: /guide "title with `code`"', [3]),
+        )
+        for use, definitions, expected in cases:
+            with self.subTest(use=use, definitions=definitions):
+                self.write("README.md", f"# Example\n\n{use}\n\n{definitions}\n")
+                matches = [item["line"] for item in self.report()["findings"]
+                           if item["rule_id"] == "link.vague_text"]
+                self.assertEqual(matches, expected)
+
     def test_vague_reference_link_text_ignores_literal_regions(self):
         self.write("README.md",
                    "# Example\n"

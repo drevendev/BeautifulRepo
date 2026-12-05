@@ -444,14 +444,23 @@ def _inspect_markdown(text: str, path: str, *,
     # definition even when its destination is empty; a later duplicate
     # cannot turn it into a nonempty destination for this heuristic.
     reference_definitions: dict[str, bool] = {}
-    for line in lines:
-        match = VAGUE_REFERENCE_DEFINITION.match(line)
+    definitions_by_line: dict[int, re.Match[str]] = {}
+    raw_lines = [line.rstrip("\r\n") for line in _split_lines(text)]
+    for index, (raw_line, line) in enumerate(zip(raw_lines, lines)):
+        # Validate original syntax: masking backticks can remove invalid
+        # trailing text or corrupt a valid destination/title. The masked
+        # prefix still excludes definitions inside supported literal regions.
+        match = VAGUE_REFERENCE_DEFINITION.match(raw_line)
         if match:
+            prefix_end = match.end(1) + 2  # Include the closing bracket and colon.
+            if raw_line[:prefix_end] != line[:prefix_end]:
+                continue
             destination = match[2] if match[2] is not None else match[3]
             if match[3] is not None and not _balanced_bare_destination(destination):
                 continue
             reference_definitions.setdefault(" ".join(match[1].split()).casefold(),
                                              bool(destination))
+            definitions_by_line[index] = match
     line_starts = [0]
     if source_spans:
         for source_line in source_lines[:-1]:
@@ -508,7 +517,7 @@ def _inspect_markdown(text: str, path: str, *,
                     "Review its rendered context; prefer link text naming the destination.",
                     location=location,
                 ))
-        definition = VAGUE_REFERENCE_DEFINITION.match(line)
+        definition = definitions_by_line.get(index)
         for link in VAGUE_REFERENCE_SHORTCUT.finditer(line):
             label = " ".join(link[1].split()).casefold().strip(" .,!?")
             if (label not in VAGUE_LINK_LABELS
