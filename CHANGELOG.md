@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Include JavaScript and TypeScript source files in the read-only repository
+  relocation reference inventory; keep literal matching, scan bounds and
+  dependency/build exclusions unchanged.
+
 - Check a shared text color against two declared backgrounds in one offline
   contrast run, with per-pair results and an all-pairs exit status; preserve
   the existing single-pair output contract.

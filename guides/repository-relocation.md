@@ -89,6 +89,14 @@ importers were updated. Go's [module reference](https://go.dev/ref/mod)
 was reviewed on **2026-11-23**. Check generated `go.sum` and other excluded
 files separately when relevant.
 
+For JavaScript and TypeScript projects, also inspect source-level literal
+repository links, for example a React application's issue-report button or
+an API client's hard-coded GitHub repository URL. The inventory includes
+`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` and `.cts` files.
+It does not evaluate expressions, resolve imports, inspect source maps or
+prove that a built application uses the new destination. Verify the rendered
+links and deployed application separately.
+
 The preflight checks the opened file's type, link count and identity against
 its no-follow metadata before reading bytes; a changed file produces
 **incomplete**, not a false clean scan. This is a best-effort local inventory,
