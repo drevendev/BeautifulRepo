@@ -83,6 +83,38 @@ class RepoReferencesTests(unittest.TestCase):
         )
         self.assertEqual(len(report["findings"]), 3)
 
+    def test_javascript_and_typescript_source_references_are_included(self):
+        names = [
+            "link.js", "link.jsx", "link.mjs", "link.cjs", "link.ts",
+            "link.tsx", "link.mts", "link.cts", "other.TS",
+        ]
+        for name in names:
+            self.put(
+                f"src/{name}",
+                b'const url = "https://github.com/orchard-labs/maple-lint";\n',
+            )
+        self.put("node_modules/vendor.js", b"orchard-labs/maple-lint")
+        self.put("dist/bundle.js", b"orchard-labs/maple-lint")
+        self.put("src/link.js.map", b"orchard-labs/maple-lint")
+        report = inspect(self.root, "orchard-labs/maple-lint")
+        self.assertEqual(report["status"], "findings")
+        self.assertEqual(report["files_scanned"], 9)
+        self.assertEqual(len(report["findings"]), 9)
+        self.assertEqual(
+            {item["path"] for item in report["findings"]},
+            {f"src/{name}" for name in names},
+        )
+        self.assertTrue(all(
+            item["line"] == 1 and item["column"] == 33
+            for item in report["findings"]
+        ))
+
+    def test_invalid_typescript_bytes_make_inventory_incomplete(self):
+        self.put("src/config.ts", b"\xff")
+        report = inspect(self.root, "orchard-labs/maple-lint")
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["files_scanned"], 0)
+
     def test_unreadable_go_module_is_not_a_clean_scan(self):
         self.put("go.mod", b"module \xff\n")
         report = inspect(self.root, "orchard-labs/maple-lint")
