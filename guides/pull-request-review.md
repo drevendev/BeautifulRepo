@@ -86,6 +86,40 @@ material review findings and provider mergeability. If the head changed,
 repeat the affected review. A clean status from a previous commit does not
 authorize merging new bytes.
 
+### Identify the revision and source the checks actually cover
+
+The reviewed PR head, the temporary test merge commit, and the final integrated
+commit can be different Git objects. Do not label every green PR check as a run
+on the head SHA. GitHub's merge box can require checks on the test merge commit
+when it has reported statuses; otherwise it can evaluate the head commit.
+
+For each required check, record the check name, provider, tested revision,
+trigger and run link. Inspect the merge box as well as the run details. Check
+that the current PR head is still the reviewed head, and that the provider
+accepts the relevant check result for this candidate. An old test merge result
+is not automatically evidence for a new combination of head and base.
+
+For example, consider a fictional PR with head `H1`, base `B1`, and test merge
+commit `M1`. A PR workflow tests `M1` successfully. Later the base advances to
+`B2`; the same head may now have a different test merge commit `M2`. A green
+result on `M1` is historical evidence. Inspect the current merge box, including
+any up-to-date requirement, rather than assuming it authorizes the new merge.
+A loose branch policy does not itself require every check to be re-run on every
+base change; do not add a gate that the project has not adopted.
+
+A successful manual `workflow_dispatch` run can be useful diagnostic evidence
+but does not satisfy a required GitHub Actions PR check merely because it used
+the correct head SHA. Also distinguish a skipped workflow (which may leave a
+required check pending) from a conditionally skipped job (which may satisfy a
+required check without executing the job's tests). Record actual test coverage
+separately from provider eligibility. For a merge queue, inspect the checks
+for the current merge group, not only the PR's earlier checks.
+
+GitHub's [required-check troubleshooting](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+and [ruleset reference](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
+were reviewed **2026-12-06 UTC** for these distinctions. See also the
+[CI triage procedure](ci-failure-triage.md) for missing runs.
+
 Where the provider supports an expected-head parameter, use it to reject a
 stale merge attempt. If a required check is pending or failed, do not call the
 PR merge-ready; if an optional review comment cannot be written, do not invent
