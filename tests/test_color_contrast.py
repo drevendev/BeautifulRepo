@@ -113,7 +113,7 @@ class ContrastCliTests(unittest.TestCase):
                 self.assertEqual(payload["passes"], all(expected))
                 self.assertEqual(payload["pairs"], [
                     {"background": bg, "ratio": ratio(foreground, bg), "passes": passes}
-                    for bg, passes in zip((first, second), expected)
+                    for bg, passes in zip((first, second), expected, strict=True)
                 ])
                 self.assertNotIn("ratio", payload)
 
