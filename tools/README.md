@@ -132,6 +132,12 @@ normalization-insensitive filesystems. A lone decomposed name is accepted.
 The checker also flags aliases that appear **only when Unicode canonical
 normalization and case folding are combined**, such as `CafÉ.png` and
 `café.png`; it detects file-versus-parent-directory blockers too.
+A separate `directory_alias` finding compares explicit and implied directory
+prefixes, even if their leaf files differ (for example `Assets/logo.png` and
+`assets/theme.css`). It reports alternate spellings once per directory, not
+once per descendant; directory aliases may also accompany member collisions.
+Align directory spelling and asset references before export. This does not
+check the actual reference text in HTML, CSS or JavaScript.
 It uses Unicode canonical caseless matching (NFD/casefold/NFD), not
 compatibility normalization (NFKC), and does not reject distinct names by
 default. This is conservative portability guidance, **not** exact filesystem

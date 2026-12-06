@@ -216,6 +216,25 @@ def check_entries(entries: list[zipfile.ZipInfo]) -> tuple[int, int, list[dict[s
                        f"case-and-normalization equivalent file '{prior_file}' blocks it")
                 break
 
+    # Include implied directories: differently spelled prefixes can collapse
+    # during extraction even when the leaf asset names are distinct.
+    all_directories: set[str] = set()
+    for path in file_paths | directory_paths:
+        if len(path) > MAX_PATH_CHARS:
+            continue  # already outside the documented upload path limit
+        parts = path.split("/")
+        if any(part in ("", ".", "..") for part in parts):
+            continue
+        end = len(parts) + (path in directory_paths)
+        all_directories.update("/".join(parts[:depth]) for depth in range(1, end))
+    seen_directories: dict[str, str] = {}
+    for directory in sorted(all_directories):
+        key = canonical_caseless_path(directory)
+        prior_directory = seen_directories.setdefault(key, directory)
+        if prior_directory != directory:
+            report("directory_alias", directory,
+                   f"directory spelling may collapse with '{prior_directory}' on extraction")
+
     if not has_index:
         report("missing_entrypoint", "index.html", "ZIP needs an index.html file at archive root (exact case)")
     if files > MAX_FILES:

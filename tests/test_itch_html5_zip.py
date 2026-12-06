@@ -224,6 +224,35 @@ class ItchHTML5ZipTests(unittest.TestCase):
                        "detail": "ZIP contains both a file and a directory at this path"},
                       json.loads(run.stdout)["findings"])
 
+    def test_implicit_directory_aliases_with_distinct_leaf_assets(self):
+        for first, second in (
+            ("Assets", "assets"),
+            ("café", "cafe\u0301"),
+            ("CafÉ", "cafe\u0301"),
+            ("js/UI", "js/ui"),
+        ):
+            with self.subTest(first=first, second=second):
+                entries = [("index.html", "ok"), (first + "/one.js", "one"),
+                           (second + "/two.css", "two")]
+                for ordering in (entries, list(reversed(entries))):
+                    self.build(ordering)
+                    before = self.archive.read_bytes()
+                    run = self.run_cli("--format", "json")
+                    self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+                    result = json.loads(run.stdout)
+                    findings = result["findings"]
+                    self.assertEqual([f["rule"] for f in findings], ["directory_alias"])
+                    self.assertEqual(findings[0]["path"], max(first, second))
+                    self.assertIn(min(first, second), findings[0]["detail"])
+                    self.assertEqual(self.archive.read_bytes(), before)
+
+    def test_explicit_and_implicit_directory_aliases(self):
+        self.build([("index.html", "ok"), ("Assets/", ""),
+                    ("assets/one.js", "one"), ("assets/two.css", "two")])
+        findings = checker.inspect(self.archive)["findings"]
+        self.assertEqual([f["rule"] for f in findings], ["directory_alias"])
+        self.assertEqual(findings[0]["path"], "assets")
+
     def test_valid_implicit_and_explicit_directory_paths(self):
         for explicit in (False, True):
             with self.subTest(explicit=explicit):

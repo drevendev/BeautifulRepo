@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Detect case/Unicode aliases between explicit and implied HTML5 ZIP directories,
+  even when the leaf asset names differ; keep the preflight metadata-only.
+
 - Clarify PR acceptance evidence: distinguish reviewed head from tested merge
   revision, eligible check sources and skipped coverage; update the review record.
 
