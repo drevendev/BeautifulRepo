@@ -192,7 +192,10 @@ def check_entries(entries: list[zipfile.ZipInfo]) -> tuple[int, int, list[dict[s
         canonical_caseless_path(path): path for path in sorted(file_paths)
     }
     for path in sorted(file_paths | directory_paths):
-        pieces = path.split("/")
+        # Overlong members already fail path_length. Inspect only parents
+        # within the supported length, including a slash at the boundary.
+        # This bounds repeated prefix joins/normalization for deep ZIP paths.
+        pieces = path[:MAX_PATH_CHARS + 1].split("/")
         for depth in range(1, len(pieces)):
             parent = "/".join(pieces[:depth])
             if parent in file_paths:
