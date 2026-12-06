@@ -85,6 +85,44 @@ That leads to a practical split:
 
 Never ask a reporter to paste a secret or exploit into a public issue "for reproducibility."
 
+## Verify inherited community files before claiming a missing policy
+
+A clean clone and the GitHub contribution interface can tell different stories.
+GitHub can display policies from an account's public `.github` repository when
+a target repository lacks the corresponding local file. Those inherited files
+are not part of the target's Git tree or its downloaded source archive.
+
+For each policy under review:
+
+1. Inspect the target's default branch. For supported files with multiple
+   valid locations, check `.github/`, the root, and `docs/` in that priority
+   order. Record the selected path and commit, not just a filename.
+2. If no local file applies, inspect the account's public `.github` repository
+   (if it exists) using the same location precedence. Record its revision
+   separately. Do not equate an inaccessible source with an absent policy.
+3. With the intended contributor permissions, inspect the rendered policy
+   or issue chooser without submitting a report. Confirm the effective text
+   and visible route; do not infer that a notification was delivered.
+4. Record local, inherited, absent or unverified separately. Recheck after
+   changes to either repository. A license must remain in the individual
+   repository; it cannot be inherited as a default community file.
+
+**Fictional example:** a project inherits an account-wide bug form and security
+policy. Its maintainer adds only a local `.github/ISSUE_TEMPLATE/config.yml`
+with valid configuration. GitHub then stops using the default issue-template
+directory, rather than merging its forms with the local configuration. The
+security policy can still be inherited independently. Verify the chooser before
+telling users to select the old bug form, and verify security intake separately.
+
+The public defaults can also apply to private repositories, so never put
+private contacts or internal instructions in that public defaults repository.
+An offline audit cannot establish inheritance or the live contribution route;
+report those as unverified unless independently inspected.
+
+Source: [GitHub default community health files](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file),
+reviewed **2026-12-06 UTC**. The example is illustrative, not an observed
+GitHub configuration or a tested report submission.
+
 ## Readiness review
 
 Before marking either policy as complete, verify all of these:
