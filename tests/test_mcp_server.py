@@ -346,6 +346,46 @@ class CheckerWrapperTests(unittest.TestCase):
                 self.assertEqual(result["state"], "complete")
                 self.assertEqual(result["exit_code"], code)
 
+    def test_entry_report_requires_consistent_severity_totals(self):
+        for updates in (
+                {"schema_version": True},
+                {"schema_version": 2},
+                {"summary": {}},
+                {"summary": {"error": False, "warning": 0, "info": 0}},
+                {"summary": {"error": -1, "warning": 0, "info": 0}},
+                {"summary": {"error": 1, "warning": 0, "info": 0}},
+                {"findings": [{"severity": "warning"}]},
+                {"findings": [{"severity": "unknown"}]},
+                {"findings": [{"severity": []}]},
+                {"findings": [None]},
+                {"findings": None}):
+            with self.subTest(updates=updates):
+                payload = json.loads(self.response("entry_points", 0).stdout)
+                payload["checks"]["entry_points"]["report"].update(updates)
+                with mock.patch.object(adapter, "_bounded_run", return_value=(
+                        0, json.dumps(payload).encode(), None)):
+                    result = adapter.run_check(self.root, "audit_repository")
+                self.assertEqual(result["state"], "incomplete")
+                self.assertEqual(result["exit_code"], 2)
+                self.assertNotIn("evidence", result)
+
+    def test_entry_findings_can_be_complete_with_zero_exit(self):
+        payload = json.loads(self.response("entry_points", 0).stdout)
+        report = payload["checks"]["entry_points"]["report"]
+        report["findings"] = [
+            {"severity": "error", "rule_id": "readme.missing", "path": ".",
+             "line": None, "message": "Missing README", "remediation": "Add README"},
+            {"severity": "warning", "rule_id": "license.missing", "path": ".",
+             "line": None, "message": "Missing license", "remediation": "Review rights"},
+        ]
+        report["summary"] = {"error": 1, "warning": 1, "info": 0}
+        with mock.patch.object(adapter, "_bounded_run", return_value=(
+                0, json.dumps(payload).encode(), None)):
+            result = adapter.run_check(self.root, "audit_repository")
+        self.assertEqual(result["state"], "complete")
+        self.assertEqual(result["exit_code"], 0)
+        self.assertEqual(result["evidence"]["report"], report)
+
     def test_bad_output_is_incomplete(self):
         with mock.patch.object(adapter, "_bounded_run",
                                return_value=(0, b"garbage", None)):

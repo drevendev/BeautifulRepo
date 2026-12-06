@@ -256,6 +256,28 @@ def valid_link_record(record: dict[str, Any]) -> bool:
     )
 
 
+def valid_entry_report(report: Any, profile: str) -> bool:
+    """Require the native report version, profile and consistent severity totals."""
+    if (not isinstance(report, dict)
+            or type(report.get("schema_version")) is not int
+            or report["schema_version"] != 1
+            or report.get("profile", "public") != profile
+            or not isinstance(report.get("findings"), list)
+            or not isinstance(report.get("summary"), dict)):
+        return False
+    counts = {"error": 0, "warning": 0, "info": 0}
+    for item in report["findings"]:
+        if not isinstance(item, dict):
+            return False
+        severity = item.get("severity")
+        if not isinstance(severity, str) or severity not in counts:
+            return False
+        counts[severity] += 1
+    summary = report["summary"]
+    return all(type(summary.get(level)) is int and summary[level] == count
+               for level, count in counts.items())
+
+
 def run_check(root: Path, tool_name: str, profile: str = "public") -> dict[str, Any]:
     """Run only our fixed checker with a fixed argument vector; never target code."""
     check = CHECKS[tool_name]
@@ -324,10 +346,8 @@ def run_check(root: Path, tool_name: str, profile: str = "public") -> dict[str, 
                 or (check == "entry_points" and record["exit_code"] != 0)):
             raise ValueError("inconsistent checker status")
         if check == "entry_points":
-            if not isinstance(record.get("report"), dict):
-                raise ValueError("missing entry-point report")
-            if record["report"].get("profile", "public") != profile:
-                raise ValueError("unexpected entry-point profile")
+            if not valid_entry_report(record.get("report"), profile):
+                raise ValueError("inconsistent entry-point report")
         elif not valid_link_record(record):
             raise ValueError("inconsistent link diagnostics or coverage")
     except (UnicodeError, ValueError, KeyError, TypeError):
