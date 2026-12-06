@@ -19,6 +19,7 @@ TEXT_SUFFIXES = frozenset({
     ".md", ".markdown", ".rst", ".txt", ".yml", ".yaml", ".toml",
     ".json", ".ini", ".cfg", ".html", ".sh", ".ps1", ".py",
     ".go", ".mod", ".work",
+    ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts",
 })
 IGNORED_DIRECTORIES = frozenset({".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build"})
 MAX_ENTRIES = 10_000
