@@ -123,6 +123,57 @@ and [release asset API](https://docs.github.com/en/rest/releases/assets).
 The commands above are a source-reviewed recipe, not an observed download,
 installation or publication by BeautifulRepo.
 
+## Compare the two shipped snapshots, not just their common ancestor
+
+Maintenance branches can diverge: a patch shipped to an older supported
+version might never have reached the newer release branch. A pull request's
+merge-base comparison is therefore not always the comparison a user needs
+when upgrading between two releases.
+
+For an authorized maintainer using an already populated, trusted local Git
+checkout, resolve the two version tags to commit objects first. Replace the
+example tag names with the actual versions; compare the resulting full
+object IDs with current remote evidence using the
+[Action pin verification recipe](adopting-the-checks.md).
+
+```sh
+git --no-replace-objects rev-parse --verify 'refs/tags/v1.0.0^{commit}'
+git --no-replace-objects rev-parse --verify 'refs/tags/v2.0.0^{commit}'
+```
+
+A missing tag, non-commit target, failed query or unexpected ID means stop.
+Do not substitute a similarly named branch, a tag-object ID or the current
+HEAD. Once both are verified, replace `OLD_SHA` and `NEW_SHA` below with the
+two full commit IDs. These commands do not change the checkout.
+
+```sh
+git --no-replace-objects diff --no-ext-diff --no-textconv --name-status OLD_SHA NEW_SHA --
+git --no-replace-objects diff --no-ext-diff --no-textconv OLD_SHA NEW_SHA --
+```
+
+The first command provides a file inventory; the second compares the actual
+two snapshots. Do not substitute `OLD_SHA...NEW_SHA`: for `git diff` that
+starts at a common ancestor, not necessarily the old release. Inspect relevant
+configuration, CLI flags and data formats; a diff alone does not establish
+whether a change is breaking or whether an upgrade works.
+
+**Synthetic example, not real releases:** a shared base contains
+`mode=default`. The old release branch changes this to `mode=legacy`;
+the new release branch independently changes it to `mode=modern`.
+An endpoint diff shows legacy → modern, whereas the three-dot diff shows
+default → modern. A migration note based on the latter can miss the
+configuration that existing users actually have.
+
+This distinction, lightweight and annotated commit tags, rejection of a
+non-commit tag, and rejection of a branch-only name were checked in a
+disposable local repository with Git 2.47.3 on **2026-12-06 UTC**.
+See the official [git rev-parse](https://git-scm.com/docs/git-rev-parse)
+and [git diff](https://git-scm.com/docs/git-diff) manuals (reviewed the same
+day). The comparison ignores replacement refs and disables external diff
+and text-conversion helpers, but it is not a sandbox, signature check,
+publication check or upgrade test. Do not run these maintainer commands
+as part of the offline drafting skill.
+
 ## Write for the person upgrading
 
 Start with the result and the affected audience. A useful note answers:
