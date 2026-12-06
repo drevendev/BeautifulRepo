@@ -1393,6 +1393,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Reject inconsistent entry-point audit severity totals and malformed report
+  versions in the development MCP adapter; preserve complete zero-exit audits
+  with findings.
+
 - Reject contradictory or malformed MCP link-check evidence (diagnostic/exit
   parity and coverage counters) rather than reporting a complete result.
 
