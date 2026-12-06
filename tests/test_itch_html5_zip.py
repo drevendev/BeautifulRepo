@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import warnings
 import zipfile
 
@@ -561,6 +562,26 @@ class ItchHTML5ZipTests(unittest.TestCase):
     def test_long_member_path(self):
         self.build([("index.html", "okay"), ("folder/" + "a" * 235, "x")])
         self.assertIn("path_length", self.rules())
+
+    def test_overlong_deep_path_bounds_parent_normalization(self):
+        index = zipfile.ZipInfo("index.html")
+        index.file_size = 2
+        member = zipfile.ZipInfo("a/" * 3000 + "game.js")
+        member.file_size = 1
+        with mock.patch.object(checker, "canonical_caseless_path",
+                               wraps=checker.canonical_caseless_path) as canonical:
+            _, _, findings = checker.check_entries([index, member])
+        self.assertEqual({f["rule"] for f in findings}, {"path_length"})
+        # Count work rather than imposing a machine-dependent time threshold.
+        self.assertLessEqual(canonical.call_count, checker.MAX_PATH_CHARS + 10)
+
+    def test_overlong_child_still_checks_parent_at_supported_boundary(self):
+        parent = "p" * checker.MAX_PATH_CHARS
+        child = parent + "/game.js"
+        self.build([("index.html", "ok"), (parent, "file"), (child, "asset")])
+        findings = checker.inspect(self.archive)["findings"]
+        self.assertIn(child, {f["path"] for f in findings if f["rule"] == "path_length"})
+        self.assertIn(child, {f["path"] for f in findings if f["rule"] == "path_type_conflict"})
 
     def test_more_than_1000_files(self):
         self.build([("index.html", "okay")] + [(f"assets/{i}.txt", "") for i in range(1000)])
