@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Include conventional extensionless documentation filenames in the local
+  repository relocation reference inventory; keep arbitrary extensionless
+  files excluded and preserve incomplete status for undecodable eligible files.
+
 - Include JavaScript and TypeScript source files in the read-only repository
   relocation reference inventory; keep literal matching, scan bounds and
   dependency/build exclusions unchanged.

@@ -109,6 +109,28 @@ class RepoReferencesTests(unittest.TestCase):
             for item in report["findings"]
         ))
 
+    def test_extensionless_documentation_is_included(self):
+        names = [
+            "README", "docs/readme", "CONTRIBUTING", "SECURITY", "SUPPORT",
+            "CODE_OF_CONDUCT", "ACCESSIBILITY", "CHANGELOG", "ROADMAP",
+            "LICENSE", "NOTICE", "AUTHORS",
+        ]
+        for name in names:
+            self.put(name, b"https://github.com/orchard-labs/maple-lint\n")
+        self.put("unknown-binary", b"orchard-labs/maple-lint")
+        self.put("node_modules/README", b"orchard-labs/maple-lint")
+        report = inspect(self.root, "orchard-labs/maple-lint")
+        self.assertEqual(report["status"], "findings")
+        self.assertEqual(report["files_scanned"], len(names))
+        self.assertEqual(len(report["findings"]), len(names))
+        self.assertEqual({item["path"] for item in report["findings"]}, set(names))
+
+    def test_invalid_extensionless_document_is_incomplete(self):
+        self.put("README", b"\xff")
+        report = inspect(self.root, "orchard-labs/maple-lint")
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["files_scanned"], 0)
+
     def test_invalid_typescript_bytes_make_inventory_incomplete(self):
         self.put("src/config.ts", b"\xff")
         report = inspect(self.root, "orchard-labs/maple-lint")

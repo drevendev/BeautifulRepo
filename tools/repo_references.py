@@ -21,6 +21,10 @@ TEXT_SUFFIXES = frozenset({
     ".go", ".mod", ".work",
     ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts",
 })
+EXTENSIONLESS_DOCS = frozenset({
+    "README", "CONTRIBUTING", "SECURITY", "SUPPORT", "CODE_OF_CONDUCT",
+    "ACCESSIBILITY", "CHANGELOG", "ROADMAP", "LICENSE", "NOTICE", "AUTHORS",
+})
 IGNORED_DIRECTORIES = frozenset({".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build"})
 MAX_ENTRIES = 10_000
 MAX_DEPTH = 32
@@ -31,7 +35,9 @@ REPOSITORY = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*\
 
 
 def _source_file(path: Path) -> bool:
-    return path.suffix.lower() in TEXT_SUFFIXES or path.name in {"Dockerfile", "Makefile", ".gitmodules"}
+    return (path.suffix.lower() in TEXT_SUFFIXES
+            or path.name.upper() in EXTENSIONLESS_DOCS
+            or path.name in {"Dockerfile", "Makefile", ".gitmodules"})
 
 
 def _read_checked(path: str, expected: os.stat_result) -> bytes:
