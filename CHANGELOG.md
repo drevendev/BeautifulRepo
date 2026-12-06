@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a community-policy inheritance verification recipe covering account-wide
+  defaults, local issue-template overrides, offline audit limits and reporter-side
+  evidence without changing live repository policies.
+
 - Explain how to verify scheduled pin and source-freshness checks from actual
   run history, distinguish missing runs from manual dispatches and avoid assuming
   that failure notifications reach the repository owner.
