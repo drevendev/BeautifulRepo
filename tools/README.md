@@ -879,7 +879,11 @@ still be sensitive; do not publish unchecked reports.
 2 = incomplete or invalid input. The inventory covers common Markdown,
 plain text, YAML, JSON, TOML, HTML, shell/PowerShell, Python and Go
 (`.go`, `.mod`, `.work`) suffixes, plus Makefile, Dockerfile and
-.gitmodules. JavaScript and TypeScript source (`.js`, `.jsx`, `.mjs`,
+.gitmodules. Conventional extensionless documentation names (case-insensitive)
+are included: README, CONTRIBUTING, SECURITY, SUPPORT, CODE_OF_CONDUCT,
+ACCESSIBILITY, CHANGELOG, ROADMAP, LICENSE, NOTICE and AUTHORS. Other
+extensionless files are not assumed to be text. This is a local filename
+allowlist, not a check of GitHub community-file recognition. JavaScript and TypeScript source (`.js`, `.jsx`, `.mjs`,
 `.cjs`, `.ts`, `.tsx`, `.mts`, `.cts`) is included for literal repository URLs
 and references in application code. This also includes Go module and workspace
 paths and Go source imports, but excludes `go.sum` checksum data, source maps,
