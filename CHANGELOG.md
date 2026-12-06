@@ -1385,6 +1385,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Bound HTML5 ZIP preflight ancestor scans for paths already exceeding the
+  supported length; shorten those paths and rerun to inspect longer parent
+  relationships.
+
 - Keep active source permalinks visible after backslash-escaped HTML comment
   openers; preserve comment masking when the opener is not escaped.
 
