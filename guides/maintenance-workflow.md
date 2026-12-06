@@ -56,6 +56,63 @@ change and result afterward. A partial local checkout must be called partial;
 provider CI checks the actual repository tree. A static browser preview is useful
 visual evidence but does not prove navigation over HTTP.
 
+### Verify that a first-success input is actually shipped
+
+A demo can work on the author's machine because an ignored or uncommitted
+fixture is present. A clean-looking working tree is not proof that the
+reader receives that file. For a checkout-based example, identify each
+required script, sample input and configuration template. From the trusted
+repository root, for a simple literal sample path, check:
+
+```sh
+git ls-files --error-unmatch -- examples/sample.txt
+git cat-file -e HEAD:examples/sample.txt
+```
+
+The first command checks the index (including staged additions); the second
+checks the committed object. Neither proves the file's contents are correct,
+or that a distribution package includes it. Substitute the actual documented
+paths; the sample path above is fictional.
+
+For a stronger local test of a committed candidate, make a separate clone
+of the trusted local repository into a **new disposable directory**:
+
+```sh
+git clone --no-local . ../first-success-review
+git -C ../first-success-review checkout --detach FULL_COMMIT_SHA
+git -C ../first-success-review rev-parse HEAD
+git -C ../first-success-review status --short
+```
+
+Replace `FULL_COMMIT_SHA` with the reviewed, reachable commit and stop on
+any command failure. Run the exact documented command from its specified
+directory in this clone, with the stated prerequisites and authorized
+network/environment access. Record the output, exit code and revision.
+Do not reset or clean the author's working tree to obtain this evidence.
+For submodules, LFS, generated files or separately installed packages, test
+the actual documented retrieval or installation route instead; a local clone
+does not exercise the public remote, package registry or release assets.
+
+**Worked synthetic test (2026-12-06 UTC):** a temporary local Git repository
+contained a README referring to `examples/sample.txt`, with that file
+ignored by `.gitignore`. The author could read the text `three`.
+Git 2.47.3 returned 1 for the index check and 128 for the missing committed
+object; reading the file with Python 3.13.5 in the first disposable clone
+returned 1. After removing the specific ignore rule and committing the
+synthetic fixture, both presence checks returned 0 and the second clone's
+Python read printed `three` with exit 0. No project data or credentials
+were used. This is a local synthetic reproduction, not a BeautifulRepo
+remote-clone or package-installation result.
+
+Ship a deliberately small, non-sensitive fixture or document a reproducible
+generation step. Do not force-add ignored credentials or personal data merely
+to make a demo pass.
+
+Primary Git references reviewed **2026-12-06 UTC**:
+[git-ls-files](https://git-scm.com/docs/git-ls-files),
+[git-cat-file](https://git-scm.com/docs/git-cat-file) and
+[git-clone](https://git-scm.com/docs/git-clone).
+
 ## 4. Review, integrate, and leave an accurate history
 
 Review the actual diff, tests and current check results. Respect repository rules
