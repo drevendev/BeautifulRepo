@@ -1052,6 +1052,9 @@ keep their original themed headings.
 
 ### Changed
 
+- Explain how to compare two verified release snapshots across divergent Git
+  branches without confusing the old release with a common ancestor.
+
 - Explain the media inventory's working-tree coverage: sparse checkouts, local
   untracked/ignored assets and Git LFS pointer sizes. Add a synthetic metadata
   regression and manual coverage checks without changing the inventory or
