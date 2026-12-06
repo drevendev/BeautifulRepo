@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a disposable-clone first-success recipe with an observed synthetic
+  missing-fixture failure and repair, distinguishing index, committed source
+  and distribution evidence.
+
 - Include conventional extensionless documentation filenames in the local
   repository relocation reference inventory; keep arbitrary extensionless
   files excluded and preserve incomplete status for undecodable eligible files.
