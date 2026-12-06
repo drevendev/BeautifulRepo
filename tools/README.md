@@ -132,6 +132,9 @@ normalization-insensitive filesystems. A lone decomposed name is accepted.
 The checker also flags aliases that appear **only when Unicode canonical
 normalization and case folding are combined**, such as `CafÉ.png` and
 `café.png`; it detects file-versus-parent-directory blockers too.
+For members already exceeding the path-length limit, ancestor checks stop
+at parents within that limit. Longer ancestor relationships are not
+enumerated; shorten the reported paths and rerun before upload.
 A separate `directory_alias` finding compares explicit and implied directory
 prefixes, even if their leaf files differ (for example `Assets/logo.png` and
 `assets/theme.css`). It reports alternate spellings once per directory, not
