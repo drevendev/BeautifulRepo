@@ -1393,6 +1393,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Reject contradictory or malformed MCP link-check evidence (diagnostic/exit
+  parity and coverage counters) rather than reporting a complete result.
+
 - Bound HTML5 ZIP preflight ancestor scans for paths already exceeding the
   supported length; shorten those paths and rerun to inspect longer parent
   relationships.

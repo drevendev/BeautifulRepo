@@ -309,6 +309,43 @@ class CheckerWrapperTests(unittest.TestCase):
                 self.assertEqual(result["exit_code"], 2)
                 self.assertNotIn("evidence", result)
 
+    def test_link_evidence_requires_consistent_diagnostics_and_coverage(self):
+        for tool, key in (
+                ("check_documentation_links", "markdown_links"),
+                ("check_html_navigation", "html_navigation")):
+            for code, updates in (
+                    (0, {}),
+                    (1, {"diagnostics": []}),
+                    (1, {"diagnostics": [{}]}),
+                    (1, {"diagnostics": [""]}),
+                    (1, {"checked_destinations": True}),
+                    (1, {"inspected_markdown_files": -1}),
+                    (1, {"checked_destinations": None})):
+                with self.subTest(tool=tool, code=code, updates=updates):
+                    payload = json.loads(self.response(key, code).stdout)
+                    record = payload["checks"][key]
+                    record["exit_code"] = code
+                    record.update(updates)
+                    with mock.patch.object(adapter, "_bounded_run", return_value=(
+                            code, json.dumps(payload).encode(), None)):
+                        result = adapter.run_check(self.root, tool)
+                    self.assertEqual(result["state"], "incomplete")
+                    self.assertEqual(result["exit_code"], 2)
+                    self.assertNotIn("evidence", result)
+
+    def test_link_coverage_can_be_zero_even_with_a_source_diagnostic(self):
+        for code, diagnostics in ((0, []), (1, ["README.md: invalid source"])):
+            with self.subTest(code=code):
+                payload = json.loads(self.response("html_navigation", code).stdout)
+                payload["checks"]["html_navigation"].update(
+                    exit_code=code, diagnostics=diagnostics,
+                    checked_destinations=0, inspected_markdown_files=0)
+                with mock.patch.object(adapter, "_bounded_run", return_value=(
+                        code, json.dumps(payload).encode(), None)):
+                    result = adapter.run_check(self.root, "check_html_navigation")
+                self.assertEqual(result["state"], "complete")
+                self.assertEqual(result["exit_code"], code)
+
     def test_bad_output_is_incomplete(self):
         with mock.patch.object(adapter, "_bounded_run",
                                return_value=(0, b"garbage", None)):

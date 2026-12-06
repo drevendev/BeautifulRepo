@@ -244,6 +244,18 @@ def _bounded_run(cmd: list[str]) -> tuple[int, bytes, str | None]:
         return child.returncode, bytes(captured[0]), None
 
 
+def valid_link_record(record: dict[str, Any]) -> bool:
+    """Require diagnostic/exit parity and the native coverage counters."""
+    diagnostics = record.get("diagnostics")
+    return (
+        isinstance(diagnostics, list)
+        and all(isinstance(item, str) and item for item in diagnostics)
+        and record["exit_code"] == int(bool(diagnostics))
+        and all(type(record.get(key)) is int and record[key] >= 0
+                for key in ("checked_destinations", "inspected_markdown_files"))
+    )
+
+
 def run_check(root: Path, tool_name: str, profile: str = "public") -> dict[str, Any]:
     """Run only our fixed checker with a fixed argument vector; never target code."""
     check = CHECKS[tool_name]
@@ -316,8 +328,8 @@ def run_check(root: Path, tool_name: str, profile: str = "public") -> dict[str, 
                 raise ValueError("missing entry-point report")
             if record["report"].get("profile", "public") != profile:
                 raise ValueError("unexpected entry-point profile")
-        elif not isinstance(record.get("diagnostics"), list):
-            raise ValueError("missing link diagnostics")
+        elif not valid_link_record(record):
+            raise ValueError("inconsistent link diagnostics or coverage")
     except (UnicodeError, ValueError, KeyError, TypeError):
         return failed("checker returned an invalid report")
     return {

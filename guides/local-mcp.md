@@ -253,7 +253,13 @@ per-stream response limit. Each MCP tool selects **only its own checker**
 (`--only entry_points`, `markdown_links` or `html_navigation`), rather
 than rerunning all three and potentially failing because an unrelated
 checker's diagnostics exhaust the response budget. The public combined
-CLI still runs all three by default. Child stdout/stderr are drained concurrently through bounded pipes; if
+CLI still runs all three by default.
+On newer development checkouts, each link response must also have nonnegative
+integer coverage counters and diagnostics consistent with its exit code. A
+malformed or contradictory response returns incomplete evidence, not a clean
+result. Zero destinations can be legitimate, including a source-read failure;
+the counters are not a quality score. This validation is not part of the older
+immutable installation pin below. Child stdout/stderr are drained concurrently through bounded pipes; if
 either stream exceeds 512 KiB the child is stopped rather than storing more
 output in memory or on disk. Evidence is checked before parsing. This fixes
 the former temporary-file disk-growth exposure; it does **not** turn the
