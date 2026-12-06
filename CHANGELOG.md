@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Clarify PR acceptance evidence: distinguish reviewed head from tested merge
+  revision, eligible check sources and skipped coverage; update the review record.
+
+
 - Add a community-policy inheritance verification recipe covering account-wide
   defaults, local issue-template overrides, offline audit limits and reporter-side
   evidence without changing live repository policies.
