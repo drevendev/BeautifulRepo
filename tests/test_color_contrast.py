@@ -97,6 +97,55 @@ class ContrastCliTests(unittest.TestCase):
         self.assertIn("#RRGGBB", run.stderr)
         self.assertNotIn("Traceback", run.stderr)
 
+    def test_two_backgrounds_both_must_meet_threshold(self):
+        for foreground, first, second, expected in (
+            ("#767676", "#ffffff", "#000000", [True, True]),
+            ("#777777", "#ffffff", "#000000", [False, True]),
+            ("#777777", "#000000", "#ffffff", [True, False]),
+            ("#000000", "#000000", "#111111", [False, False]),
+        ):
+            with self.subTest(foreground=foreground, first=first, second=second):
+                run = self.run_cli(foreground, first, "--also-background", second,
+                                   "--format", "json")
+                self.assertEqual(run.returncode, 0 if all(expected) else 1)
+                payload = json.loads(run.stdout)
+                self.assertEqual(payload["foreground"], foreground)
+                self.assertEqual(payload["passes"], all(expected))
+                self.assertEqual(payload["pairs"], [
+                    {"background": bg, "ratio": ratio(foreground, bg), "passes": passes}
+                    for bg, passes in zip((first, second), expected)
+                ])
+                self.assertNotIn("ratio", payload)
+
+    def test_two_background_text_labels_and_unrounded_threshold(self):
+        run = self.run_cli("#cd25c5", "#ffffff", "--also-background", "#000000")
+        self.assertEqual(run.returncode, 1)
+        first, second = run.stdout.splitlines()
+        self.assertIn(f"On #ffffff: Contrast {ratio('#cd25c5', '#ffffff')}:1", first)
+        self.assertTrue(first.endswith("FAIL"))
+        self.assertTrue(second.startswith("On #000000: Contrast "))
+        self.assertTrue(second.endswith("PASS"))
+
+    def test_invalid_second_background_has_no_partial_report(self):
+        run = self.run_cli("#000000", "#ffffff", "--also-background", "#fff",
+                           "--format", "json")
+        self.assertEqual(run.returncode, 2)
+        self.assertEqual(run.stdout, "")
+        self.assertIn("#RRGGBB", run.stderr)
+
+    def test_two_backgrounds_use_same_selected_threshold(self):
+        run = self.run_cli("#777777", "#ffffff", "--also-background", "#000000",
+                           "--text", "large", "--format", "json")
+        self.assertEqual(run.returncode, 0)
+        self.assertEqual(json.loads(run.stdout)["threshold"], 3.0)
+
+    def test_single_pair_json_contract_is_unchanged(self):
+        run = self.run_cli("#000000", "#ffffff", "--format", "json")
+        self.assertEqual(json.loads(run.stdout), {
+            "ratio": 21.0, "threshold": 4.5, "text": "normal",
+            "level": "AA", "passes": True,
+        })
+
 
 if __name__ == "__main__":
     unittest.main()
