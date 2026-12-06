@@ -15,7 +15,9 @@
 
 - Source/diff inspected: `<paths, specific concern>`
 - Relevant commands actually run: `<exact command, OS/tool version, exit code>`
-- Provider checks on **that head**: `<links and outcomes; name untested jobs>`
+- Provider checks for the current candidate: `<check name, provider, tested SHA
+  (head / test merge / merge group), trigger, run link, conclusion; name untested jobs>`
+- Actual merge-box eligibility and up-to-date requirement: `<observed or unknown>`
 - Review findings and conversations: `<links, material / non-blocking / unknown>`
 - Permissions, dependencies, privacy and documentation implications:
   `<observed or not applicable with reason>`
