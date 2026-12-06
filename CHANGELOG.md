@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Check a shared text color against two declared backgrounds in one offline
+  contrast run, with per-pair results and an all-pairs exit status; preserve
+  the existing single-pair output contract.
+
 - Detect case/Unicode aliases between explicit and implied HTML5 ZIP directories,
   even when the leaf asset names differ; keep the preflight metadata-only.
 

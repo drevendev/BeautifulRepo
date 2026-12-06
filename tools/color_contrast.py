@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report WCAG 2.2 text-contrast ratios for two opaque sRGB hex colors.
+"""Report WCAG 2.2 text-contrast ratios for opaque sRGB hex colors.
 
 This is a color-pair calculator, not a rendered-page accessibility audit.
 """
@@ -42,28 +42,43 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("foreground", help="opaque #RRGGBB text color")
     parser.add_argument("background", help="opaque #RRGGBB background color")
+    parser.add_argument("--also-background", help="second opaque #RRGGBB background color")
     parser.add_argument("--text", choices=("normal", "large"), default="normal")
     parser.add_argument("--level", choices=("AA", "AAA"), default="AA")
     parser.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
+    backgrounds = [args.background]
+    if args.also_background is not None:
+        backgrounds.append(args.also_background)
+    required = THRESHOLDS[(args.text, args.level)]
+    pairs = []
     try:
-        computed = ratio(args.foreground, args.background)
+        for background in backgrounds:
+            computed = ratio(args.foreground, background)
+            pairs.append({"background": background, "ratio": computed,
+                          "passes": computed >= required})
     except ValueError as error:
         parser.error(str(error))
-    required = THRESHOLDS[(args.text, args.level)]
-    passed = computed >= required  # Never round before deciding a threshold.
+    passed = all(pair["passes"] for pair in pairs)
     if args.format == "json":
-        print(json.dumps({"ratio": computed, "threshold": required,
-                          "text": args.text, "level": args.level, "passes": passed},
-                         sort_keys=True))
+        report = {"threshold": required, "text": args.text,
+                  "level": args.level, "passes": passed}
+        if len(pairs) == 1:
+            report["ratio"] = pairs[0]["ratio"]
+        else:
+            report.update(foreground=args.foreground, pairs=pairs)
+        print(json.dumps(report, sort_keys=True))
     else:
-        status = "PASS" if passed else "FAIL"
-        displayed = f"{computed:.4f}"
-        if float(displayed) == required and computed != required:
-            # Keep the displayed value on the same side of the threshold.
-            displayed = repr(computed)
-        print(f"Contrast {displayed}:1; WCAG 2.2 {args.level} {args.text} text "
-              f"(minimum {required:g}:1): {status}")
+        for pair in pairs:
+            computed = pair["ratio"]
+            status = "PASS" if pair["passes"] else "FAIL"
+            displayed = f"{computed:.4f}"
+            if float(displayed) == required and computed != required:
+                # Keep the displayed value on the same side of the threshold.
+                displayed = repr(computed)
+            prefix = f"On {pair['background']}: " if len(pairs) > 1 else ""
+            print(f"{prefix}Contrast {displayed}:1; WCAG 2.2 {args.level} {args.text} text "
+                  f"(minimum {required:g}:1): {status}")
     return 0 if passed else 1
 
 
