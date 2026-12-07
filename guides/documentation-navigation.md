@@ -96,7 +96,10 @@ A real example: [PR #605](https://github.com/drevendev/BeautifulRepo/pull/605/fi
 changed a dated Quillgrain evidence-map heading from December 4 to December 7,
 2026. Its case index needed a matching fragment correction. The
 [current evidence map](../case-studies/quillgrain.md#evidence-map) now uses a
-stable heading and keeps the two known dated fragments as compatibility anchors.
+stable heading and keeps the two known dated fragments as compatibility anchors:
+[December 4 evidence map](../case-studies/quillgrain.md#evidence-map--updated-2026-12-04)
+and [December 7 evidence map](../case-studies/quillgrain.md#evidence-map--updated-2026-12-07).
+Both links target the same current section, not separate historical snapshots.
 
 For an existing link migration:
 
