@@ -108,7 +108,8 @@ def inventory(target: Path, base: str | None = None, limit: int = 200) -> dict:
     else:
         tag = git(target, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD", allow_missing=True)
         if tag:
-            base_sha = git(target, "rev-parse", "--verify", f"{tag}^{{commit}}")
+            # describe selects a tag, but a short ref name can resolve elsewhere.
+            base_sha = git(target, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}")
             base_kind = "tag"
         else:
             roots = (git(target, "rev-list", "--max-parents=0", "HEAD") or "").splitlines()
