@@ -85,6 +85,36 @@ links in [About READMEs](https://docs.github.com/en/repositories/managing-your-r
 emphasize discoverability and directly addressable sections. Both reviewed
 2026-11-23.
 
+## Keep dated evidence links stable
+
+A changing observation date belongs in the section body, not in a heading
+that other pages link to. Prefer `## Evidence map` and a separate
+`**Updated:** YYYY-MM-DD` line. The ordinary heading remains available in the
+GitHub outline and the fragment stays the same when the date changes.
+
+A real example: [PR #605](https://github.com/drevendev/BeautifulRepo/pull/605/files)
+changed a dated Quillgrain evidence-map heading from December 4 to December 7,
+2026. Its case index needed a matching fragment correction. The
+[current evidence map](../case-studies/quillgrain.md#evidence-map) now uses a
+stable heading and keeps the two known dated fragments as compatibility anchors.
+
+For an existing link migration:
+
+1. Search the tracked documentation for the old fragment (for example,
+   `git grep -n -F -- 'evidence-map--updated-2026-12-07'`). Review matches in
+   context; this does not find links in other repositories or bookmarks.
+2. Change the heading and update maintained incoming links in the same patch.
+   For known legacy fragments, a unique HTML named anchor immediately before
+   the heading can keep the destination reachable. Do not duplicate names.
+3. Run the local fragment check and follow both old and new URLs in the rendered
+   candidate before claiming navigation works. Keep the compatibility anchors
+   until there is an explicit reason to retire them.
+
+GitHub documents generated section links and custom named anchors in its
+[basic writing and formatting guide](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#section-links)
+(reviewed 2026-12-07). Named anchors do not appear in the automatic outline;
+this is GitHub-specific guidance, not a guarantee about other renderers.
+
 ## Record a navigation walkthrough
 
 Give an unfamiliar reader a **task**, not a page name. Start at the repository
