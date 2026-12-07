@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Add a tested synthetic CLI wheel-install recipe reproducing a missing package
+  resource and verifying the repaired entry point outside the checkout.
+
 - Extend the Quillgrain case with observed distribution build and public-audit
   evidence, separating a checkout demonstration from an installed-wheel test.
 
