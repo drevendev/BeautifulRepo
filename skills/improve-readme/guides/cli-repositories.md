@@ -207,7 +207,7 @@ fixed/bin/python -m pip --isolated install --no-index --no-deps fixed-wheels/br_
 fixed/bin/python -m pip check
 ```
 
-Observed on **2026-12-08** in Linux with Python 3.13.5, pip 25.1.1,
+Observed on **2026-12-07 UTC** in Linux with Python 3.13.5, pip 25.1.1,
 setuptools 82.0.1 and wheel 0.46.3: the repaired entry point printed
 `sample OK` and exited 0; `pip check` reported no broken requirements.
 The synthetic project has no runtime dependencies. The offline flags and
@@ -219,7 +219,7 @@ identity and check the promised result rather than just `--help`. A real release
 may also need separate sdist, Windows and published-artifact verification.
 No package was published; Windows and remote installation were not tested.
 
-Primary references reviewed 2026-12-08:
+Primary references reviewed 2026-12-07 UTC:
 [Python Packaging User Guide: source versus flat layout](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/),
 [pip: installing from local packages](https://pip.pypa.io/en/stable/user_guide/#installing-from-local-packages),
 and [setuptools: package data](https://setuptools.pypa.io/en/stable/userguide/datafiles.html).
