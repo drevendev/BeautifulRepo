@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Add a real subprocess regression for shared-source drift across all four
+  standalone skill bundles, and document the observed failure and repair pattern.
+
 - Add a single checkout command to regenerate or check all four standalone skill
   bundles, with aggregate failure reporting and contributor guidance to prevent
   generated copies drifting from their canonical sources.
