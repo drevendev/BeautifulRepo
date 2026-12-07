@@ -10,7 +10,7 @@ procedure have not been executed; a source comparison alone is not a finished ca
 | [README before/after](readme-first-success-case.md) | BeautifulRepo | complete; written before this procedure, which it shaped |
 | [Offline first success](patchpitch.md) | PatchPitch | complete; change merged as PatchPitch#90 |
 | [Milestone-claim drift](trade_simulation.md) | trade_simulation | in progress; pinned clone audits and live 320 px light/dark observations, broader accessibility/deployment proof pending |
-| [First-run and reporting-route case](quillgrain.md) | Quillgrain + Quillgrain_Voice_Common | in progress; [evidence map](quillgrain.md#evidence-map--updated-2026-12-04) for pinned source and historical upstream CLI/pack CI output, no target intervention or independent fresh-clone run |
+| [First-run and reporting-route case](quillgrain.md) | Quillgrain + Quillgrain_Voice_Common | in progress; [evidence map](quillgrain.md#evidence-map--updated-2026-12-07) for pinned source and historical upstream CLI/pack CI output, no target intervention or independent fresh-clone run |
 | [HungryCrab first command](hungrycrab-first-command.md) | HungryCrab (public) | source-only; pinned evidence and proposed first-screen copy, no target change or runtime test |
 | [One local verification command](checkout-verification.md) | BeautifulRepo | merged source + CI evidence, first-use observation incomplete |
 | [First pattern studies](first-patterns.md) | Devostasis, Hungry Crab, Gum | source observations only, no changes made |
