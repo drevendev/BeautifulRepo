@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Extend the Quillgrain case with observed distribution build and public-audit
+  evidence, separating a checkout demonstration from an installed-wheel test.
+
 - Add a real subprocess regression for shared-source drift across all four
   standalone skill bundles, and document the observed failure and repair pattern.
 
