@@ -83,6 +83,29 @@ class ReleaseInventoryTests(unittest.TestCase):
         self.assertEqual(data["commit_count"], 1)
         self.assertEqual(self.invoke("--base", "--bad").returncode, 2)
 
+    def test_explicit_base_uses_object_prefix_not_hexadecimal_ref(self):
+        prefix = self.root_sha[:12]
+        self.git("branch", prefix, self.head_sha)
+        for value in (prefix, prefix.upper(), self.root_sha):
+            with self.subTest(base=value):
+                result = self.invoke("--base", value)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                data = json.loads(result.stdout)
+                self.assertEqual(data["base_commit"], self.root_sha)
+                self.assertEqual([x["sha"] for x in data["commits"]], [self.head_sha])
+
+    def test_explicit_base_rejects_ref_without_matching_commit_object(self):
+        fake = "deadbeefdead"
+        self.assertEqual(self.git("rev-parse", f"--disambiguate={fake}").stdout, "")
+        self.git("branch", fake, self.head_sha)
+        tree = self.git("rev-parse", "HEAD^{tree}").stdout.strip()
+        for value in (fake, tree):
+            with self.subTest(base=value):
+                result = self.invoke("--base", value)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("unique local commit object", result.stderr)
+
     def test_sha256_checkout_supports_root_tag_and_explicit_base(self):
         checkout = Path(self.tmp.name) / "sha256"
         result = subprocess.run(

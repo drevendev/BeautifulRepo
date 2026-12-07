@@ -1418,6 +1418,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Resolve explicit release-inventory commit prefixes as local objects, not
+  similarly named Git refs; reject missing, ambiguous or non-commit objects.
+
 - Resolve automatically selected release-inventory tags in the explicit Git tag
   namespace so an equally named custom ref cannot omit commits from the draft.
 
