@@ -11,7 +11,7 @@ after-merge snapshot, actual stdout/stderr, private-reporting verification and
 rendered evidence were still missing. BeautifulRepo maintenance does **not**
 authorize changing either target.
 
-## Evidence map — updated 2026-12-04
+## Evidence map — updated 2026-12-07
 
 This case now includes historical upstream CI output as well as pinned source
 observations. Choose the evidence that matches the claim you want to make:
@@ -31,6 +31,9 @@ observations. Choose the evidence that matches the claim you want to make:
 - [Failure-path evidence and reader-side probe](#failure-path-evidence-and-a-reader-side-probe--reviewed-2026-12-04)
   — exact merged-revision upstream CI, a bounded in-process regression and a
   proposed missing-context subprocess probe (not executed).
+
+- [Distribution evidence](#distribution-evidence-is-not-an-installed-first-run--reviewed-2026-12-07)
+  — observed wheel/sdist build and audit output; no installed-distribution test.
 
 **Still open:** an independent clean-checkout run with observed exit codes,
 a missing-context failure transcript, an actual report artifact inspection,
@@ -435,3 +438,50 @@ status, both streams and a check for unintended output changes. Suite-level
 success is not a substitute for that reader-facing transcript. No target
 repository change, live reporting-route verification or completed before/after
 case is claimed.
+
+## Distribution evidence is not an installed first run — reviewed 2026-12-07
+
+The same exact-revision [push workflow](https://github.com/drevendev/Quillgrain/actions/runs/43710229959)
+provides a different, useful receipt after the synthetic CLI check. The pinned
+[workflow source](https://github.com/drevendev/Quillgrain/blob/6b022c2e51c688ee3639628551aa5a2d80e5568a/.github/workflows/ci.yml)
+builds a wheel and source distribution, then runs a local public-content audit.
+Both the [Python 3.11 log](https://github.com/drevendev/Quillgrain/actions/runs/43710229959/job/132799972850)
+and [Python 3.14 log](https://github.com/drevendev/Quillgrain/actions/runs/43710229959/job/132799973002)
+contain these two output lines from separate steps:
+
+```text
+Successfully built quillgrain-0.1.0rc5.tar.gz and quillgrain-0.1.0rc5-py3-none-any.whl
+PUBLIC_AUDIT_OK 336
+```
+
+The pinned [audit implementation](https://github.com/drevendev/Quillgrain/blob/6b022c2e51c688ee3639628551aa5a2d80e5568a/scripts/audit_public.py)
+counts scanned file entries across the source tree and both archives, not
+336 distinct paths or 336 tests. It checks allowed source locations and
+certain denied path components, rejects tar links and supports caller-supplied
+private canaries. The workflow does not pass the optional canary file.
+A green audit therefore does not establish that arbitrary secrets are absent
+or that every required demo input ships in each archive.
+
+For a README or release review, keep these three claims separate:
+
+| Claim | Evidence from this run | What remains to verify |
+| --- | --- | --- |
+| The documented checkout command works | Editable installation and synthetic CLI output in both jobs | Independent clean-reader run and failure path |
+| Distribution files can be built and scanned | Both archive names and the aggregate audit count in both logs | Exact member inventory, hashes and required-file coverage |
+| The distributed CLI works | Not exercised by this workflow | Install the exact wheel in a fresh environment outside the source checkout, run the advertised command and inspect its output and exit status |
+
+The final row is especially important when examples live outside the import
+package: an editable installation can make a command succeed using checkout
+files that a wheel consumer never receives. If a demo requires separate
+example files, document how a wheel consumer obtains them; do not imply that
+a wheel contains the checkout's examples.
+
+**Practical acceptance:** record the source SHA and archive digest, check
+the required demo inputs against the actual delivery path, install the
+built wheel (not an editable checkout) in a disposable environment, and run
+the documented synthetic command from outside the source directory. Retain
+stdout, stderr and the process status. These are proposed checks, not a
+successful wheel-install transcript. The Actions artifact inventory for the
+cited run returned no entries on December 7, so no archive bytes, report
+artifact or wheel installation could be verified here. No package was
+published or target code executed by BeautifulRepo.
