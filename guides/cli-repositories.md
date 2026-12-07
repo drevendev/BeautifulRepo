@@ -54,6 +54,49 @@ for operating-system or translated errors unless you control those messages.
 A deterministic negative example does not establish that all failure modes
 are handled or that an interactive terminal is accessible.
 
+## Preserve the command's failure when recording a demo
+
+A terminal transcript can look successful even when the program failed.
+For example, piping a command through `tee` to capture a README demo
+can hide the producer's nonzero exit status: Bash normally returns the
+last command's status. The existence of a log is not success evidence.
+
+Try this deliberately failing **synthetic** example in Bash, from a new
+disposable directory with Python and `tee` available. It writes only
+`demo.log` in that directory. The subshell keeps the option change local.
+
+```bash
+(set +o pipefail; python -c 'print("partial result"); raise SystemExit(7)' | tee demo.log)
+echo "$?"
+(set -o pipefail; python -c 'print("partial result"); raise SystemExit(7)' | tee demo.log)
+echo "$?"
+```
+
+With Bash 5.2.37 and Python 3.13.5 on Linux (observed **2026-12-07**),
+both runs printed `partial result`, but the first status was **0**
+and the second **7**. A positive control using
+`python -c 'print("complete result")'` in the same pipefail-enabled
+pipeline returned 0. The examples demonstrate status handling, not a
+defect in Rowcount. The two diagnostic commands assume an interactive
+shell without automatic exit-on-error; in CI, allow a genuine failure
+to fail the step instead of appending an unconditional successful command.
+
+For an actual quickstart, prefer checking the direct command's exit code
+and its expected stdout/stderr separately. When logging a pipeline in
+Bash, enable `pipefail` and propagate its status; the status is from the
+rightmost failed command, not necessarily the producer. Inspect the
+individual stages when attribution matters. In a portable Python test,
+use fixed arguments with `subprocess.run(..., capture_output=True)` and
+assert the child's `returncode` and output separately; do not execute
+arbitrary README text. A zero status alone does not establish correct
+output. Do not copy credentials or sensitive paths into a public transcript.
+
+Primary references reviewed **2026-12-07**:
+[Bash pipelines](https://www.gnu.org/software/bash/manual/html_node/Pipelines.html)
+and [Python subprocess](https://docs.python.org/3/library/subprocess.html#subprocess.run).
+The Bash example was tested locally; PowerShell, other shells and hosted
+CI execution of these exact commands were not tested.
+
 ## A reader's decision path
 
 1. **Can it solve my problem?** Say what goes in, what comes out, and a major limitation.
