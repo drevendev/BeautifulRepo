@@ -64,6 +64,19 @@ class ReleaseInventoryTests(unittest.TestCase):
         self.assertEqual((data["base_tag"], data["base_kind"]), ("v0.1.0", "tag"))
         self.assertEqual(data["commit_count"], 1)
 
+    def test_selected_tag_is_resolved_in_tag_namespace(self):
+        self.git("tag", "v0.1.0", self.root_sha)
+        # A custom ref outranks refs/tags/ in Git's short-name resolution.
+        self.git("update-ref", "refs/v0.1.0", self.head_sha)
+        result = self.invoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["base_kind"], "tag")
+        self.assertEqual(data["base_tag"], "v0.1.0")
+        self.assertEqual(data["base_commit"], self.root_sha)
+        self.assertEqual(data["commit_count"], 1)
+        self.assertEqual([entry["sha"] for entry in data["commits"]], [self.head_sha])
+
     def test_explicit_commit_base_and_bad_input(self):
         data = json.loads(self.invoke("--base", self.root_sha).stdout)
         self.assertEqual(data["base_kind"], "explicit")

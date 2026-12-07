@@ -1415,6 +1415,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Resolve automatically selected release-inventory tags in the explicit Git tag
+  namespace so an equally named custom ref cannot omit commits from the draft.
+
 - Reject inconsistent entry-point audit severity totals and malformed report
   versions in the development MCP adapter; preserve complete zero-exit audits
   with findings.
