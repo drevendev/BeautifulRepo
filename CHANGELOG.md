@@ -1418,6 +1418,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Keep the Quillgrain evidence-map heading stable across review-date changes,
+  retain two known legacy fragments, and document the link-migration pattern.
+
 - Resolve explicit release-inventory commit prefixes as local objects, not
   similarly named Git refs; reject missing, ambiguous or non-commit objects.
 
