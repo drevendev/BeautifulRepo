@@ -11,7 +11,13 @@ after-merge snapshot, actual stdout/stderr, private-reporting verification and
 rendered evidence were still missing. BeautifulRepo maintenance does **not**
 authorize changing either target.
 
-## Evidence map — updated 2026-12-07
+<a name="evidence-map--updated-2026-12-04"></a>
+
+<a name="evidence-map--updated-2026-12-07"></a>
+
+## Evidence map
+
+**Evidence map updated:** 2026-12-07.
 
 This case now includes historical upstream CI output as well as pinned source
 observations. Choose the evidence that matches the claim you want to make:
