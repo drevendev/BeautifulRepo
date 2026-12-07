@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a single checkout command to regenerate or check all four standalone skill
+  bundles, with aggregate failure reporting and contributor guidance to prevent
+  generated copies drifting from their canonical sources.
+
 - Add a tested CLI demo-log recipe showing how a successful Bash pipeline can
   hide a failed producer; distinguish output capture from exit-status evidence.
 

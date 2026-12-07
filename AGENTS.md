@@ -24,6 +24,12 @@ Edit `catalog/resources.json`, never `catalog/README.md`. For catalog changes
 only, regenerate the view with `python tools/catalog.py --write` before the
 full verification command and review the generated diff.
 
+Before committing changes to canonical tools, guides, checklists or templates,
+regenerate all four standalone skill bundles with
+`python -I scripts/sync_standalone_skills.py --write`. Review the generated diff,
+then run the same command without `--write` to check for drift. Run the full
+verification command above afterwards. Do not edit generated copies by hand.
+
 ## House rules
 
 - **Public text is English**, specific and verified. Never invent a contact, badge,
