@@ -103,7 +103,12 @@ def inventory(target: Path, base: str | None = None, limit: int = 200) -> dict:
     if base is not None:
         if not re.fullmatch(rf"[0-9a-fA-F]{{7,{hash_width}}}", base):
             raise InventoryError("--base must be a hexadecimal commit SHA")
-        base_sha = git(target, "rev-parse", "--verify", f"{base}^{{commit}}")
+        # A hexadecimal ref name can shadow an abbreviated object name.
+        # Resolve the object prefix, not Git's revision-name precedence.
+        matches = (git(target, "rev-parse", f"--disambiguate={base}") or "").splitlines()
+        if len(matches) != 1 or git(target, "cat-file", "-t", matches[0]) != "commit":
+            raise InventoryError("--base must identify a unique local commit object")
+        base_sha = matches[0]
         base_kind = "explicit"
     else:
         tag = git(target, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD", allow_missing=True)
