@@ -7,6 +7,10 @@ update. It checks the reader's route, not a universal quality score.
   Separate a working feature from a proposal or unreleased package.
 - [ ] **Start from the documented directory.** Run the exact command in a fresh
   checkout with the stated runtime. Do not rely on files left over from another run.
+- [ ] **Verify shipped inputs.** Check that required demo files are in the
+  reviewed commit or retrieved by the documented setup. A staged or ignored
+  local fixture can hide a missing input. See the
+  [disposable-clone recipe](https://github.com/drevendev/BeautifulRepo/blob/master/guides/maintenance-workflow.md#verify-that-a-first-success-input-is-actually-shipped).
 - [ ] **Observe the result.** Record output or a genuine image of the running code.
   Keep a useful text equivalent. A static rendering is not a browser end-to-end test.
 - [ ] **Exercise a failure.** Try invalid input, a missing fixture or an unsupported
