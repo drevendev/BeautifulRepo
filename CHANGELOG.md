@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a tested source-archive first-success recipe showing how a committed
+  demo input can still be excluded by archive attributes; distinguish local
+  ZIP evidence from the advertised download or package.
+
 - Add a disposable-clone first-success recipe with an observed synthetic
   missing-fixture failure and repair, distinguishing index, committed source
   and distribution evidence.
