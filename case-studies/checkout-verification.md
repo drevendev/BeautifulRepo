@@ -134,6 +134,52 @@ with one maintained route. Keep the component commands as diagnostic help,
 not a competing definition of success. Explicitly distinguish a list-only
 check, a partial local run, a full local run and hosted CI in the PR report.
 
+## Follow-up: check generated copies before a documentation PR
+
+On **2026-12-07**, [PR #601](https://github.com/drevendev/BeautifulRepo/pull/601)
+provided a real negative example: the canonical CLI guide changed but the
+standalone README skill still shipped an older copy. All three Python jobs
+in [Quality run 47749180325](https://github.com/drevendev/BeautifulRepo/actions/runs/47749180325)
+failed their unit-test step. The [Python 3.11 log](https://github.com/drevendev/BeautifulRepo/actions/runs/47749180325/job/146397828328)
+reported `missing/stale bundle: guides/cli-repositories.md`. The two Action
+self-tests and lint still passed. Green unrelated jobs were not a substitute
+for this failed source-distribution check.
+
+[PR #602](https://github.com/drevendev/BeautifulRepo/pull/602) introduced a
+[single check/regeneration entry point](https://github.com/drevendev/BeautifulRepo/blob/abede04f8cd43abcdb668280d2cd6b0d21057e66/scripts/sync_standalone_skills.py)
+for the four existing generators. The [merge revision's Quality run](https://github.com/drevendev/BeautifulRepo/actions/runs/47779834882)
+had six successful jobs, rechecked on 2026-12-07. In a trusted BeautifulRepo
+checkout containing that change, a contributor can run:
+
+```sh
+python -I scripts/sync_standalone_skills.py
+# Only if regeneration is intended:
+python -I scripts/sync_standalone_skills.py --write
+git diff --stat
+git diff
+python -I scripts/sync_standalone_skills.py
+```
+
+Stop and inspect any failure before proceeding. Review the generated diff
+together with its canonical change. Regeneration is not transactional and
+may leave partial updates on failure; a final clean check is necessary.
+For another project, inventory every distributed copy of a shared source,
+offer one read-only drift check and a separate explicit regeneration command,
+and retain a test that deliberately makes a shared source stale.
+
+The [subprocess regression](../tests/test_sync_standalone_skills.py) exercises
+this pattern in a disposable synthetic tree: generate all four bundles,
+change one source used by all four, check for drift without writes,
+regenerate and check again. **Observed on Linux, Python 3.13.5,
+2026-12-07:** exit statuses 0, 1, 0, 0 respectively; four stale-copy
+diagnostics, no bundle-byte changes during the failed check, and only the
+four intended copies changed after regeneration. All five tests in the
+focused module passed. The five generator/wrapper files were reconstructed
+from the merge revision and matched their Git blob hashes. This was an
+actual subprocess run on synthetic inputs, **not** a full checkout,
+distribution install, contributor usability measurement or model-host test.
+The full repository suite was not run locally for this follow-up.
+
 ## Reuse and remaining work
 
 **Reusable pattern:** expose a small, discoverable entry point for a real
