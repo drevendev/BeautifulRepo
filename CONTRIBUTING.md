@@ -105,6 +105,23 @@ python tools/catalog.py --write
 Review the generated diff. The normal verification command validates the
 catalog without regenerating it.
 
+**If you changed a canonical tool, guide, checklist or template**, refresh the
+standalone Agent Skills before the full verification run:
+
+```bash
+python -I scripts/sync_standalone_skills.py --write
+python -I scripts/sync_standalone_skills.py
+```
+
+The first command runs all four existing generators; the second is a read-only
+comparison that reports drift across all four bundles. Review the generated
+`skills/` diff alongside the canonical changes; do not hand-edit generated
+copies. A failed write run may have updated some copies, so repair the reported
+problem, rerun and inspect the diff. This is checkout maintenance, not a host
+installation or a model test. See the [plugin guide](guides/agent-plugin.md) for
+the individual generators. If the checkout is unavailable, report the checks as
+not run rather than treating a manually copied file as verified.
+
 For targeted diagnosis, these five component checks are useful on their own:
 
 ```bash

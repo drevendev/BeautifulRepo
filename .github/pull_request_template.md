@@ -14,6 +14,8 @@ Name primary sources, inspected revisions and any reuse permissions that matter.
       (see [CONTRIBUTING](https://github.com/drevendev/BeautifulRepo/blob/master/CONTRIBUTING.md#verify-a-change-locally)).
       Record exact commands and results below; leave unchecked if incomplete.
 - [ ] If the catalog changed, its generated view was regenerated and the diff reviewed.
+- [ ] If canonical skill sources changed, all standalone bundles were regenerated,
+      the generated diff was reviewed, and `python -I scripts/sync_standalone_skills.py` passed.
 - [ ] Documentation links and examples were inspected.
 - [ ] Accessibility and visual checks actually performed are described, not assumed.
 
