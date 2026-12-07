@@ -169,11 +169,14 @@ and retain a test that deliberately makes a shared source stale.
 
 The [subprocess regression](../tests/test_sync_standalone_skills.py) exercises
 this pattern in a disposable synthetic tree: generate all four bundles,
-change one source used by all four, check for drift without writes,
-regenerate and check again. **Observed on Linux, Python 3.13.5,
+change one source used by all four, check for drift without changing bundle
+byte contents, regenerate and check again. **Observed on Linux, Python 3.13.5,
 2026-12-07:** exit statuses 0, 1, 0, 0 respectively; four stale-copy
-diagnostics, no bundle-byte changes during the failed check, and only the
-four intended copies changed after regeneration. All five tests in the
+diagnostics, no bundle-byte changes during the failed check, and byte
+contents changed only in the four intended copies after regeneration.
+The snapshot covers file contents under `skills/`, not all filesystem writes
+or metadata; regeneration may rewrite already matching files.
+All five tests in the
 focused module passed. The five generator/wrapper files were reconstructed
 from the merge revision and matched their Git blob hashes. This was an
 actual subprocess run on synthetic inputs, **not** a full checkout,
