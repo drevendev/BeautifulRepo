@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Add a tested CLI demo-log recipe showing how a successful Bash pipeline can
+  hide a failed producer; distinguish output capture from exit-status evidence.
+
 - Add a tested source-archive first-success recipe showing how a committed
   demo input can still be excluded by archive attributes; distinguish local
   ZIP evidence from the advertised download or package.
