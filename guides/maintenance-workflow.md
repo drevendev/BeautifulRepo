@@ -113,6 +113,51 @@ Primary Git references reviewed **2026-12-06 UTC**:
 [git-cat-file](https://git-scm.com/docs/git-cat-file) and
 [git-clone](https://git-scm.com/docs/git-clone).
 
+### Verify a source archive separately from a clone
+
+If the README offers a ZIP download as a first-success route, even a
+committed demo input may be missing from the archive. Git's
+`export-ignore` attribute can omit tracked files or whole directories.
+GitHub generates its source snapshots with `git archive`; a clone and a
+source download are different delivery routes.
+
+For a trusted local repository, review its archive attributes (including
+local overrides). From its root, replace the placeholder with the reviewed
+commit and use a **new disposable output path**:
+
+```sh
+git archive --format=zip --output=../first-success-source.zip FULL_COMMIT_SHA
+python -m zipfile -l ../first-success-source.zip
+python -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); sys.exit(0 if "examples/sample.txt" in z.namelist() else 1)' ../first-success-source.zip
+```
+
+Stop on any command failure. Substitute each real required archive member
+for the fictional sample path; the local command deliberately uses no
+archive prefix. A GitHub-generated ZIP has a top-level directory, so inspect
+its inventory before testing the exact member name. Presence is not content
+or runtime evidence: inspect the trusted artifact, extract it into a fresh
+directory and run the documented first-success command there if authorized.
+Do not extract untrusted archives blindly.
+
+**Worked synthetic test (2026-12-07):** with Git 2.47.3 and Python 3.13.5,
+a temporary repository committed `examples/sample.txt` containing
+`three` and an `examples/ export-ignore` rule. Both the committed-object
+check and ZIP creation exited 0, but the member check exited 1.
+After removing that specific attribute rule and committing the correction,
+both Git commands still exited 0, the member check exited 0, and reading
+the ZIP member returned the expected bytes (`three` plus newline).
+
+The local ZIP was not downloaded from GitHub. Verify the actual advertised
+artifact at its pinned revision as a separate step, including any release
+asset or package built by a different process. Do not remove intentional
+exclusions indiscriminately; align the shipped demo and documented route.
+Archive exclusions are not a confidentiality boundary for committed data.
+
+Primary references reviewed **2026-12-07**:
+[git-archive](https://git-scm.com/docs/git-archive),
+[gitattributes](https://git-scm.com/docs/gitattributes) and
+[GitHub source archives](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives).
+
 ## 4. Review, integrate, and leave an accurate history
 
 Review the actual diff, tests and current check results. Respect repository rules
