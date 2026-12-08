@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Show all four numeric WCAG text contrast thresholds per declared pair on
+  request without changing the selected exit policy or default report shapes.
+
 - Check multiple explicit foreground/background pairs in one offline contrast
   run for themes that use different text colors, preserving existing modes.
 
