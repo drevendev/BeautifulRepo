@@ -59,6 +59,24 @@ assets and both light/dark variants; it is **not** what the README loads in a
 browser. The checker neither parses Markdown references nor measures
 compression, bandwidth, Git history, render quality or layout shifts.
 
+## Find the directories that carry the most image weight
+
+For a larger checkout, request a directory breakdown without another scan:
+
+```sh
+python -I tools/media_budget.py --root . --group-by-directory --format json
+```
+
+The optional `by_directory` array groups inventoried files by their first path
+component (root-level files use `.`). Each row has `directory`, `files` and
+`bytes`; rows are sorted by descending bytes, then directory name. Text
+output lists the same groups. For example, two nested assets totaling 50 bytes
+and a 10-byte root image produce groups of 50 and 10 bytes respectively.
+This helps prioritize which asset directory to inspect, even when no individual
+file exceeds the budget. The flag changes neither thresholds nor exit codes;
+groups in an incomplete report describe only the files actually counted.
+Without the flag, the existing output is unchanged.
+
 ## Check that the checkout represents what you intend to measure
 
 The tool scans the filesystem, not the Git index. Untracked and Git-ignored
