@@ -47,7 +47,7 @@ award verification, organizer contact or test of any third-party contest rules.
 
 ## Google Summer of Code: prepare for mentorship, not a badge
 
-**2026 source rechecked: 2026-11-12.** Use the
+**Timeline and program homepage rechecked: 2026-12-08.** Use the
 [official program](https://summerofcode.withgoogle.com/) and its
 [detailed 2026 timeline](https://developers.google.com/open-source/gsoc/timeline).
 The organization application deadline was **February 3 at 18:00 UTC** and the
@@ -61,7 +61,14 @@ was submitted. November 9 was **not** a new contributor application window.
 The page's automatic summary quotes different dates: use its explicit
 **2026 Timeline**, not the summary. It also gives a general month-by-month
 outline for future programs, but **no confirmed 2027 deadlines**; do not
-reuse 2026's exact dates for applications in another year.
+reuse 2026's exact dates for applications in another year. The timeline page reports
+an update on December 5, 2026; it still has no dated 2027 section.
+
+The program homepage currently reminds contributors to check the target
+organization's contribution guidelines and AI policy before opening a PR.
+Do this before preparing a contribution, not after submitting it. The homepage
+also reports organization registration closed; this is not a forecast of the
+next application window.
 
 For mentoring organizations, Google's
 [January 19, 2026 announcement](https://opensource.googleblog.com/2026/01/mentor-org-applications-for-google-summer-of-code-2026-open-through-feb-3.html)
