@@ -107,15 +107,15 @@ a tool was installed, a workflow was tested or a program accepted this project.
 
 <https://developers.google.com/open-source/gsoc/timeline>
 
-**program · reviewed 2026-11-07 · source-reviewed**
+**program · reviewed 2026-12-08 · source-reviewed**
 
 **Why:** Provides year-specific application and project milestones.
 
-**Apply:** Read the detailed year section before advising an application or mentoring plan.
+**Apply:** Read the explicit year section rather than the automatic summary before advising an application or mentoring plan.
 
-**Caveat:** 2026 organization and contributor applications and final contributor submissions are closed; 2027 dates and BeautifulRepo eligibility are not asserted.
+**Caveat:** All scheduled 2026 deadlines have passed, including the November 9 mentor evaluation deadline; the timeline has no dated 2027 section. No BeautifulRepo eligibility is asserted.
 
-**Coverage:** Official detailed 2026 timeline re-read through November 9 mentor evaluation; no registration or eligibility verification.
+**Coverage:** Detailed 2026 timeline and general timing reviewed; the page reports an update on December 5, 2026. No registration or eligibility verification.
 
 ## Hacktoberfest 2026
 
