@@ -50,6 +50,8 @@ def main(argv: list[str] | None = None) -> int:
                             help="additional explicit opaque #RRGGBB pair (repeatable)")
     parser.add_argument("--text", choices=("normal", "large"), default="normal")
     parser.add_argument("--level", choices=("AA", "AAA"), default="AA")
+    parser.add_argument("--all-thresholds", action="store_true",
+                        help="show all four numeric text thresholds; keep the selected exit policy")
     parser.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
     colors = [(args.foreground, args.background)]
@@ -62,8 +64,14 @@ def main(argv: list[str] | None = None) -> int:
             computed = ratio(foreground, background)
             pair = {"background": background, "ratio": computed,
                     "passes": computed >= required}
-            if args.also_pair:
+            if args.also_pair or args.all_thresholds:
                 pair["foreground"] = foreground
+            if args.all_thresholds:
+                pair["thresholds"] = [
+                    {"text": text, "level": level, "threshold": minimum,
+                     "passes": computed >= minimum}
+                    for (text, level), minimum in THRESHOLDS.items()
+                ]
             pairs.append(pair)
     except ValueError as error:
         parser.error(str(error))
@@ -71,7 +79,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.format == "json":
         report = {"threshold": required, "text": args.text,
                   "level": args.level, "passes": passed}
-        if len(pairs) == 1:
+        if args.all_thresholds:
+            report["pairs"] = pairs
+        elif len(pairs) == 1:
             report["ratio"] = pairs[0]["ratio"]
         elif args.also_pair:
             report["pairs"] = pairs
@@ -83,15 +93,22 @@ def main(argv: list[str] | None = None) -> int:
             computed = pair["ratio"]
             status = "PASS" if pair["passes"] else "FAIL"
             displayed = f"{computed:.4f}"
-            if float(displayed) == required and computed != required:
-                # Keep the displayed value on the same side of the threshold.
+            shown_thresholds = THRESHOLDS.values() if args.all_thresholds else (required,)
+            if any(float(displayed) == minimum and computed != minimum
+                   for minimum in shown_thresholds):
+                # Keep the displayed value on the same side of each shown threshold.
                 displayed = repr(computed)
-            if args.also_pair:
+            if args.also_pair or args.all_thresholds:
                 prefix = f"{pair['foreground']} on {pair['background']}: "
             else:
                 prefix = f"On {pair['background']}: " if len(pairs) > 1 else ""
             print(f"{prefix}Contrast {displayed}:1; WCAG 2.2 {args.level} {args.text} text "
                   f"(minimum {required:g}:1): {status}")
+            if args.all_thresholds:
+                for check in pair["thresholds"]:
+                    outcome = "PASS" if check["passes"] else "FAIL"
+                    print(f"  {check['level']} {check['text']} "
+                          f"(minimum {check['threshold']:g}:1): {outcome}")
     return 0 if passed else 1
 
 
