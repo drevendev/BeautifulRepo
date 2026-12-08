@@ -850,6 +850,7 @@ Run the [offline media inventory](media_budget.py) on an ordinary checkout:
 ```sh
 python -I tools/media_budget.py --root . --max-file-kib 1024 --max-total-kib 8192
 python -I tools/media_budget.py --root ../another-repo --format json
+python -I tools/media_budget.py --root . --group-by-directory --format json
 ```
 
 It scans nested regular PNG/JPEG/GIF/WebP/SVG/AVIF/APNG files by file size,
@@ -861,7 +862,9 @@ and 8 MiB total defaults are configurable examples, **not** GitHub upload
 limits or a substitute for checking the rendered README. The total counts
 unreferenced assets, theme variants and local untracked/ignored images outside
 excluded trees. Sparse checkouts omit absent files, and Git LFS pointers are
-counted at their local pointer size, not their referenced object size. For a practical keep/re-export
+counted at their local pointer size, not their referenced object size. The optional
+`--group-by-directory` flag lists counts and bytes by top-level directory,
+without changing the budget decision. For a practical keep/re-export
 decision, see [image weight and evidence](../guides/media-budget.md).
 
 ## Inventory old repository references before a move

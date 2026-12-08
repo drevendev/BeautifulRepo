@@ -162,6 +162,58 @@ class MediaBudgetTests(unittest.TestCase):
         self.assertEqual(data["files"], 1)
         self.assertEqual(data["status"], "incomplete")
 
+    def test_group_by_directory_is_opt_in_and_preserves_totals(self):
+        self.put("cover.png", 10)
+        self.put("assets/a.png", 20)
+        self.put("assets/deep/b.png", 30)
+        self.put("docs/x.png", 50)
+        self.put("node_modules/ignored.png", 9999)
+        baseline = json.loads(self.check().stdout)
+        run = self.check("--group-by-directory")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        result = json.loads(run.stdout)
+        self.assertEqual(result.pop("by_directory"), [
+            {"directory": "assets", "files": 2, "bytes": 50},
+            {"directory": "docs", "files": 1, "bytes": 50},
+            {"directory": ".", "files": 1, "bytes": 10},
+        ])
+        self.assertEqual(result, baseline)
+
+    def test_grouped_incomplete_report_is_partial(self):
+        self.put("assets/kept.png", 2048)
+        try:
+            (self.root / "ignored.png").symlink_to(self.root / "assets/kept.png")
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable")
+        run = self.check("--group-by-directory", "--max-file-kib", "1")
+        self.assertEqual(run.returncode, 2, run.stderr)
+        data = json.loads(run.stdout)
+        self.assertEqual(data["status"], "incomplete")
+        self.assertEqual(data["by_directory"], [
+            {"directory": "assets", "files": 1, "bytes": 2048},
+        ])
+        self.assertEqual(data["total_bytes"], 2048)
+        self.assertEqual(len(data["findings"]), 1)
+
+    def test_grouped_missing_root_and_empty_inventory_have_empty_groups(self):
+        run = self.check("--group-by-directory")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(json.loads(run.stdout)["by_directory"], [])
+        self.root = self.root / "missing"
+        run = self.check("--group-by-directory")
+        self.assertEqual(run.returncode, 2, run.stderr)
+        self.assertEqual(json.loads(run.stdout)["by_directory"], [])
+
+    def test_grouped_text_output_names_directory_and_counts(self):
+        self.put("assets/nested/image.png", 2048)
+        run = subprocess.run(
+            [sys.executable, "-I", str(ROOT / "tools/media_budget.py"),
+             "--root", str(self.root), "--group-by-directory", "--max-file-kib", "1"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(run.returncode, 1, run.stderr)
+        self.assertIn("directory: 'assets' (1 files, 2048 bytes)", run.stdout)
+
     def test_invalid_budgets_are_rejected(self):
         for value in ("0", "-1", "abc", "1000001"):
             with self.subTest(value=value):
