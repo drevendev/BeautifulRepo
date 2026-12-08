@@ -180,6 +180,37 @@ class RepoReferencesTests(unittest.TestCase):
             self.assertEqual(report["status"], "incomplete")
             self.assertEqual(report["findings"], [])
 
+    def test_parent_segment_does_not_hide_root_redirect(self):
+        self.put("repo/README.md", b"org/repo\n")
+        with tempfile.TemporaryDirectory() as elsewhere:
+            target = Path(elsewhere) / "nested"
+            target.mkdir()
+            alias = self.root / "redirect"
+            try:
+                alias.symlink_to(target, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks unavailable")
+            report = inspect(alias / ".." / "repo", "org/repo")
+            self.assertEqual(report["status"], "incomplete")
+            self.assertEqual(report["findings"], [])
+            self.assertEqual(report["files_scanned"], 0)
+
+    def test_parent_segment_does_not_hide_missing_directory(self):
+        self.put("repo/README.md", b"org/repo\n")
+        report = inspect(self.root / "missing" / ".." / "repo", "org/repo")
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["files_scanned"], 0)
+
+    def test_parent_segment_through_real_directory_is_supported(self):
+        self.put("repo/README.md", b"org/repo\n")
+        ordinary = self.root / "ordinary"
+        ordinary.mkdir()
+        report = inspect(ordinary / ".." / "repo", "org/repo")
+        self.assertEqual(report["status"], "findings")
+        self.assertEqual(report["findings"], [
+            {"path": "README.md", "line": 1, "column": 1},
+        ])
+
     def test_hardlink_is_not_read(self):
         with tempfile.TemporaryDirectory() as elsewhere:
             target = Path(elsewhere) / "source.md"

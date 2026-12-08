@@ -78,9 +78,11 @@ def inspect(root: Path, old: str) -> dict[str, object]:
         "status": "incomplete", "old": old, "files_scanned": 0,
         "findings": [], "errors": [],
     }
-    absolute = Path(os.path.abspath(root))  # Normalize without resolving symbolic links.
+    # Validate the original path before collapsing parent segments. Otherwise
+    # alias/../repo can silently select a different tree (or hide a missing path).
+    lexical = root.absolute()
     try:
-        for component in (absolute, *absolute.parents):
+        for component in reversed((lexical, *lexical.parents)):
             info = os.stat(component, follow_symlinks=False)
             if not stat.S_ISDIR(info.st_mode) or getattr(info, "st_reparse_tag", 0):
                 raise OSError("root path includes a redirect or non-directory")
@@ -88,6 +90,7 @@ def inspect(root: Path, old: str) -> dict[str, object]:
         report["errors"] = ["Cannot inspect root without directory redirects"]
         return report
 
+    absolute = Path(os.path.abspath(lexical))
     literal = re.compile(re.escape(old), re.IGNORECASE | re.ASCII)
     errors: list[str] = []
     findings: list[dict[str, object]] = []
