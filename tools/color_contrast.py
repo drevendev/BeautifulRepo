@@ -42,20 +42,29 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("foreground", help="opaque #RRGGBB text color")
     parser.add_argument("background", help="opaque #RRGGBB background color")
-    parser.add_argument("--also-background", action="append", default=[],
-                        help="additional opaque #RRGGBB background color (repeatable)")
+    additional = parser.add_mutually_exclusive_group()
+    additional.add_argument("--also-background", action="append", default=[],
+                            help="additional opaque #RRGGBB background color (repeatable)")
+    additional.add_argument("--also-pair", nargs=2, action="append", default=[],
+                            metavar=("FOREGROUND", "BACKGROUND"),
+                            help="additional explicit opaque #RRGGBB pair (repeatable)")
     parser.add_argument("--text", choices=("normal", "large"), default="normal")
     parser.add_argument("--level", choices=("AA", "AAA"), default="AA")
     parser.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
-    backgrounds = [args.background, *args.also_background]
+    colors = [(args.foreground, args.background)]
+    colors.extend((args.foreground, background) for background in args.also_background)
+    colors.extend(args.also_pair)
     required = THRESHOLDS[(args.text, args.level)]
     pairs = []
     try:
-        for background in backgrounds:
-            computed = ratio(args.foreground, background)
-            pairs.append({"background": background, "ratio": computed,
-                          "passes": computed >= required})
+        for foreground, background in colors:
+            computed = ratio(foreground, background)
+            pair = {"background": background, "ratio": computed,
+                    "passes": computed >= required}
+            if args.also_pair:
+                pair["foreground"] = foreground
+            pairs.append(pair)
     except ValueError as error:
         parser.error(str(error))
     passed = all(pair["passes"] for pair in pairs)
@@ -64,6 +73,8 @@ def main(argv: list[str] | None = None) -> int:
                   "level": args.level, "passes": passed}
         if len(pairs) == 1:
             report["ratio"] = pairs[0]["ratio"]
+        elif args.also_pair:
+            report["pairs"] = pairs
         else:
             report.update(foreground=args.foreground, pairs=pairs)
         print(json.dumps(report, sort_keys=True))
@@ -75,7 +86,10 @@ def main(argv: list[str] | None = None) -> int:
             if float(displayed) == required and computed != required:
                 # Keep the displayed value on the same side of the threshold.
                 displayed = repr(computed)
-            prefix = f"On {pair['background']}: " if len(pairs) > 1 else ""
+            if args.also_pair:
+                prefix = f"{pair['foreground']} on {pair['background']}: "
+            else:
+                prefix = f"On {pair['background']}: " if len(pairs) > 1 else ""
             print(f"{prefix}Contrast {displayed}:1; WCAG 2.2 {args.level} {args.text} text "
                   f"(minimum {required:g}:1): {status}")
     return 0 if passed else 1

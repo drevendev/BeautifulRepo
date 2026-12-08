@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Check multiple explicit foreground/background pairs in one offline contrast
+  run for themes that use different text colors, preserving existing modes.
+
 - Support an opt-in per-directory image-size budget, including the root-file
   group, with explicit findings and unchanged incomplete-scan precedence.
 
