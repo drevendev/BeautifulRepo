@@ -1421,6 +1421,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Fix repeated `--also-background` options in the offline text-contrast tool:
+  check every declared background in order instead of silently discarding
+  earlier values; reject invalid colors anywhere in the input.
+
 - Keep the Quillgrain evidence-map heading stable across review-date changes,
   retain two known legacy fragments, and document the link-migration pattern.
 
