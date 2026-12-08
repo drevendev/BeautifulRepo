@@ -227,6 +227,27 @@ class ReviewDateTests(unittest.TestCase):
                 self.assertEqual(0, result.returncode, result.stdout + result.stderr)
                 self.assertIn("1 review date(s), 0 due", result.stdout)
 
+    def test_fence_markers_inside_html_comments_do_not_hide_reviews(self):
+        for marker in ("```", "~~~text"):
+            with self.subTest(marker=marker):
+                root = self.repo({"guides/a.md": (
+                    "   <!--\n" + marker + "\n-->\n\n"
+                    "Reviewed 2099-01-01.\n"
+                )})
+                found = [(line, raw) for _, line, _, raw in review_dates.find_review_dates(root)]
+                self.assertEqual([(5, "2099-01-01")], found)
+                result = self.run_tool(root, "--today", "2026-10-28")
+                self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+                self.assertIn("review date 2099-01-01 is in the future", result.stderr)
+
+    def test_comment_markers_inside_real_fences_are_inert(self):
+        root = self.repo({"guides/a.md": (
+            "```text\n<!--\nReviewed 2099-01-01\n```\n\n"
+            "Reviewed 2026-10-20.\n"
+        )})
+        found = [(line, raw) for _, line, _, raw in review_dates.find_review_dates(root)]
+        self.assertEqual([(6, "2026-10-20")], found)
+
     def test_html_comments_do_not_count_as_source_reviews(self):
         source = ("<!-- Reviewed 1999-01-01 --> Reviewed 2026-10-27\n"
                   "<!--\n"
