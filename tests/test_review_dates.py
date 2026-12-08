@@ -240,6 +240,31 @@ class ReviewDateTests(unittest.TestCase):
                 self.assertEqual(1, result.returncode, result.stdout + result.stderr)
                 self.assertIn("review date 2099-01-01 is in the future", result.stderr)
 
+    def test_escaped_html_comment_openers_preserve_visible_review_dates(self):
+        # GFM escapes ASCII punctuation in prose, not within code spans.
+        # An escaped '<' cannot start a real HTML comment.
+        cases = (
+            ("Example " + "\\" + "<!-- Reviewed 2099-01-01 -->\n"
+             "Reviewed 2026-10-20.\n", [(1, "2099-01-01"), (2, "2026-10-20")], 1),
+            ("Example " + "\\" * 3 + "<!-- literal marker.\n"
+             "Reviewed 2099-01-01.\n", [(2, "2099-01-01")], 1),
+            ("Example " + "\\" * 2 + "<!-- Reviewed 2099-01-01 -->\n"
+             "Reviewed 2026-10-20.\n", [(2, "2026-10-20")], 0),
+            ("<!-- Reviewed 2099-01-01 -->\n"
+             "Reviewed 2026-10-20.\n", [(2, "2026-10-20")], 0),
+            ("`\\<!-- Reviewed 2099-01-01` \n"
+             "Reviewed 2026-10-20.\n", [(2, "2026-10-20")], 0),
+        )
+        for source, expected, exit_code in cases:
+            with self.subTest(source=source):
+                root = self.repo({"guides/a.md": source})
+                found = [(line, raw) for _, line, _, raw in review_dates.find_review_dates(root)]
+                self.assertEqual(expected, found)
+                out = self.run_tool(root, "--today", "2026-10-28")
+                self.assertEqual(exit_code, out.returncode, out.stdout + out.stderr)
+                if exit_code:
+                    self.assertIn("review date 2099-01-01 is in the future", out.stderr)
+
     def test_comment_markers_inside_real_fences_are_inert(self):
         root = self.repo({"guides/a.md": (
             "```text\n<!--\nReviewed 2099-01-01\n```\n\n"
