@@ -46,8 +46,20 @@ Non-image hard links are outside this inventory's scope. The tool skips
 before checking redirects**: a symlinked or dangling `node_modules` or `.venv`
 does not make the report incomplete, because that tree is excluded entirely.
 A symlink outside those excluded names still produces incomplete evidence.
-Other nested folders count. The largest five images are listed so a maintainer can
-choose what to investigate first. The default advisory budgets (1 MiB per
+Other nested folders count. The largest five images are listed by default so a
+maintainer can choose what to investigate first. Use `--largest N` to change the
+ranking length (0–10000, bounded by the scan's entry limit). For example:
+
+```sh
+python -I tools/media_budget.py --root . --largest 20 --group-by-directory
+python -I tools/media_budget.py --root . --largest 0 --format json
+```
+
+Zero suppresses the text ranking and leaves an empty JSON `largest` array.
+A larger value can list every counted image, ordered by descending bytes and
+then path. The limit affects only the ranking, not the scan, findings, totals,
+directory breakdown or exit status. Incomplete inventories remain incomplete.
+The default advisory budgets (1 MiB per
 file, 8 MiB total) are **our example values**, not GitHub requirements,
 image-accessibility standards or measured page-load thresholds.
 
