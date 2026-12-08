@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Add an optional top-level directory breakdown to the offline media inventory,
+  with deterministic file counts and byte totals for prioritizing asset review.
+
 - Add a tested synthetic CLI wheel-install recipe reproducing a missing package
   resource and verifying the repaired entry point outside the checkout.
 
