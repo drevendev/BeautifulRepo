@@ -123,10 +123,18 @@ def mask_fenced_blocks(text: str) -> str:
     An unclosed block lasts to EOF; neither case is a reviewed source.
     """
     active: tuple[str, int] | None = None
+    in_block_comment = False
     result: list[str] = []
     for line in text.splitlines(keepends=True):
         content = line.rstrip("\r\n")
         if active is None:
+            # A line-starting HTML comment is a block, not a code fence.
+            # Preserve it for the inline mask; fence-looking lines inside
+            # it must not conceal subsequent visible source reviews.
+            if in_block_comment or re.match(r"^ {0,3}<!--", content):
+                in_block_comment = "-->" not in content
+                result.append(line)
+                continue
             match = OPEN_FENCE.match(content)
             if match is None or (match[1][0] == "`" and "`" in match[2]):
                 result.append(line)
