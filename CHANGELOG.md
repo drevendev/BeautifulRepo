@@ -1114,6 +1114,10 @@ keep their original themed headings.
 
 ### Changed
 
+- Refresh the GSoC timeline catalog and guide after the December 8, 2026
+  source review; note the organization-specific contribution guidelines and
+  AI policy reminder without asserting 2027 dates or eligibility.
+
 - Explain how to compare two verified release snapshots across divergent Git
   branches without confusing the old release with a common ancestor.
 
