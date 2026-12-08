@@ -234,7 +234,19 @@ report. JSON in this mode includes `foreground`, an ordered `pairs` array
 (each with `background`, raw `ratio` and `passes`), and the shared
 `threshold`, `text`, `level` and aggregate `passes`. Without the option,
 the original single-pair text and JSON contracts are unchanged.
-If the themes use different text colors, run the checker separately.
+If the themes use different text colors, use repeatable `--also-pair`
+options instead (one foreground and one background per option):
+
+```sh
+python -I tools/color_contrast.py '#111111' '#ffffff' --also-pair '#eeeeee' '#111111'
+# Exit 0: both explicit pairs pass normal AA.
+```
+
+In explicit-pair mode, JSON records both `foreground` and `background`
+inside each ordered pair instead of a shared top-level foreground. The same
+threshold and all-pairs exit status apply. Do not mix `--also-pair` with
+`--also-background` in one invocation; choose one mode. For different text
+sizes or conformance levels, run separate invocations.
 
 A numeric PASS is **not WCAG conformance**: the tool cannot identify the
 rendered colors, size/weight, antialiasing, interaction states, theme switching,
