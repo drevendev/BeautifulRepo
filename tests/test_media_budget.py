@@ -214,6 +214,61 @@ class MediaBudgetTests(unittest.TestCase):
         self.assertEqual(run.returncode, 1, run.stderr)
         self.assertIn("directory: 'assets' (1 files, 2048 bytes)", run.stdout)
 
+    def test_largest_count_changes_only_the_displayed_list(self):
+        for name, size in (("a", 8), ("b", 8), ("c", 12), ("d", 4),
+                           ("e", 1100), ("f", 9), ("g", 3)):
+            self.put(f"assets/{name}.png", size)
+        baseline = self.check("--group-by-directory", "--max-file-kib", "1")
+        self.assertEqual(baseline.returncode, 1, baseline.stderr)
+        expected = json.loads(baseline.stdout)
+        self.assertEqual(len(expected.pop("largest")), 5)
+        ordered = ["e", "c", "f", "a", "b", "d", "g"]
+        for count in (0, 1, 7, 10000):
+            with self.subTest(count=count):
+                run = self.check("--group-by-directory", "--max-file-kib", "1",
+                                 "--largest", str(count))
+                self.assertEqual(run.returncode, 1, run.stderr)
+                result = json.loads(run.stdout)
+                self.assertEqual([item["path"] for item in result.pop("largest")],
+                                 [f"assets/{name}.png" for name in ordered[:count]])
+                self.assertEqual(result, expected)
+
+    def test_largest_zero_hides_only_text_ranking(self):
+        self.put("assets/large.png", 2048)
+        run = subprocess.run(
+            [sys.executable, "-I", str(ROOT / "tools/media_budget.py"),
+             "--root", str(self.root), "--largest", "0", "--max-file-kib", "1",
+             "--group-by-directory"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(run.returncode, 1, run.stderr)
+        self.assertNotIn("largest:", run.stdout)
+        self.assertIn("file_budget", run.stdout)
+        self.assertIn("directory:", run.stdout)
+
+    def test_largest_count_rejects_invalid_values(self):
+        for value in ("-1", "10001", "abc", "1.5"):
+            with self.subTest(value=value):
+                run = self.check("--largest", value)
+                self.assertEqual(run.returncode, 2)
+                self.assertIn("largest count", run.stderr)
+                self.assertEqual(run.stdout, "")
+        with self.assertRaises(ValueError):
+            inspect(self.root, 1024, 2048, largest_count=-1)
+
+    def test_largest_count_keeps_incomplete_status(self):
+        self.put("kept.png", 32)
+        try:
+            (self.root / "redirect.png").symlink_to(self.root / "kept.png")
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable")
+        run = self.check("--largest", "10000")
+        self.assertEqual(run.returncode, 2, run.stderr)
+        result = json.loads(run.stdout)
+        self.assertEqual(result["status"], "incomplete")
+        self.assertEqual(result["largest"], [{"path": "kept.png", "bytes": 32}])
+        self.assertTrue(result["errors"])
+
     def test_invalid_budgets_are_rejected(self):
         for value in ("0", "-1", "abc", "1000001"):
             with self.subTest(value=value):

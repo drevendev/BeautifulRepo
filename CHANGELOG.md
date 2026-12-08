@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Allow a configurable largest-image list (including zero) in the offline media
+  inventory without changing budget findings, totals or exit status.
+
 - Add an optional top-level directory breakdown to the offline media inventory,
   with deterministic file counts and byte totals for prioritizing asset review.
 

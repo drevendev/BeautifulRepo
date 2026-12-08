@@ -864,7 +864,9 @@ unreferenced assets, theme variants and local untracked/ignored images outside
 excluded trees. Sparse checkouts omit absent files, and Git LFS pointers are
 counted at their local pointer size, not their referenced object size. The optional
 `--group-by-directory` flag lists counts and bytes by top-level directory,
-without changing the budget decision. For a practical keep/re-export
+without changing the budget decision. Use `--largest N` (0–10000, default 5)
+to expand the ranked file list or suppress it with zero. This does not change
+the inventory totals, findings or exit status. For a practical keep/re-export
 decision, see [image weight and evidence](../guides/media-budget.md).
 
 ## Inventory old repository references before a move
