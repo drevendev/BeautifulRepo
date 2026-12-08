@@ -1421,6 +1421,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Reject redirected or missing root path components before collapsing parent
+  segments in the repository reference inventory; preserve ordinary `../`
+  checkout paths.
+
 - Fix repeated `--also-background` options in the offline text-contrast tool:
   check every declared background in order instead of silently discarding
   earlier values; reject invalid colors anywhere in the input.
