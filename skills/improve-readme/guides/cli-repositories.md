@@ -142,6 +142,88 @@ finding, **not** an observed failed installation. See
 [Python's virtual-environment documentation](https://docs.python.org/3/library/venv.html#how-venvs-work)
 (reviewed 2026-11-19 UTC) for activation and direct script execution.
 
+## Test the installed wheel away from the checkout
+
+A successful source command and a successful wheel build can both hide missing
+runtime resources. Verify the actual installed entry point from an unrelated
+working directory in a fresh virtual environment, not an editable install.
+
+Here is a deliberately broken, synthetic Python example. In a disposable
+directory, create `source/br_demo/__init__.py` with:
+
+```python
+from importlib.resources import files
+
+def main():
+    print(files(__package__).joinpath('sample.txt').read_text(encoding='utf-8').strip())
+```
+
+Create `source/br_demo/sample.txt` containing `sample OK` and a newline, and
+`source/pyproject.toml` containing:
+
+```toml
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "br-demo"
+version = "0.1.0"
+[project.scripts]
+br-demo = "br_demo:main"
+[tool.setuptools]
+packages = ["br_demo"]
+include-package-data = false
+```
+
+From the disposable directory, using a POSIX shell and a Python environment
+with pip, setuptools and wheel already installed, run:
+
+```bash
+(cd source && python -c 'from br_demo import main; main()')
+python -m pip --isolated wheel --no-index --no-deps --no-build-isolation --wheel-dir wheels ./source
+python -m venv broken
+broken/bin/python -m pip --isolated install --no-index --no-deps wheels/br_demo-0.1.0-py3-none-any.whl
+mkdir empty
+(cd empty && ../broken/bin/br-demo)
+```
+
+The source invocation prints `sample OK`, and the build and install succeed.
+The last command, however, fails with `FileNotFoundError`, empty stdout and
+exit status 1. This is an intentional failure; inspect it before proceeding.
+Append the following explicit resource declaration to `source/pyproject.toml`:
+
+```toml
+[tool.setuptools.package-data]
+br_demo = ["sample.txt"]
+```
+
+Build to a different directory and install into a second fresh environment:
+
+```bash
+python -m pip --isolated wheel --no-index --no-deps --no-build-isolation --wheel-dir fixed-wheels ./source
+python -m venv fixed
+fixed/bin/python -m pip --isolated install --no-index --no-deps fixed-wheels/br_demo-0.1.0-py3-none-any.whl
+(cd empty && ../fixed/bin/br-demo)
+fixed/bin/python -m pip check
+```
+
+Observed on **2026-12-07 UTC** in Linux with Python 3.13.5, pip 25.1.1,
+setuptools 82.0.1 and wheel 0.46.3: the repaired entry point printed
+`sample OK` and exited 0; `pip check` reported no broken requirements.
+The synthetic project has no runtime dependencies. The offline flags and
+disabled build isolation are appropriate for this controlled example with
+preinstalled build tools; they are not a general production build recipe.
+For real packages, install reviewed dependencies from the intended source,
+use an isolated build with pinned build requirements, record the exact artifact
+identity and check the promised result rather than just `--help`. A real release
+may also need separate sdist, Windows and published-artifact verification.
+No package was published; Windows and remote installation were not tested.
+
+Primary references reviewed 2026-12-07 UTC:
+[Python Packaging User Guide: source versus flat layout](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/),
+[pip: installing from local packages](https://pip.pypa.io/en/stable/user_guide/#installing-from-local-packages),
+and [setuptools: package data](https://setuptools.pypa.io/en/stable/userguide/datafiles.html).
+
 ## CLI documentation quality review
 
 - [ ] The opening sentence describes a concrete result and intended reader.
