@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Support an opt-in per-directory image-size budget, including the root-file
+  group, with explicit findings and unchanged incomplete-scan precedence.
+
 - Allow a configurable largest-image list (including zero) in the offline media
   inventory without changing budget findings, totals or exit status.
 

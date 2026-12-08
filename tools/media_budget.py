@@ -61,7 +61,8 @@ def directory_totals(sizes: list[tuple[str, int]]) -> list[dict[str, object]]:
 
 
 def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
-            group_by_directory: bool = False, largest_count: int = 5) -> dict[str, object]:
+            group_by_directory: bool = False, largest_count: int = 5,
+            max_directory_bytes: int | None = None) -> dict[str, object]:
     """Inventory file *metadata* only; redirects are never followed.
 
     A non-regular media path, an unreadable directory, or a scan limit produces
@@ -70,12 +71,16 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
     """
     if not 0 <= largest_count <= MAX_ENTRIES:
         raise ValueError(f"largest count must be between 0 and {MAX_ENTRIES}")
+    if max_directory_bytes is not None and max_directory_bytes <= 0:
+        raise ValueError("directory budget must be positive")
     report: dict[str, object] = {
         "status": "incomplete", "files": 0, "total_bytes": 0,
         "max_file_bytes": max_file_bytes, "max_total_bytes": max_total_bytes,
         "largest": [], "findings": [], "errors": [],
     }
-    if group_by_directory:
+    if max_directory_bytes is not None:
+        report["max_directory_bytes"] = max_directory_bytes
+    if group_by_directory or max_directory_bytes is not None:
         report["by_directory"] = []
     errors: list[str] = []
     findings: list[dict[str, object]] = []
@@ -149,6 +154,14 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
     total = sum(size for _, size in sizes)
     if total > max_total_bytes:
         findings.append({"rule": "total_budget", "path": "", "bytes": total})
+    if "by_directory" in report:
+        groups = directory_totals(sizes)
+        report["by_directory"] = groups
+        if max_directory_bytes is not None:
+            for group in groups:
+                if int(group["bytes"]) > max_directory_bytes:
+                    findings.append({"rule": "directory_budget", "path": group["directory"],
+                                     "bytes": group["bytes"]})
     findings.sort(key=lambda f: (str(f["rule"]), str(f["path"])))
     report.update(
         status="incomplete" if errors else "findings" if findings else "ok",
@@ -157,8 +170,6 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
                  sorted(sizes, key=lambda item: (-item[1], item[0]))[:largest_count]],
         findings=findings, errors=sorted(errors),
     )
-    if group_by_directory:
-        report["by_directory"] = directory_totals(sizes)
     return report
 
 
@@ -170,6 +181,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="per-image file-size budget in KiB (default: 1024)")
     parser.add_argument("--max-total-kib", type=_positive_kib, default=8192,
                         help="all inventoried images combined in KiB (default: 8192)")
+    parser.add_argument("--max-directory-kib", type=_positive_kib,
+                        help="optional budget per top-level directory or root-file group in KiB")
     parser.add_argument("--largest", type=_largest_count, default=5, metavar="N",
                         help=f"list up to N largest images (0-{MAX_ENTRIES}, default: 5)")
     parser.add_argument("--group-by-directory", action="store_true",
@@ -177,7 +190,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
     report = inspect(args.root, args.max_file_kib * KIB, args.max_total_kib * KIB,
-                     group_by_directory=args.group_by_directory, largest_count=args.largest)
+                     group_by_directory=args.group_by_directory, largest_count=args.largest,
+                     max_directory_bytes=(args.max_directory_kib * KIB
+                                          if args.max_directory_kib is not None else None))
     if args.format == "json":
         print(json.dumps(report, sort_keys=True, ensure_ascii=True))
     else:
