@@ -1421,6 +1421,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Prevent fence-looking lines inside line-starting HTML comments from hiding
+  subsequent source-review dates in the offline freshness check.
+
 - Reject redirected or missing root path components before collapsing parent
   segments in the repository reference inventory; preserve ordinary `../`
   checkout paths.
