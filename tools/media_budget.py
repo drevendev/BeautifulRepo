@@ -37,7 +37,21 @@ def _is_redirect(info: os.stat_result) -> bool:
             or bool(getattr(info, "st_reparse_tag", 0)))
 
 
-def inspect(root: Path, max_file_bytes: int, max_total_bytes: int) -> dict[str, object]:
+def directory_totals(sizes: list[tuple[str, int]]) -> list[dict[str, object]]:
+    """Group already-inventoried files by their top-level directory."""
+    groups: dict[str, tuple[int, int]] = {}
+    for path, size in sizes:
+        parts = path.split('/')
+        directory = parts[0] if len(parts) > 1 else '.'
+        count, total = groups.get(directory, (0, 0))
+        groups[directory] = count + 1, total + size
+    return [dict(directory=directory, files=count, bytes=total)
+            for directory, (count, total) in sorted(
+                groups.items(), key=lambda item: (-item[1][1], item[0]))]
+
+
+def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
+            group_by_directory: bool = False) -> dict[str, object]:
     """Inventory file *metadata* only; redirects are never followed.
 
     A non-regular media path, an unreadable directory, or a scan limit produces
@@ -49,6 +63,8 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int) -> dict[str, 
         "max_file_bytes": max_file_bytes, "max_total_bytes": max_total_bytes,
         "largest": [], "findings": [], "errors": [],
     }
+    if group_by_directory:
+        report["by_directory"] = []
     errors: list[str] = []
     findings: list[dict[str, object]] = []
     sizes: list[tuple[str, int]] = []
@@ -129,6 +145,8 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int) -> dict[str, 
                  sorted(sizes, key=lambda item: (-item[1], item[0]))[:5]],
         findings=findings, errors=sorted(errors),
     )
+    if group_by_directory:
+        report["by_directory"] = directory_totals(sizes)
     return report
 
 
@@ -140,9 +158,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="per-image file-size budget in KiB (default: 1024)")
     parser.add_argument("--max-total-kib", type=_positive_kib, default=8192,
                         help="all inventoried images combined in KiB (default: 8192)")
+    parser.add_argument("--group-by-directory", action="store_true",
+                        help="include totals by top-level directory (root files use .)")
     parser.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
-    report = inspect(args.root, args.max_file_kib * KIB, args.max_total_kib * KIB)
+    report = inspect(args.root, args.max_file_kib * KIB, args.max_total_kib * KIB,
+                     group_by_directory=args.group_by_directory)
     if args.format == "json":
         print(json.dumps(report, sort_keys=True, ensure_ascii=True))
     else:
@@ -154,6 +175,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"- INCOMPLETE: {ascii(message)}")
         for item in report["largest"]:
             print(f"  largest: {ascii(item['path'])} ({item['bytes']} bytes)")
+        for item in report.get("by_directory", []):
+            print(f"  directory: {ascii(item['directory'])} "
+                  f"({item['files']} files, {item['bytes']} bytes)")
     return {"ok": 0, "findings": 1, "incomplete": 2}[str(report["status"])]
 
 
