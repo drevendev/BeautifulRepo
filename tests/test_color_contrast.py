@@ -139,6 +139,27 @@ class ContrastCliTests(unittest.TestCase):
         self.assertEqual(run.returncode, 0)
         self.assertEqual(json.loads(run.stdout)["threshold"], 3.0)
 
+    def test_repeated_backgrounds_include_every_pair_in_order(self):
+        for middle, expected in (("#000000", 1), ("#dddddd", 0)):
+            with self.subTest(middle=middle):
+                run = self.run_cli("#000000", "#ffffff", "--also-background", middle,
+                                   "--also-background", "#eeeeee", "--format", "json")
+                self.assertEqual(run.returncode, expected)
+                report = json.loads(run.stdout)
+                self.assertEqual(report["passes"], expected == 0)
+                self.assertEqual(report["pairs"], [
+                    {"background": bg, "ratio": ratio("#000000", bg),
+                     "passes": ratio("#000000", bg) >= 4.5}
+                    for bg in ("#ffffff", middle, "#eeeeee")
+                ])
+
+    def test_invalid_earlier_background_is_not_overwritten(self):
+        run = self.run_cli("#000000", "#ffffff", "--also-background", "#fff",
+                           "--also-background", "#eeeeee", "--format", "json")
+        self.assertEqual(run.returncode, 2)
+        self.assertEqual(run.stdout, "")
+        self.assertIn("#RRGGBB", run.stderr)
+
     def test_single_pair_json_contract_is_unchanged(self):
         run = self.run_cli("#000000", "#ffffff", "--format", "json")
         self.assertEqual(json.loads(run.stdout), {
