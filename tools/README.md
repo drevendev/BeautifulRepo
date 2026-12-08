@@ -246,7 +246,28 @@ In explicit-pair mode, JSON records both `foreground` and `background`
 inside each ordered pair instead of a shared top-level foreground. The same
 threshold and all-pairs exit status apply. Do not mix `--also-pair` with
 `--also-background` in one invocation; choose one mode. For different text
-sizes or conformance levels, run separate invocations.
+sizes or conformance levels, run separate invocations when you need separate
+enforcement policies.
+
+For a design review, add `--all-thresholds` to see all four numeric WCAG
+text-contrast thresholds for each declared pair without running four commands:
+
+```sh
+python -I tools/color_contrast.py '#777777' '#ffffff' --text large --all-thresholds
+# Selected large-text AA: PASS (exit 0); normal-text AA and both AAA checks: FAIL.
+```
+
+This optional display works with both batch modes. The selected `--text` and
+`--level` still control the aggregate exit status; the other checks are
+informational. JSON with this option always has an ordered `pairs` array
+(even for one pair), explicit colors, raw ratio, selected `passes` and a
+four-entry `thresholds` array per pair; the top-level selected policy and
+aggregate `passes` are unchanged. Without this option, existing report shapes
+remain unchanged. Text output avoids rounding an unequal ratio to any
+displayed threshold. See W3C's
+[minimum contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
+and [enhanced contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html)
+explanations (reviewed 2026-12-08).
 
 A numeric PASS is **not WCAG conformance**: the tool cannot identify the
 rendered colors, size/weight, antialiasing, interaction states, theme switching,
