@@ -220,12 +220,20 @@ python -I tools/color_contrast.py '#767676' '#ffffff' --also-background '#000000
 # Exit 0: both declared pairs pass normal AA.
 ```
 
-With `--also-background`, exit 0 requires **both** pairs to meet the same
-selected threshold; either failing gives exit 1. An invalid color gives exit 2
-without a partial report. JSON in this mode includes `foreground`, an ordered
-`pairs` array (each with `background`, raw `ratio` and `passes`), and the
-shared `threshold`, `text`, `level` and aggregate `passes`. Without the
-option, the original single-pair text and JSON contracts are unchanged.
+Repeat `--also-background` to check further declared surfaces, such as a
+card or callout using the same text color:
+
+```sh
+python -I tools/color_contrast.py '#000000' '#ffffff' --also-background '#000000' --also-background '#eeeeee'
+# Exit 1: the middle pair fails, even though the first and last pairs pass.
+```
+
+Exit 0 requires **every** pair to meet the same selected threshold; any
+failure gives exit 1. An invalid color anywhere gives exit 2 without a partial
+report. JSON in this mode includes `foreground`, an ordered `pairs` array
+(each with `background`, raw `ratio` and `passes`), and the shared
+`threshold`, `text`, `level` and aggregate `passes`. Without the option,
+the original single-pair text and JSON contracts are unchanged.
 If the themes use different text colors, run the checker separately.
 
 A numeric PASS is **not WCAG conformance**: the tool cannot identify the
