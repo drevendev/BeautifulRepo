@@ -899,7 +899,10 @@ dependency/build folders and
 other unsupported files. It does **not** inspect binary formats, remote
 consumers or redirect behavior. Paths with redirects/hard links, undecodable/oversized
 eligible files, and scan ceilings produce incomplete results rather than
-a misleading clean result. Bounds: 10,000 directory entries, 32 directory
+a misleading clean result. The root path is checked before collapsing `..`:
+`../target-checkout` through real directories remains supported, but a
+redirected or missing directory before a parent segment is incomplete.
+Bounds: 10,000 directory entries, 32 directory
 levels, 1 MiB per text file, 24 MiB selected text and 2,000 matches.
 This is a stable-checkout source inventory, not a sandbox against concurrent
 filesystem changes or an exhaustive migration verifier. Run the separate
