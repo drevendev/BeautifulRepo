@@ -160,6 +160,48 @@ class ContrastCliTests(unittest.TestCase):
         self.assertEqual(run.stdout, "")
         self.assertIn("#RRGGBB", run.stderr)
 
+    def test_explicit_pairs_keep_both_colors_and_order(self):
+        for middle, expected in (("#111111", 0), ("#eeeeee", 1)):
+            with self.subTest(middle=middle):
+                run = self.run_cli("#000000", "#ffffff", "--also-pair", "#eeeeee", middle,
+                                   "--also-pair", "#111111", "#eeeeee", "--format", "json")
+                self.assertEqual(run.returncode, expected)
+                report = json.loads(run.stdout)
+                self.assertEqual(report, {
+                    "threshold": 4.5, "text": "normal", "level": "AA", "passes": expected == 0,
+                    "pairs": [
+                        {"foreground": fg, "background": bg, "ratio": ratio(fg, bg),
+                         "passes": ratio(fg, bg) >= 4.5}
+                        for fg, bg in (("#000000", "#ffffff"), ("#eeeeee", middle),
+                                       ("#111111", "#eeeeee"))
+                    ],
+                })
+
+    def test_explicit_pair_text_labels_and_selected_threshold(self):
+        run = self.run_cli("#777777", "#ffffff", "--also-pair", "#ffffff", "#000000",
+                           "--text", "large")
+        self.assertEqual(run.returncode, 0)
+        first, second = run.stdout.splitlines()
+        self.assertTrue(first.startswith("#777777 on #ffffff: Contrast "))
+        self.assertTrue(second.startswith("#ffffff on #000000: Contrast "))
+        self.assertTrue(all(line.endswith("(minimum 3:1): PASS") for line in (first, second)))
+
+    def test_invalid_explicit_pair_has_no_partial_report(self):
+        for foreground, background in (("#fff", "#000000"), ("#ffffff", "#000")):
+            with self.subTest(foreground=foreground, background=background):
+                run = self.run_cli("#000000", "#ffffff", "--also-pair", foreground, background,
+                                   "--format", "json")
+                self.assertEqual(run.returncode, 2)
+                self.assertEqual(run.stdout, "")
+                self.assertIn("#RRGGBB", run.stderr)
+
+    def test_mixed_additional_modes_are_rejected(self):
+        run = self.run_cli("#000000", "#ffffff", "--also-background", "#eeeeee",
+                           "--also-pair", "#ffffff", "#000000", "--format", "json")
+        self.assertEqual(run.returncode, 2)
+        self.assertEqual(run.stdout, "")
+        self.assertIn("not allowed with", run.stderr)
+
     def test_single_pair_json_contract_is_unchanged(self):
         run = self.run_cli("#000000", "#ffffff", "--format", "json")
         self.assertEqual(json.loads(run.stdout), {
