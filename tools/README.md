@@ -516,7 +516,11 @@ when its bytes are unchanged. Earlier format-1 baselines must be **recaptured**:
 they did not record permission bits and cannot provide this evidence.
 
 It does not traverse symlink directories or touch their destinations, and
-refuses to write the JSON baseline inside the target. Windows mode bits are
+refuses to write the JSON baseline inside the target. Verification requires an
+ordinary baseline file and limits the read to 10,000,001 bytes (the extra byte
+detects an oversized input); pipes and devices are rejected before reading.
+This preflight assumes the operator controls the baseline path; it is not a
+race-resistant filesystem boundary. Windows mode bits are
 not a complete ACL or ownership check; symlink permission metadata is not
 compared. A match only establishes unchanged watched attributes at the two
 snapshot instants, not absence of intervening writes, changes outside the

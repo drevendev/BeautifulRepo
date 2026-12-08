@@ -191,6 +191,40 @@ class SnapshotTests(unittest.TestCase):
         self.baseline.write_text("broken", encoding="utf-8")
         self.assertEqual(2, self.run_tool("verify").returncode)
 
+    def test_non_regular_baseline_rejected_before_read(self):
+        result = self.run_tool("verify", baseline=self.home)
+        self.assertEqual(2, result.returncode, result.stdout + result.stderr)
+        self.assertIn("baseline must be a regular file", result.stderr)
+        if hasattr(os, "mkfifo"):
+            os.mkfifo(self.baseline)
+            result = self.run_tool("verify")
+            self.assertEqual(2, result.returncode, result.stdout + result.stderr)
+            self.assertIn("baseline must be a regular file", result.stderr)
+            self.assertNotIn("UNCHANGED", result.stdout)
+
+    def test_oversized_baseline_rejected(self):
+        with self.baseline.open("wb") as stream:
+            stream.truncate(10_000_001)
+        result = self.run_tool("verify")
+        self.assertEqual(2, result.returncode, result.stdout + result.stderr)
+        self.assertIn("baseline is too large", result.stderr)
+
+    def test_baseline_growth_after_stat_is_bounded(self):
+        import importlib.util
+        from types import SimpleNamespace
+        from unittest import mock
+
+        spec = importlib.util.spec_from_file_location("snapshot_baseline_growth", TOOL)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.baseline.write_bytes(b"123456789")
+        info = self.baseline.stat()
+        with mock.patch.object(module, "MAX_BASELINE_BYTES", 8):
+            with mock.patch.object(Path, "stat", return_value=SimpleNamespace(
+                    st_mode=info.st_mode, st_size=1)):
+                with self.assertRaisesRegex(ValueError, "baseline is too large"):
+                    module.read_baseline(self.baseline)
+
     def test_duplicate_members_or_boolean_version_fail_closed(self):
         self.assertEqual(0, self.run_tool("capture").returncode)
         original = self.baseline.read_text(encoding="utf-8")

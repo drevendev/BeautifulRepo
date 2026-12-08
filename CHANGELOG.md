@@ -1436,6 +1436,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Reject non-regular agent-eval baseline files before reading and enforce the
+  existing byte limit during the read, avoiding a blocked verification on a pipe.
+
 - Preserve visible source-review dates after backslash-escaped HTML comment
   openers; continue ignoring real comments and code examples.
 

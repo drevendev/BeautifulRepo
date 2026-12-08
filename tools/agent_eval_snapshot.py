@@ -20,6 +20,7 @@ VERSION = 2
 MAX_ENTRIES = 5_000
 MAX_FILE_BYTES = 16 * 1024 * 1024
 MAX_TOTAL_BYTES = 64 * 1024 * 1024
+MAX_BASELINE_BYTES = 10_000_000
 
 
 def reject_duplicate_json_members(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -143,11 +144,22 @@ def capture(root: Path, baseline: Path) -> int:
     return 0
 
 
-def verify(root: Path, baseline: Path, expected_readme_sha256: str | None = None) -> int:
-    if baseline.stat().st_size > 10_000_000:
+def read_baseline(baseline: Path) -> object:
+    """Read a bounded ordinary baseline file, not a pipe or device."""
+    info = baseline.stat()
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError("baseline must be a regular file")
+    if info.st_size > MAX_BASELINE_BYTES:
         raise ValueError("baseline is too large")
-    data = json.loads(baseline.read_text(encoding="utf-8"),
-                      object_pairs_hook=reject_duplicate_json_members)
+    with baseline.open("rb") as stream:
+        raw = stream.read(MAX_BASELINE_BYTES + 1)
+    if len(raw) > MAX_BASELINE_BYTES:
+        raise ValueError("baseline is too large")
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=reject_duplicate_json_members)
+
+
+def verify(root: Path, baseline: Path, expected_readme_sha256: str | None = None) -> int:
+    data = read_baseline(baseline)
     if (isinstance(data, dict) and type(data.get("format")) is int
             and data["format"] == 1):
         raise ValueError("baseline v1 did not capture permission bits; recapture a v2 baseline")
