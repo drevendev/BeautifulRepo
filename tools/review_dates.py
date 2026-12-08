@@ -100,8 +100,15 @@ def mask_inline_inert(text: str) -> str:
             in_comment = close == -1
             continue
         if text.startswith("<!--", offset):
-            in_comment = True
-            continue
+            # In GFM prose an odd backslash run escapes the opening '<'.
+            # Even runs leave a real HTML comment; code spans are handled
+            # separately and their contents are never interpreted here.
+            before = offset - 1
+            while before >= 0 and text[before] == "\\":
+                before -= 1
+            if (offset - before - 1) % 2 == 0:
+                in_comment = True
+                continue
         run_id = run_at.get(offset)
         if run_id is not None:
             closing_id = following.get(run_id)

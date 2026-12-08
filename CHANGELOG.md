@@ -1421,6 +1421,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Preserve visible source-review dates after backslash-escaped HTML comment
+  openers; continue ignoring real comments and code examples.
+
 - Prevent fence-looking lines inside line-starting HTML comments from hiding
   subsequent source-review dates in the offline freshness check.
 
