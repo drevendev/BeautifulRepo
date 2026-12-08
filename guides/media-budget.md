@@ -64,7 +64,7 @@ file, 8 MiB total) are **our example values**, not GitHub requirements,
 image-accessibility standards or measured page-load thresholds.
 
 Exit **0** means the chosen size budgets were met for the inventoried files;
-**1** means one or both budgets were exceeded; **2** means input or inventory
+**1** means at least one configured budget was exceeded; **2** means input or inventory
 was incomplete (including a redirect or scan limit). status in JSON
 separates ok, findings and incomplete. The total includes unreferenced
 assets and both light/dark variants; it is **not** what the README loads in a
@@ -87,7 +87,23 @@ and a 10-byte root image produce groups of 50 and 10 bytes respectively.
 This helps prioritize which asset directory to inspect, even when no individual
 file exceeds the budget. The flag changes neither thresholds nor exit codes;
 groups in an incomplete report describe only the files actually counted.
-Without the flag, the existing output is unchanged.
+Without the flag or a directory budget, the existing output is unchanged.
+
+To enforce an agreed size limit for every top-level group, use the optional
+`--max-directory-kib` budget. It automatically includes the directory breakdown:
+
+```sh
+python -I tools/media_budget.py --root . --max-directory-kib 2048 --format json
+```
+
+This applies the same threshold to each top-level directory (including nested
+images) and to the combined root-level images (`.`). For example, two 600 KiB
+images in `assets/` exceed a 1024 KiB directory budget even if each meets the
+per-file budget. A group exactly at the limit passes. JSON adds
+`max_directory_bytes` and one `directory_budget` finding per over-budget group;
+file and total budgets still apply independently. Incomplete inventories retain
+exit 2 and show only observed groups and findings. The directory limit is off by
+default; choose it locally, not as a platform requirement.
 
 ## Check that the checkout represents what you intend to measure
 
