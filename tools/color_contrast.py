@@ -42,14 +42,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("foreground", help="opaque #RRGGBB text color")
     parser.add_argument("background", help="opaque #RRGGBB background color")
-    parser.add_argument("--also-background", help="second opaque #RRGGBB background color")
+    parser.add_argument("--also-background", action="append", default=[],
+                        help="additional opaque #RRGGBB background color (repeatable)")
     parser.add_argument("--text", choices=("normal", "large"), default="normal")
     parser.add_argument("--level", choices=("AA", "AAA"), default="AA")
     parser.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
-    backgrounds = [args.background]
-    if args.also_background is not None:
-        backgrounds.append(args.also_background)
+    backgrounds = [args.background, *args.also_background]
     required = THRESHOLDS[(args.text, args.level)]
     pairs = []
     try:
