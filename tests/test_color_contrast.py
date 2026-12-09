@@ -272,6 +272,45 @@ class ContrastCliTests(unittest.TestCase):
                     self.assertIn("FAIL", run.stdout)
                     self.assertNotIn("normal text", run.stdout)
 
+    def test_non_text_boundary_is_not_rounded_into_a_pass(self):
+        # Both ratios display as 3.0000 at four decimal places, but only
+        # the second meets the numeric threshold. Preserve that distinction.
+        for color, expected_exit in (("#189fd9", 1), ("#e36f99", 0)):
+            with self.subTest(color=color):
+                machine = self.run_cli(color, "#ffffff", "--non-text", "--format", "json")
+                self.assertEqual(machine.returncode, expected_exit)
+                payload = json.loads(machine.stdout)
+                self.assertEqual(payload["threshold"], 3.0)
+                self.assertEqual(f"{payload['ratio']:.4f}", "3.0000")
+                self.assertNotEqual(payload["ratio"], 3.0)
+                self.assertEqual(payload["passes"], expected_exit == 0)
+                self.assertEqual(payload["ratio"] >= 3.0, expected_exit == 0)
+                status = "PASS" if expected_exit == 0 else "FAIL"
+                for output in ("text", "markdown"):
+                    with self.subTest(output=output):
+                        run = self.run_cli(color, "#ffffff", "--non-text", "--format", output)
+                        self.assertEqual(run.returncode, expected_exit)
+                        self.assertIn(f"{payload['ratio']}:1", run.stdout)
+                        self.assertNotIn("3.0000:1", run.stdout)
+                        self.assertIn(status, run.stdout)
+
+    def test_non_text_shared_foreground_preserves_adjacent_colors(self):
+        for second, expected_exit in (("#000000", 0), ("#777777", 1)):
+            with self.subTest(second=second):
+                run = self.run_cli("#777777", "#ffffff", "--also-background", second,
+                                   "--non-text", "--format", "json")
+                self.assertEqual(run.returncode, expected_exit)
+                self.assertEqual(json.loads(run.stdout), {
+                    "criterion": "1.4.11", "level": "AA", "threshold": 3.0,
+                    "passes": expected_exit == 0, "foreground": "#777777",
+                    "pairs": [
+                        {"background": "#ffffff", "ratio": ratio("#777777", "#ffffff"),
+                         "passes": True},
+                        {"background": second, "ratio": ratio("#777777", second),
+                         "passes": expected_exit == 0},
+                    ],
+                })
+
     def test_non_text_rejects_text_only_options(self):
         for options in (("--text", "normal"), ("--level", "AA"), ("--all-thresholds",)):
             with self.subTest(options=options):

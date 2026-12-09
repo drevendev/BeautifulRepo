@@ -1135,6 +1135,9 @@ keep their original themed headings.
 
 ### Changed
 
+- Cover non-text contrast pairs immediately above and below 3:1 across all
+  report formats, and verify shared-foreground adjacent-color batch results.
+
 - Refresh the GSoC timeline catalog and guide after the December 8, 2026
   source review; note the organization-specific contribution guidelines and
   AI policy reminder without asserting 2027 dates or eligibility.
