@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Export declared text-color checks as a copyable Markdown review table,
+  including the selected policy and optional four-threshold results.
+
 - Compare SDK-free MCP suite previews against independent stdio wire tool
   results in synthetic complete and missing-root scenarios.
 

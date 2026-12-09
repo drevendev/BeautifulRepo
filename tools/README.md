@@ -269,6 +269,21 @@ displayed threshold. See W3C's
 and [enhanced contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html)
 explanations (reviewed 2026-12-08).
 
+To attach the same declared-color evidence to a pull request or design review,
+choose `--format markdown`:
+
+```sh
+python -I tools/color_contrast.py '#111111' '#ffffff' --also-pair '#eeeeee' '#111111' --all-thresholds --format markdown
+```
+
+The output is a copyable Markdown table with both colors, the contrast ratio,
+and the selected numeric result for each pair. The optional four extra
+columns are informational; exit status is still based on the selected text
+size and level. The report includes an overall result and a scope disclaimer.
+An invalid color returns exit 2 without producing a partial table. As with
+text and JSON output, the numbers describe declared colors, not observations
+of a rendered page. Review the report before sharing it.
+
 A numeric PASS is **not WCAG conformance**: the tool cannot identify the
 rendered colors, size/weight, antialiasing, interaction states, theme switching,
 text over images, adjacent component colors, or the exceptions in SC 1.4.3.
