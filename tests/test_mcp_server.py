@@ -5,7 +5,9 @@ acceptance requirements; these tests do not claim successful host installation.
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import inspect
 import json
 import os
@@ -753,6 +755,51 @@ class BoundedCaptureTests(unittest.TestCase):
                 adapter._bounded_run([
                     sys.executable, "-I", "-c", "import time; time.sleep(5)",
                 ])
+
+
+class PreflightCommandTests(unittest.TestCase):
+    def invoke(self, root):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with (contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr),
+              mock.patch.object(adapter, "make_server") as server,
+              mock.patch.object(adapter, "_bounded_run") as checker):
+            code = adapter.main(["--root", str(root), "--preflight-only"])
+            server.assert_not_called()
+            checker.assert_not_called()
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def test_healthy_metadata_passes_without_sdk_or_checker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            readme = root / "README.md"
+            # Broken links are intentionally not evaluated by this command.
+            before = b"# Example\n\n[Missing](missing.md)\n"
+            readme.write_bytes(before)
+            with mock.patch.object(Path, "read_text", side_effect=AssertionError("read content")):
+                code, stdout, stderr = self.invoke(root)
+            self.assertEqual(code, 0)
+            self.assertIn("metadata only; SDK and host not tested", stdout)
+            self.assertEqual(stderr, "")
+            self.assertEqual(readme.read_bytes(), before)
+
+    def test_oversized_source_is_incomplete_without_disclosing_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root / "private-name.md").write_bytes(b"12345")
+            with mock.patch.object(adapter, "MAX_SOURCE_BYTES", 4):
+                code, stdout, stderr = self.invoke(root)
+            self.assertEqual(code, 2)
+            self.assertEqual(stdout, "")
+            self.assertIn("per-file byte limit", stderr)
+            self.assertNotIn("private-name", stderr)
+            self.assertNotIn(str(root), stderr)
+
+    def test_missing_root_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, stdout, stderr = self.invoke(Path(tmp).resolve() / "missing")
+            self.assertEqual(code, 2)
+            self.assertEqual(stdout, "")
+            self.assertIn("allowed root", stderr)
 
 
 class ToolSurfaceTests(unittest.TestCase):
