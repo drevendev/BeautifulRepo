@@ -179,6 +179,56 @@ class MediaBudgetTests(unittest.TestCase):
         ])
         self.assertEqual(result, baseline)
 
+    def test_extension_groups_are_opt_in_and_preserve_budget_results(self):
+        for name, size in (("a.PNG", 20), ("assets/b.png", 30),
+                           ("assets/c.jpeg", 50), ("d.jpg", 10),
+                           ("node_modules/ignored.gif", 9000)):
+            self.put(name, size)
+        baseline = self.check("--group-by-directory", "--largest", "0")
+        run = self.check("--group-by-directory", "--largest", "0",
+                         "--group-by-extension")
+        self.assertEqual(run.returncode, baseline.returncode)
+        data = json.loads(run.stdout)
+        self.assertEqual(data.pop("by_extension"), [
+            {"extension": ".jpeg", "files": 1, "bytes": 50},
+            {"extension": ".png", "files": 2, "bytes": 50},
+            {"extension": ".jpg", "files": 1, "bytes": 10},
+        ])
+        self.assertEqual(data, json.loads(baseline.stdout))
+
+    def test_extension_groups_keep_partial_and_missing_root_status(self):
+        self.put("kept.webp", 2048)
+        try:
+            (self.root / "alias.png").symlink_to(self.root / "kept.webp")
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable")
+        run = self.check("--group-by-extension", "--max-file-kib", "1")
+        self.assertEqual(run.returncode, 2, run.stderr)
+        data = json.loads(run.stdout)
+        self.assertEqual(data["status"], "incomplete")
+        self.assertEqual(data["by_extension"], [
+            {"extension": ".webp", "files": 1, "bytes": 2048},
+        ])
+        self.assertEqual(len(data["findings"]), 1)
+        self.root = self.root / "missing"
+        run = self.check("--group-by-extension")
+        self.assertEqual(run.returncode, 2)
+        self.assertEqual(json.loads(run.stdout)["by_extension"], [])
+
+    def test_extension_group_text_keeps_budget_failure_and_empty_groups(self):
+        self.assertEqual(json.loads(self.check("--group-by-extension").stdout)
+                         ["by_extension"], [])
+        self.put("large.SVG", 2048)
+        run = subprocess.run(
+            [sys.executable, "-I", str(ROOT / "tools/media_budget.py"),
+             "--root", str(self.root), "--group-by-extension",
+             "--max-file-kib", "1", "--largest", "0"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(run.returncode, 1, run.stderr)
+        self.assertIn("extension: .svg (1 files, 2048 bytes)", run.stdout)
+        self.assertIn("file_budget", run.stdout)
+
     def test_grouped_incomplete_report_is_partial(self):
         self.put("assets/kept.png", 2048)
         try:
