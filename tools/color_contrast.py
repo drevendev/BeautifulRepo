@@ -38,6 +38,14 @@ def ratio(foreground: str, background: str) -> float:
     return (light + 0.05) / (dark + 0.05)
 
 
+def display_ratio(computed: float, thresholds) -> str:
+    """Avoid displaying an unequal value as exactly a shown threshold."""
+    displayed = f"{computed:.4f}"
+    if any(float(displayed) == minimum and computed != minimum for minimum in thresholds):
+        return repr(computed)
+    return displayed
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("foreground", help="opaque #RRGGBB text color")
@@ -52,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--level", choices=("AA", "AAA"), default="AA")
     parser.add_argument("--all-thresholds", action="store_true",
                         help="show all four numeric text thresholds; keep the selected exit policy")
-    parser.add_argument("--format", choices=("text", "json"), default="text")
+    parser.add_argument("--format", choices=("text", "json", "markdown"), default="text")
     args = parser.parse_args(argv)
     colors = [(args.foreground, args.background)]
     colors.extend((args.foreground, background) for background in args.also_background)
@@ -88,16 +96,33 @@ def main(argv: list[str] | None = None) -> int:
         else:
             report.update(foreground=args.foreground, pairs=pairs)
         print(json.dumps(report, sort_keys=True))
+    elif args.format == "markdown":
+        print(f"Declared text-color pairs; WCAG 2.2 {args.level} {args.text} text "
+              f"(minimum {required:g}:1). Overall: {'PASS' if passed else 'FAIL'}.")
+        print()
+        print("| Foreground | Background | Ratio | Selected result |"
+              + (" AA normal | AA large | AAA normal | AAA large |" if args.all_thresholds else ""))
+        print("| --- | --- | ---: | --- |"
+              + (" --- | --- | --- | --- |" if args.all_thresholds else ""))
+        shown_thresholds = THRESHOLDS.values() if args.all_thresholds else (required,)
+        for pair in pairs:
+            foreground = pair.get("foreground", args.foreground)
+            displayed = display_ratio(pair["ratio"], shown_thresholds)
+            outcome = "PASS" if pair["passes"] else "FAIL"
+            row = f"| `{foreground}` | `{pair['background']}` | {displayed}:1 | {outcome} |"
+            if args.all_thresholds:
+                row += " " + " | ".join(
+                    "PASS" if check["passes"] else "FAIL" for check in pair["thresholds"]
+                ) + " |"
+            print(row)
+        print()
+        print("Numeric checks of declared opaque colors only; not rendered accessibility conformance.")
     else:
         for pair in pairs:
             computed = pair["ratio"]
             status = "PASS" if pair["passes"] else "FAIL"
-            displayed = f"{computed:.4f}"
             shown_thresholds = THRESHOLDS.values() if args.all_thresholds else (required,)
-            if any(float(displayed) == minimum and computed != minimum
-                   for minimum in shown_thresholds):
-                # Keep the displayed value on the same side of each shown threshold.
-                displayed = repr(computed)
+            displayed = display_ratio(computed, shown_thresholds)
             if args.also_pair or args.all_thresholds:
                 prefix = f"{pair['foreground']} on {pair['background']}: "
             else:
