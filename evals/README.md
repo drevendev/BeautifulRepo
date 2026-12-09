@@ -70,7 +70,8 @@ The checker refuses hard-linked fixture and receipt files, symlinked
 path components (including those before a lexical `..`), and Windows
 junctions/other detected reparse points in either file path. These paths
 could redirect a seemingly local evidence read outside the synthetic set.
-Ordinary, non-redirected `..` paths remain usable. This is a conservative
+Ordinary, non-redirected `..` paths remain usable. Each input is limited to
+5 MiB, including growth after the initial size check. This is a conservative
 preflight, **not** a race-resistant filesystem boundary or proof that a
 transcript is authentic. It does not run a model or execute target code.
 Its input is **not**

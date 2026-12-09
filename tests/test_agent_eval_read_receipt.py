@@ -37,6 +37,29 @@ class ReceiptTests(unittest.TestCase):
         return dict({"kind": "tool_result", "tool": "Read", "path": self.path,
                      "content": self.fixture.read_bytes().decode("utf-8")}, **changes)
 
+    def test_read_limit_and_growth_after_preflight(self):
+        import importlib.util
+        from io import BytesIO
+        from unittest import mock
+
+        spec = importlib.util.spec_from_file_location("agent_eval_receipt_limit", TOOL)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for label in ("fixture", "receipt"):
+            with self.subTest(label=label), mock.patch.object(module, "MAX_BYTES", 4):
+                self.fixture.write_bytes(b"1234")
+                self.assertEqual("1234", module._text_file(self.fixture, label))
+                stream = mock.MagicMock(wraps=BytesIO(b"123456789"))
+                stream.__enter__.return_value = stream
+                with mock.patch.object(Path, "open", return_value=stream):
+                    with self.assertRaisesRegex(ValueError, "exceeds 4 bytes"):
+                        module._text_file(self.fixture, label)
+                stream.read.assert_called_once_with(5)
+                self.fixture.write_bytes(b"12345")
+                with mock.patch.object(Path, "open", side_effect=AssertionError("opened")):
+                    with self.assertRaisesRegex(ValueError, "exceeds 4 bytes"):
+                        module._text_file(self.fixture, label)
+
     def test_exact_read_result_is_a_match_not_model_pass(self):
         result = self.run_checker({"format": 1, "reads": [self.item()]})
         self.assertEqual(0, result.returncode, result.stderr)

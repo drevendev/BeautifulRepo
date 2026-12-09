@@ -57,7 +57,9 @@ def _text_file(path: Path, label: str) -> str:
         raise ValueError(f"{label} must not be a hard-linked file")
     if info.st_size > MAX_BYTES:
         raise ValueError(f"{label} exceeds {MAX_BYTES} bytes")
-    data = selected.read_bytes()
+    # Bound the actual read, including files that grow after the size preflight.
+    with selected.open("rb") as stream:
+        data = stream.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise ValueError(f"{label} exceeds {MAX_BYTES} bytes")
     try:
