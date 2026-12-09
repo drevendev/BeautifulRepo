@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Compare SDK-free MCP suite previews against independent stdio wire tool
+  results in synthetic complete and missing-root scenarios.
+
 - Document a same-source offline baseline comparison to distinguish MCP checker,
   discovery and host-response problems without claiming a real host trial.
 

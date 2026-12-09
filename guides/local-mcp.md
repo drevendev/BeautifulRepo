@@ -412,6 +412,15 @@ host trial below. Do not compare a newer preview with that older server.
 | Host returns different evidence for the same tool | Verify exact source and fixture equality first, then inspect the raw tool response and client handling. |
 | Host exposes only a prose summary | Record raw tool parity as INCONCLUSIVE; do not reconstruct a receipt from the summary. |
 
+The development wire smoke also compares the full SDK-free `--check-all`
+JSON envelope and process exit against independently observed stdio tool
+results on synthetic fixtures, including incomplete results when the configured
+root disappears. In a run containing this check, inspect the
+`offline_suite_evidence_equal` and `offline_suite_missing_root_equal` fields of
+the independent wire receipt; the latter is false when missing-root recovery
+was not exercised. This is a local protocol comparison, not a real host trial.
+The older immutable trial pin does not contain this check.
+
 Complete, matching results show parity for that invocation, not general
 host compatibility or repository quality. Check unchanged fixture files
 separately and record the actual host outcome using the result record below.
