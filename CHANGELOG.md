@@ -1440,6 +1440,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Bound reads of agent-eval fixture and receipt files to the existing size
+  limit plus one detection byte, including growth after the size preflight.
+
 - Reject non-regular agent-eval baseline files before reading and enforce the
   existing byte limit during the read, avoiding a blocked verification on a pipe.
 
