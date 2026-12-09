@@ -365,6 +365,59 @@ confidentiality. This is checker evidence, not proof of protocol or
 host behavior. Do not combine with other exit-only modes or register
 this option with a host. It is not supported by the older trial pin.
 
+### Isolate a host mismatch using the offline baseline
+
+Use this procedure only when the server source registered with your host
+also supports `--check-all`. It is not a replacement for the older pinned
+host trial below. Do not compare a newer preview with that older server.
+
+1. Record the server source commit, interpreter, absolute target root and
+   startup profile. Use the same values for the local preview and host.
+   Use a disposable synthetic checkout first, and keep it unchanged during
+   comparison. Do not execute code from the target.
+2. Run the full preview with the recorded values. For example, from the
+   reviewed server checkout in a POSIX shell (replace the absolute paths; keep the
+   report outside the scanned tree):
+
+   ```bash
+   if "/absolute/path/to/python" -I integrations/mcp_server.py \
+       --root "/absolute/path/to/synthetic-repository" --profile public --check-all \
+       > "/absolute/path/to/output/baseline.json"; then
+     preview_exit=0
+   else
+     preview_exit=$?
+   fi
+   printf 'Preview exit: %s\n' "$preview_exit"
+   ```
+
+   The output directory must already exist and be writable. Use a fresh
+   output filename in a private directory. Exit 1 or 2 is useful evidence,
+   not a reason to discard the report. If the file is absent, empty, not
+   valid JSON, or its `exit_code` disagrees with the process exit, stop and
+   investigate the local invocation instead of treating it as a baseline.
+3. If an actual host session is authorized, use its normal stdio entry
+   (no exit-only flags). Request the same three tools with empty arguments.
+   For each tool, compare the actual returned object, if the host exposes
+   it, with `baseline.json` under `results` and the matching tool name.
+   Compare checker identity, state, exit, evidence, coverage and any reason;
+   an entry-point audit must also retain the configured profile. Compare
+   parsed values, not JSON whitespace or the host's protocol wrapper.
+   A model's paraphrase is not the original tool result.
+
+| Observation | Next diagnostic step |
+| --- | --- |
+| Preview has an incomplete result (2) | Inspect that result's reason; resolve target admission or checker failure before judging host parity. |
+| Preview has complete link diagnostics (1) | Expect the same diagnostic evidence from the matching host tool; a broken link is not a failed connection. |
+| Preview works; host cannot discover a tool | Check registered interpreter, source path, root, profile and protocol/client compatibility. Do not change the target just to fix discovery. |
+| Host returns different evidence for the same tool | Verify exact source and fixture equality first, then inspect the raw tool response and client handling. |
+| Host exposes only a prose summary | Record raw tool parity as INCONCLUSIVE; do not reconstruct a receipt from the summary. |
+
+Complete, matching results show parity for that invocation, not general
+host compatibility or repository quality. Check unchanged fixture files
+separately and record the actual host outcome using the result record below.
+Review the JSON for private paths or findings before sharing it; do not
+upload a baseline or a raw host trace automatically.
+
 ## Local use versus directory distribution
 
 **Submission requirements reviewed 2026-11-07; no submission made.**

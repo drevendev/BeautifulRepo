@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Document a same-source offline baseline comparison to distinguish MCP checker,
+  discovery and host-response problems without claiming a real host trial.
+
 - Preview all three MCP tools in one SDK-free JSON report with independent
   results and incomplete-evidence precedence, without treating exit 0 as a score.
 
