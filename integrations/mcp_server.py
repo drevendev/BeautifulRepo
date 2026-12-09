@@ -414,9 +414,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", required=True, help="absolute path to one stable repository")
     parser.add_argument("--profile", choices=PROFILES, default="public",
                         help="maintainer-selected entry-point audience; fixed for this server")
-    parser.add_argument("--preflight-only", action="store_true",
-                        help="check root and source metadata, then exit without starting MCP")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--preflight-only", action="store_true",
+                      help="check root and source metadata, then exit without starting MCP")
+    mode.add_argument("--check-only", choices=tuple(CHECKS),
+                      help="print one MCP tool result as JSON without starting MCP")
     args = parser.parse_args(argv)
+    if args.check_only:
+        report = run_check(Path(args.root), args.check_only, args.profile)
+        print(json.dumps(report, ensure_ascii=True, indent=2))
+        return report["exit_code"]
     try:
         root = allowed_root(args.root)
     except ValueError as exc:
