@@ -802,6 +802,62 @@ class PreflightCommandTests(unittest.TestCase):
             self.assertIn("allowed root", stderr)
 
 
+class OfflineToolPreviewTests(unittest.TestCase):
+    def invoke(self, root, tool, profile="public"):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with (contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr),
+              mock.patch.object(adapter, "make_server") as server):
+            code = adapter.main(["--root", str(root), "--check-only", tool,
+                                 "--profile", profile])
+            server.assert_not_called()
+        self.assertEqual(stderr.getvalue(), "")
+        return code, json.loads(stdout.getvalue())
+
+    def test_preview_matches_actual_tool_evidence_and_preserves_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            readme = root / "README.md"
+            for before, markdown_exit in (
+                    (b"# Example\n", 0),
+                    (b"# Example\n\n[Missing](missing.md)\n", 1)):
+                readme.write_bytes(before)
+                for tool in adapter.CHECKS:
+                    with self.subTest(tool=tool, markdown_exit=markdown_exit):
+                        code, report = self.invoke(root, tool, "private")
+                        self.assertEqual(report, adapter.run_check(root, tool, "private"))
+                        self.assertEqual(report["state"], "complete")
+                        self.assertEqual(code, markdown_exit if tool ==
+                                         "check_documentation_links" else 0)
+                        if tool == "audit_repository":
+                            self.assertEqual(report["evidence"]["report"]["profile"],
+                                             "private")
+                self.assertEqual(readme.read_bytes(), before)
+                self.assertEqual(list(root.iterdir()), [readme])
+
+    def test_preview_refusal_is_structured_without_checker_or_host(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            with mock.patch.object(adapter, "_bounded_run") as checker:
+                code, report = self.invoke(root / "missing", "audit_repository", "internal")
+                self.assertEqual(code, 2)
+                self.assertEqual(report["state"], "incomplete")
+                self.assertEqual(report["requested_profile"], "internal")
+                self.assertNotIn("evidence", report)
+                self.assertNotIn(str(root), json.dumps(report))
+                checker.assert_not_called()
+
+    def test_preview_and_metadata_only_are_mutually_exclusive(self):
+        with (contextlib.redirect_stderr(io.StringIO()),
+              mock.patch.object(adapter, "make_server") as server,
+              mock.patch.object(adapter, "run_check") as checker):
+            with self.assertRaises(SystemExit) as exc:
+                adapter.main(["--root", ".", "--preflight-only",
+                              "--check-only", "audit_repository"])
+            self.assertEqual(exc.exception.code, 2)
+            server.assert_not_called()
+            checker.assert_not_called()
+
+
 class ToolSurfaceTests(unittest.TestCase):
     def test_three_argument_free_read_only_tools_are_registered(self):
         registrations = {}
