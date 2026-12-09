@@ -380,9 +380,9 @@ host trial below. Do not compare a newer preview with that older server.
    report outside the scanned tree):
 
    ```bash
-   if /absolute/path/to/python -I integrations/mcp_server.py \
-       --root /absolute/path/to/synthetic-repository --profile public --check-all \
-       > /absolute/path/to/output/baseline.json; then
+   if "/absolute/path/to/python" -I integrations/mcp_server.py \
+       --root "/absolute/path/to/synthetic-repository" --profile public --check-all \
+       > "/absolute/path/to/output/baseline.json"; then
      preview_exit=0
    else
      preview_exit=$?
