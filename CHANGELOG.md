@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Group offline image inventory totals by lowercase filename extension on request,
+  without changing existing report defaults or budget decisions.
+
 - Check declared graphical and control-state color pairs against the separate
   WCAG 2.2 SC 1.4.11 numeric threshold without changing text-contrast defaults.
 
