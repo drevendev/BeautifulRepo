@@ -419,7 +419,24 @@ def main(argv: list[str] | None = None) -> int:
                       help="check root and source metadata, then exit without starting MCP")
     mode.add_argument("--check-only", choices=tuple(CHECKS),
                       help="print one MCP tool result as JSON without starting MCP")
+    mode.add_argument("--check-all", action="store_true",
+                      help="print all three MCP tool results as JSON without starting MCP")
     args = parser.parse_args(argv)
+    if args.check_all:
+        # Keep each tool's independent scope and limits. Do not stop at the
+        # first diagnostic or incomplete result.
+        results = {
+            name: run_check(Path(args.root), name, args.profile)
+            for name in CHECKS
+        }
+        code = max(result["exit_code"] for result in results.values())
+        print(json.dumps({
+            "schema_version": 1,
+            "requested_profile": args.profile,
+            "exit_code": code,
+            "results": results,
+        }, ensure_ascii=True, indent=2))
+        return code
     if args.check_only:
         report = run_check(Path(args.root), args.check_only, args.profile)
         print(json.dumps(report, ensure_ascii=True, indent=2))

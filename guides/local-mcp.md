@@ -341,6 +341,30 @@ receipt. Do not combine with `--preflight-only` or include either option in
 host registration arguments. The older immutable trial pin does not
 support this preview.
 
+### Preview all three tool results together (development checkout only)
+
+To capture a single local comparison baseline for a full host review, use:
+
+```bash
+python -I integrations/mcp_server.py --root /absolute/path/to/repository --profile internal --check-all
+```
+
+The version-1 JSON envelope has `schema_version`, `requested_profile`,
+`exit_code`, and `results` (an object keyed by the three MCP tool names).
+Each value is the same result shape as `--check-only`. The command runs
+all three independently, even if a previous result is incomplete or has
+diagnostics. The aggregate exit is 2 if any evidence is incomplete, 1
+otherwise if either link checker reports diagnostics, or 0 otherwise.
+Inspect individual findings even on exit 0; this is not a quality score.
+
+Each tool retains its own metadata scan, timeout and output limits; the
+suite takes longer and can emit more JSON than a single tool. Use a
+stable, approved checkout: separate scans are not an atomic snapshot.
+Keep the report local unless its contents have been reviewed for
+confidentiality. This is checker evidence, not proof of protocol or
+host behavior. Do not combine with other exit-only modes or register
+this option with a host. It is not supported by the older trial pin.
+
 ## Local use versus directory distribution
 
 **Submission requirements reviewed 2026-11-07; no submission made.**

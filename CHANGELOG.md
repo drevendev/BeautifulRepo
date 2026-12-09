@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Preview all three MCP tools in one SDK-free JSON report with independent
+  results and incomplete-evidence precedence, without treating exit 0 as a score.
+
 - Preview one bounded MCP tool result as JSON without the SDK or a host,
   preserving checker exit codes and incomplete evidence.
 
