@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Check declared graphical and control-state color pairs against the separate
+  WCAG 2.2 SC 1.4.11 numeric threshold without changing text-contrast defaults.
+
 - Export declared text-color checks as a copyable Markdown review table,
   including the selected policy and optional four-threshold results.
 

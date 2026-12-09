@@ -284,6 +284,26 @@ An invalid color returns exit 2 without producing a partial table. As with
 text and JSON output, the numbers describe declared colors, not observations
 of a rendered page. Review the report before sharing it.
 
+For a required graphical cue or control-state indicator, use the separate
+`--non-text` policy to evaluate the **3:1** numeric minimum in
+[WCAG 2.2 SC 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+(reviewed **2026-12-09**). For example, check a declared indicator against
+two relevant adjacent colors:
+
+```sh
+python -I tools/color_contrast.py '#777777' '#ffffff' --also-background '#000000' --non-text --format markdown
+# Exit 0: both declared pairs meet 3:1.
+```
+
+All three formats and both batch modes support this policy. JSON identifies
+`criterion: "1.4.11"` and omits the text-size field. The text-only options
+`--text`, `--level` and `--all-thresholds` cannot be combined with
+`--non-text`. Do not use this lower threshold for normal text. Identify the
+visual information needed to recognize a control/state or understand a graphic,
+and its relevant adjacent colors, by inspecting the actual design. Inactive
+controls, unmodified user-agent appearance and essential graphical presentation
+have exceptions; the calculator cannot decide applicability.
+
 A numeric PASS is **not WCAG conformance**: the tool cannot identify the
 rendered colors, size/weight, antialiasing, interaction states, theme switching,
 text over images, adjacent component colors, or the exceptions in SC 1.4.3.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report WCAG 2.2 text-contrast ratios for opaque sRGB hex colors.
+"""Report WCAG 2.2 contrast ratios for declared opaque sRGB hex colors.
 
 This is a color-pair calculator, not a rendered-page accessibility audit.
 """
@@ -48,24 +48,31 @@ def display_ratio(computed: float, thresholds) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("foreground", help="opaque #RRGGBB text color")
-    parser.add_argument("background", help="opaque #RRGGBB background color")
+    parser.add_argument("foreground", help="opaque #RRGGBB text or graphical element color")
+    parser.add_argument("background", help="opaque #RRGGBB background or adjacent color")
     additional = parser.add_mutually_exclusive_group()
     additional.add_argument("--also-background", action="append", default=[],
                             help="additional opaque #RRGGBB background color (repeatable)")
     additional.add_argument("--also-pair", nargs=2, action="append", default=[],
                             metavar=("FOREGROUND", "BACKGROUND"),
                             help="additional explicit opaque #RRGGBB pair (repeatable)")
-    parser.add_argument("--text", choices=("normal", "large"), default="normal")
-    parser.add_argument("--level", choices=("AA", "AAA"), default="AA")
+    parser.add_argument("--text", choices=("normal", "large"))
+    parser.add_argument("--level", choices=("AA", "AAA"))
+    parser.add_argument("--non-text", action="store_true",
+                        help="check the 3:1 numeric threshold of WCAG 2.2 SC 1.4.11")
     parser.add_argument("--all-thresholds", action="store_true",
                         help="show all four numeric text thresholds; keep the selected exit policy")
     parser.add_argument("--format", choices=("text", "json", "markdown"), default="text")
     args = parser.parse_args(argv)
+    if args.non_text and (args.text is not None or args.level is not None or args.all_thresholds):
+        parser.error("--non-text cannot be combined with --text, --level or --all-thresholds")
+    args.text = args.text or "normal"
+    args.level = args.level or "AA"
+    policy = "AA non-text (SC 1.4.11)" if args.non_text else f"{args.level} {args.text} text"
     colors = [(args.foreground, args.background)]
     colors.extend((args.foreground, background) for background in args.also_background)
     colors.extend(args.also_pair)
-    required = THRESHOLDS[(args.text, args.level)]
+    required = 3.0 if args.non_text else THRESHOLDS[(args.text, args.level)]
     pairs = []
     try:
         for foreground, background in colors:
@@ -87,6 +94,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.format == "json":
         report = {"threshold": required, "text": args.text,
                   "level": args.level, "passes": passed}
+        if args.non_text:
+            del report["text"]
+            report["criterion"] = "1.4.11"
         if args.all_thresholds:
             report["pairs"] = pairs
         elif len(pairs) == 1:
@@ -97,7 +107,8 @@ def main(argv: list[str] | None = None) -> int:
             report.update(foreground=args.foreground, pairs=pairs)
         print(json.dumps(report, sort_keys=True))
     elif args.format == "markdown":
-        print(f"Declared text-color pairs; WCAG 2.2 {args.level} {args.text} text "
+        description = "Declared non-text color pairs" if args.non_text else "Declared text-color pairs"
+        print(f"{description}; WCAG 2.2 {policy} "
               f"(minimum {required:g}:1). Overall: {'PASS' if passed else 'FAIL'}.")
         print()
         print("| Foreground | Background | Ratio | Selected result |"
@@ -127,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
                 prefix = f"{pair['foreground']} on {pair['background']}: "
             else:
                 prefix = f"On {pair['background']}: " if len(pairs) > 1 else ""
-            print(f"{prefix}Contrast {displayed}:1; WCAG 2.2 {args.level} {args.text} text "
+            print(f"{prefix}Contrast {displayed}:1; WCAG 2.2 {policy} "
                   f"(minimum {required:g}:1): {status}")
             if args.all_thresholds:
                 for check in pair["thresholds"]:

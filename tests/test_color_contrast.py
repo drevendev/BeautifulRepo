@@ -245,6 +245,47 @@ class ContrastCliTests(unittest.TestCase):
         self.assertEqual(invalid.returncode, 2)
         self.assertEqual(invalid.stdout, "")
 
+    def test_non_text_uses_distinct_numeric_policy(self):
+        for foreground, expected in (("#777777", 0), ("#aaaaaa", 1)):
+            with self.subTest(foreground=foreground):
+                run = self.run_cli(foreground, "#ffffff", "--non-text", "--format", "json")
+                self.assertEqual(run.returncode, expected)
+                self.assertEqual(json.loads(run.stdout), {
+                    "criterion": "1.4.11", "level": "AA", "threshold": 3.0,
+                    "ratio": ratio(foreground, "#ffffff"), "passes": expected == 0,
+                })
+        self.assertEqual(self.run_cli("#777777", "#ffffff").returncode, 1)
+
+    def test_non_text_batch_reports_and_exit_status(self):
+        for output in ("text", "markdown", "json"):
+            with self.subTest(output=output):
+                run = self.run_cli("#777777", "#ffffff", "--also-pair", "#aaaaaa", "#ffffff",
+                                   "--non-text", "--format", output)
+                self.assertEqual(run.returncode, 1)
+                if output == "json":
+                    report = json.loads(run.stdout)
+                    self.assertEqual(report["criterion"], "1.4.11")
+                    self.assertEqual([pair["passes"] for pair in report["pairs"]], [True, False])
+                else:
+                    self.assertIn("AA non-text (SC 1.4.11)", run.stdout)
+                    self.assertIn("PASS", run.stdout)
+                    self.assertIn("FAIL", run.stdout)
+                    self.assertNotIn("normal text", run.stdout)
+
+    def test_non_text_rejects_text_only_options(self):
+        for options in (("--text", "normal"), ("--level", "AA"), ("--all-thresholds",)):
+            with self.subTest(options=options):
+                run = self.run_cli("#000000", "#ffffff", "--non-text", *options)
+                self.assertEqual(run.returncode, 2)
+                self.assertEqual(run.stdout, "")
+                self.assertIn("--non-text cannot be combined", run.stderr)
+
+    def test_non_text_invalid_batch_has_no_partial_report(self):
+        run = self.run_cli("#000000", "#ffffff", "--non-text", "--also-background", "#fff",
+                           "--format", "markdown")
+        self.assertEqual(run.returncode, 2)
+        self.assertEqual(run.stdout, "")
+
 
 if __name__ == "__main__":
     unittest.main()
