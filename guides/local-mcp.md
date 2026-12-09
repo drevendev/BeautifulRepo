@@ -376,7 +376,7 @@ host trial below. Do not compare a newer preview with that older server.
    Use a disposable synthetic checkout first, and keep it unchanged during
    comparison. Do not execute code from the target.
 2. Run the full preview with the recorded values. For example, from the
-   reviewed server checkout in a POSIX shell (replace both paths; keep the
+   reviewed server checkout in a POSIX shell (replace the absolute paths; keep the
    report outside the scanned tree):
 
    ```bash
