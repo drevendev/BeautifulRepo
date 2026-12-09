@@ -64,6 +64,24 @@ def direct_cli_receipt(root: Path, tool_name: str, *,
     return record, completed.returncode
 
 
+def assert_offline_suite(root: Path, profile: str, expected: dict) -> None:
+    """Compare the public SDK-free baseline command with actual wire evidence."""
+    code = max(record["exit_code"] for record in expected.values())
+    completed = subprocess.run(
+        [sys.executable, "-I", "-B", str(SERVER), "--root", str(root),
+         "--profile", profile, "--check-all"],
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        timeout=120, check=False,
+    )
+    if completed.returncode != code or completed.stderr:
+        raise AssertionError("offline suite process exit or stderr differs")
+    if json.loads(completed.stdout.decode("utf-8")) != {
+        "schema_version": 1, "requested_profile": profile,
+        "exit_code": code, "results": expected,
+    }:
+        raise AssertionError("offline suite evidence differs from wire results")
+
+
 def snapshot(root: Path) -> dict[str, str]:
     """Detect additions/deletions as well as changed file contents."""
     return {
@@ -514,6 +532,7 @@ async def probe_wire(root: Path, *, expected_exits: dict[str, int],
         return result
 
     exits = {}
+    wire_results = {}
     try:
         if modern:
             initialized = await request("server/discover", {})
@@ -552,6 +571,8 @@ async def probe_wire(root: Path, *, expected_exits: dict[str, int],
                     or direct_exit != expected_exits[name]):
                 raise AssertionError(f"{name}: wire evidence differs from direct CLI")
             exits[name] = direct_exit
+            wire_results[name] = reply["structuredContent"]
+        assert_offline_suite(root, profile, wire_results)
 
         profile_override = "not_exercised"
         if profile != "public":
@@ -637,6 +658,7 @@ async def probe_wire(root: Path, *, expected_exits: dict[str, int],
             parked = root.parent / "wire-temporarily-absent-repository"
             root.rename(parked)
             try:
+                absent_results = {}
                 for name, check in CHECKS.items():
                     reply = await request("tools/call", {"name": name, "arguments": {}})
                     expected = {
@@ -649,6 +671,8 @@ async def probe_wire(root: Path, *, expected_exits: dict[str, int],
                     if (reply.get("isError", False)
                             or reply.get("structuredContent") != expected):
                         raise AssertionError(f"{name}: wire missing-root evidence differs")
+                    absent_results[name] = reply["structuredContent"]
+                assert_offline_suite(root, profile, absent_results)
                 # Bundled guidance is independent of the configured target.
                 absent_resource = await request("resources/read", {"uri": uri})
                 if absent_resource["contents"] != contents:
@@ -688,6 +712,8 @@ async def probe_wire(root: Path, *, expected_exits: dict[str, int],
         "fixture": fixture, "protocol_version": version,
         "direct_cli_evidence_equal": True, "fixture_files_unchanged": True,
         "tool_exits": exits,
+        "offline_suite_evidence_equal": True,
+        "offline_suite_missing_root_equal": root_recovery_verified,
         "bundled_checklist_equal": contents[0]["text"] == expected_text,
         "readiness_prompt_role": messages[0]["role"],
         "readiness_prompt_fragments_validated": len(required),
