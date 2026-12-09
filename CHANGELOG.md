@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Add an optional SDK-free MCP target metadata preflight command, with fixed
+  refusal reasons and explicit separation from checker and host acceptance.
+
 - Show all four numeric WCAG text contrast thresholds per declared pair on
   request without changing the selected exit policy or default report shapes.
 
