@@ -315,6 +315,32 @@ still rechecks the tree on every tool call. Do not put `--preflight-only`
 in host registration arguments: it deliberately exits instead of serving.
 The older immutable trial pin below does not support this option.
 
+### Preview one actual tool result without a host (development checkout only)
+
+After metadata admission, preview the same bounded checker result that the
+MCP adapter returns to a host. Unlike preflight, this reads eligible target
+documents and invokes the bundled offline checker. The SDK is not required.
+
+```bash
+python -I integrations/mcp_server.py --root /absolute/path/to/repository --check-only check_documentation_links
+```
+
+Choose exactly one of `audit_repository`, `check_documentation_links` or
+`check_html_navigation`. For the entry-point audit, use the same startup
+`--profile public|private|internal` as the intended host configuration;
+the link checkers remain profile-independent. Standard output contains one
+JSON tool result. Exit 0 means complete evidence without a failing checker
+exit (not a quality score), 1 means complete link-check evidence with
+diagnostics, and 2 means incomplete evidence, including a refused root.
+Invalid command-line arguments still produce normal argparse errors.
+
+Use the JSON locally to distinguish checker behavior from connection or host
+problems. It may contain sensitive repository findings: review them before
+sharing. This is not a wire response, SDK compatibility test or real host
+receipt. Do not combine with `--preflight-only` or include either option in
+host registration arguments. The older immutable trial pin does not
+support this preview.
+
 ## Local use versus directory distribution
 
 **Submission requirements reviewed 2026-11-07; no submission made.**
