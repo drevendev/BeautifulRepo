@@ -826,8 +826,8 @@ class OfflineToolPreviewTests(unittest.TestCase):
                         code, report = self.invoke(root, tool, "private")
                         self.assertEqual(report, adapter.run_check(root, tool, "private"))
                         self.assertEqual(report["state"], "complete")
-                        self.assertEqual(code, markdown_exit if tool ==
-                                         "check_documentation_links" else 0)
+                        self.assertEqual(code, 0 if tool ==
+                                         "audit_repository" else markdown_exit)
                         if tool == "audit_repository":
                             self.assertEqual(report["evidence"]["report"]["profile"],
                                              "private")
