@@ -210,5 +210,41 @@ class ContrastCliTests(unittest.TestCase):
         })
 
 
+    def test_markdown_single_pair_for_review(self):
+        run = self.run_cli("#000000", "#ffffff", "--format", "markdown")
+        self.assertEqual(run.returncode, 0)
+        self.assertIn("Overall: PASS.", run.stdout)
+        self.assertIn("| `#000000` | `#ffffff` | 21.0000:1 | PASS |", run.stdout)
+        self.assertIn("not rendered accessibility conformance", run.stdout)
+
+    def test_markdown_batch_keeps_order_and_precise_threshold(self):
+        run = self.run_cli("#cd25c5", "#ffffff", "--also-pair", "#ffffff", "#000000",
+                           "--format", "markdown")
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("Overall: FAIL.", run.stdout)
+        rows = [line for line in run.stdout.splitlines() if line.startswith("| `")]
+        self.assertEqual(rows, [
+            f"| `#cd25c5` | `#ffffff` | {ratio('#cd25c5', '#ffffff')}:1 | FAIL |",
+            "| `#ffffff` | `#000000` | 21.0000:1 | PASS |",
+        ])
+
+    def test_markdown_all_thresholds_keep_selected_exit_policy(self):
+        run = self.run_cli("#777777", "#ffffff", "--text", "large",
+                           "--all-thresholds", "--format", "markdown")
+        self.assertEqual(run.returncode, 0)
+        self.assertIn("AA normal | AA large | AAA normal | AAA large |", run.stdout)
+        self.assertIn("| PASS | FAIL | PASS | FAIL | FAIL |", run.stdout)
+
+    def test_markdown_shared_foreground_and_invalid_batch(self):
+        run = self.run_cli("#000000", "#ffffff", "--also-background", "#eeeeee",
+                           "--format", "markdown")
+        self.assertEqual(run.returncode, 0)
+        self.assertIn("| `#000000` | `#eeeeee` |", run.stdout)
+        invalid = self.run_cli("#000000", "#ffffff", "--also-background", "#fff",
+                               "--format", "markdown")
+        self.assertEqual(invalid.returncode, 2)
+        self.assertEqual(invalid.stdout, "")
+
+
 if __name__ == "__main__":
     unittest.main()
