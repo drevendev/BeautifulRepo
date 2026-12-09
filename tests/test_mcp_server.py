@@ -858,6 +858,79 @@ class OfflineToolPreviewTests(unittest.TestCase):
             checker.assert_not_called()
 
 
+
+class OfflineToolSuiteTests(unittest.TestCase):
+    def invoke(self, root, profile="public"):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with (contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr),
+              mock.patch.object(adapter, "make_server") as server):
+            code = adapter.main(["--root", str(root), "--check-all", "--profile", profile])
+            server.assert_not_called()
+        self.assertEqual(stderr.getvalue(), "")
+        return code, json.loads(stdout.getvalue())
+
+    def test_suite_matches_individual_tools_with_real_bundle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            readme = root / "README.md"
+            for before, expected_exit in (
+                    (b"# Example\n", 0),
+                    (b"# Example\n\n[Missing](missing.md)\n", 1)):
+                readme.write_bytes(before)
+                with self.subTest(expected_exit=expected_exit):
+                    code, report = self.invoke(root, "internal")
+                    expected = {name: adapter.run_check(root, name, "internal")
+                                for name in adapter.CHECKS}
+                    self.assertEqual(report, {
+                        "schema_version": 1, "requested_profile": "internal",
+                        "exit_code": expected_exit, "results": expected,
+                    })
+                    self.assertEqual(code, expected_exit)
+                    self.assertEqual(readme.read_bytes(), before)
+                    self.assertEqual(list(root.iterdir()), [readme])
+
+    def test_incomplete_precedes_diagnostics_without_stopping_other_tools(self):
+        names = list(adapter.CHECKS)
+        results = [
+            {"state": "incomplete", "exit_code": 2},
+            {"state": "complete", "exit_code": 1},
+            {"state": "complete", "exit_code": 0},
+        ]
+        with mock.patch.object(adapter, "run_check", side_effect=results) as checker:
+            code, report = self.invoke(Path("unused"), "private")
+        self.assertEqual(code, 2)
+        self.assertEqual(report["exit_code"], 2)
+        self.assertEqual(report["results"], dict(zip(names, results)))
+        self.assertEqual(checker.call_args_list, [
+            mock.call(Path("unused"), name, "private") for name in names
+        ])
+
+    def test_refused_root_keeps_all_three_incomplete_results(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = Path(tmp).resolve() / "missing"
+            with mock.patch.object(adapter, "_bounded_run") as checker:
+                code, report = self.invoke(missing)
+            checker.assert_not_called()
+            self.assertEqual(code, 2)
+            self.assertEqual(set(report["results"]), set(adapter.CHECKS))
+            for result in report["results"].values():
+                self.assertEqual(result["state"], "incomplete")
+                self.assertEqual(result["exit_code"], 2)
+                self.assertNotIn("evidence", result)
+            self.assertNotIn(str(missing), json.dumps(report))
+
+    def test_suite_mode_is_mutually_exclusive(self):
+        for extra in (["--preflight-only"], ["--check-only", "audit_repository"]):
+            with (self.subTest(extra=extra), contextlib.redirect_stderr(io.StringIO()),
+                  mock.patch.object(adapter, "run_check") as checker,
+                  mock.patch.object(adapter, "make_server") as server):
+                with self.assertRaises(SystemExit) as exc:
+                    adapter.main(["--root", ".", "--check-all", *extra])
+                self.assertEqual(exc.exception.code, 2)
+                checker.assert_not_called()
+                server.assert_not_called()
+
+
 class ToolSurfaceTests(unittest.TestCase):
     def test_three_argument_free_read_only_tools_are_registered(self):
         registrations = {}
