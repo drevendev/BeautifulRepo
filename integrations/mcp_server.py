@@ -414,12 +414,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", required=True, help="absolute path to one stable repository")
     parser.add_argument("--profile", choices=PROFILES, default="public",
                         help="maintainer-selected entry-point audience; fixed for this server")
+    parser.add_argument("--preflight-only", action="store_true",
+                        help="check root and source metadata, then exit without starting MCP")
     args = parser.parse_args(argv)
     try:
         root = allowed_root(args.root)
     except ValueError as exc:
         print(f"BeautifulRepo MCP: {exc}", file=sys.stderr)
         return 2
+    if args.preflight_only:
+        problem = _source_tree_problem(root)
+        if problem is not None:
+            print(f"BeautifulRepo MCP preflight incomplete: {problem}", file=sys.stderr)
+            return 2
+        print("BeautifulRepo MCP preflight passed (metadata only; SDK and host not tested).")
+        return 0
     try:
         server = make_server(root, args.profile)
     except ImportError:
