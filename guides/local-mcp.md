@@ -295,6 +295,26 @@ coverage boundaries.
 The checkers do not execute target code or fetch external links. MCP clients
 and model hosts **may transmit returned findings to their providers**.
 
+### Diagnose the configured target before starting a host (development checkout only)
+
+In a reviewed development checkout containing this option, run the same
+metadata preflight used by the server's tools without installing the SDK
+or starting a protocol session (replace the absolute path):
+
+```bash
+python -I integrations/mcp_server.py --root /absolute/path/to/repository --preflight-only
+```
+
+Exit 0 prints a metadata-only pass; exit 2 reports a refused root or
+incomplete metadata scan on stderr. For example, an oversized Markdown
+source produces the fixed per-file byte-limit reason rather than its path.
+This command neither reads document contents nor invokes the audit bundle.
+It does not establish that the checkers, SDK, client, or model work, and
+does not guarantee that the tree will remain unchanged. The running server
+still rechecks the tree on every tool call. Do not put `--preflight-only`
+in host registration arguments: it deliberately exits instead of serving.
+The older immutable trial pin below does not support this option.
+
 ## Local use versus directory distribution
 
 **Submission requirements reviewed 2026-11-07; no submission made.**
