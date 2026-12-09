@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Preview one bounded MCP tool result as JSON without the SDK or a host,
+  preserving checker exit codes and incomplete evidence.
+
 - Add an optional SDK-free MCP target metadata preflight command, with fixed
   refusal reasons and explicit separation from checker and host acceptance.
 
