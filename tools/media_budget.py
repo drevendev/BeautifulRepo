@@ -60,9 +60,22 @@ def directory_totals(sizes: list[tuple[str, int]]) -> list[dict[str, object]]:
                 groups.items(), key=lambda item: (-item[1][1], item[0]))]
 
 
+def extension_totals(sizes: list[tuple[str, int]]) -> list[dict[str, object]]:
+    """Group already-inventoried files by lowercase filename extension."""
+    groups: dict[str, tuple[int, int]] = {}
+    for path, size in sizes:
+        extension = Path(path).suffix.lower()
+        count, total = groups.get(extension, (0, 0))
+        groups[extension] = count + 1, total + size
+    return [dict(extension=extension, files=count, bytes=total)
+            for extension, (count, total) in sorted(
+                groups.items(), key=lambda item: (-item[1][1], item[0]))]
+
+
 def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
             group_by_directory: bool = False, largest_count: int = 5,
-            max_directory_bytes: int | None = None) -> dict[str, object]:
+            max_directory_bytes: int | None = None,
+            group_by_extension: bool = False) -> dict[str, object]:
     """Inventory file *metadata* only; redirects are never followed.
 
     A non-regular media path, an unreadable directory, or a scan limit produces
@@ -82,6 +95,8 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
         report["max_directory_bytes"] = max_directory_bytes
     if group_by_directory or max_directory_bytes is not None:
         report["by_directory"] = []
+    if group_by_extension:
+        report["by_extension"] = []
     errors: list[str] = []
     findings: list[dict[str, object]] = []
     sizes: list[tuple[str, int]] = []
@@ -162,6 +177,8 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
                 if int(group["bytes"]) > max_directory_bytes:
                     findings.append({"rule": "directory_budget", "path": group["directory"],
                                      "bytes": group["bytes"]})
+    if group_by_extension:
+        report["by_extension"] = extension_totals(sizes)
     findings.sort(key=lambda f: (str(f["rule"]), str(f["path"])))
     report.update(
         status="incomplete" if errors else "findings" if findings else "ok",
@@ -187,10 +204,13 @@ def main(argv: list[str] | None = None) -> int:
                         help=f"list up to N largest images (0-{MAX_ENTRIES}, default: 5)")
     parser.add_argument("--group-by-directory", action="store_true",
                         help="include totals by top-level directory (root files use .)")
+    parser.add_argument("--group-by-extension", action="store_true",
+                        help="include totals by lowercase image filename extension")
     parser.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
     report = inspect(args.root, args.max_file_kib * KIB, args.max_total_kib * KIB,
                      group_by_directory=args.group_by_directory, largest_count=args.largest,
+                     group_by_extension=args.group_by_extension,
                      max_directory_bytes=(args.max_directory_kib * KIB
                                           if args.max_directory_kib is not None else None))
     if args.format == "json":
@@ -206,6 +226,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  largest: {ascii(item['path'])} ({item['bytes']} bytes)")
         for item in report.get("by_directory", []):
             print(f"  directory: {ascii(item['directory'])} "
+                  f"({item['files']} files, {item['bytes']} bytes)")
+        for item in report.get("by_extension", []):
+            print(f"  extension: {item['extension']} "
                   f"({item['files']} files, {item['bytes']} bytes)")
     return {"ok": 0, "findings": 1, "incomplete": 2}[str(report["status"])]
 
