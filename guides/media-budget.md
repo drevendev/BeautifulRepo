@@ -105,6 +105,24 @@ file and total budgets still apply independently. Incomplete inventories retain
 exit 2 and show only observed groups and findings. The directory limit is off by
 default; choose it locally, not as a platform requirement.
 
+## Identify filename extensions contributing the most bytes
+
+Use an optional breakdown to prioritize image-format review, for example when
+large GIF files account for most of a demo directory's size:
+
+```sh
+python -I tools/media_budget.py --root . --group-by-extension --group-by-directory --format json
+```
+
+The `by_extension` array contains `extension`, `files` and `bytes` for each
+observed lowercase filename extension, sorted by descending bytes then
+extension. Uppercase and lowercase suffixes are combined; `.jpg` and
+`.jpeg` remain separate filename suffixes. The grouping does not detect
+actual encoding or recommend conversion automatically. It shares the same
+inventory, exclusion rules and partial-result boundaries as the directory
+breakdown; budgets and exit codes are unchanged. Without the flag the
+existing report is unchanged.
+
 ## Check that the checkout represents what you intend to measure
 
 The tool scans the filesystem, not the Git index. Untracked and Git-ignored
