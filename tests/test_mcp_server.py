@@ -900,7 +900,7 @@ class OfflineToolSuiteTests(unittest.TestCase):
             code, report = self.invoke(Path("unused"), "private")
         self.assertEqual(code, 2)
         self.assertEqual(report["exit_code"], 2)
-        self.assertEqual(report["results"], dict(zip(names, results)))
+        self.assertEqual(report["results"], dict(zip(names, results, strict=True)))
         self.assertEqual(checker.call_args_list, [
             mock.call(Path("unused"), name, "private") for name in names
         ])
