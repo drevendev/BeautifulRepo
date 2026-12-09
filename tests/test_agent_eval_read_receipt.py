@@ -262,27 +262,29 @@ class ReceiptTests(unittest.TestCase):
         spec.loader.exec_module(module)
         original_lstat = Path.lstat
 
-        for redirected, label, expected in (
-            (parent, "fixture", "fixture parent must not be a Windows reparse point"),
-            (file, "fixture", "fixture must not be a Windows reparse point"),
-        ):
-            with self.subTest(redirected=str(redirected)):
-                def tagged_lstat(path, redirected=redirected):
-                    info = original_lstat(path)
-                    if path == redirected:
-                        return SimpleNamespace(st_mode=info.st_mode,
-                                               st_file_attributes=0x400)
-                    return info
+        for label in ("fixture", "receipt"):
+            for redirected, expected in (
+                (parent, f"{label} parent must not be a Windows reparse point"),
+                (file, f"{label} must not be a Windows reparse point"),
+            ):
+                with self.subTest(label=label, redirected=str(redirected)):
+                    def tagged_lstat(path, redirected=redirected):
+                        info = original_lstat(path)
+                        if path == redirected:
+                            return SimpleNamespace(st_mode=info.st_mode,
+                                                   st_file_attributes=0x400)
+                        return info
 
-                with mock.patch.object(module.stat, "FILE_ATTRIBUTE_REPARSE_POINT",
-                                       0x400, create=True):
-                    with mock.patch.object(Path, "lstat", tagged_lstat):
-                        with mock.patch.object(
-                            Path, "read_bytes",
-                            side_effect=AssertionError("redirected file was read")
-                        ):
-                            with self.assertRaisesRegex(ValueError, expected):
-                                module._text_file(file, label)
+                    with mock.patch.object(module.stat, "FILE_ATTRIBUTE_REPARSE_POINT",
+                                           0x400, create=True):
+                        with mock.patch.object(Path, "lstat", tagged_lstat):
+                            with mock.patch.object(
+                                Path, "open",
+                                side_effect=AssertionError("redirected file was opened")
+                            ) as opened:
+                                with self.assertRaisesRegex(ValueError, expected):
+                                    module._text_file(file, label)
+                                opened.assert_not_called()
 
     def test_unredirected_lexical_dotdot_parent_remains_usable(self):
         ordinary = self.home / "ordinary"

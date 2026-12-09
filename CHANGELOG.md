@@ -1440,6 +1440,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Restore the no-open regression guard for simulated Windows reparse points in
+  the agent-eval read-receipt checker, covering both fixture and receipt inputs.
+
 - Bound reads of agent-eval fixture and receipt files to the existing size
   limit plus one detection byte, including growth after the size preflight.
 
