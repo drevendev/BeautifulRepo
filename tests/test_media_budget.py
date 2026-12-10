@@ -335,6 +335,57 @@ class MediaBudgetTests(unittest.TestCase):
         self.assertIn("extension limit: .gif (1024 bytes)", text_run.stdout)
         self.assertIn("extension_budget '.gif': 1025 bytes", text_run.stdout)
 
+    def combined_budget_fixture(self):
+        for name, size in (("assets/a.PNG", 3072), ("assets/b.gif", 1025),
+                           ("c.webp", 2049)):
+            self.put(name, size)
+        return ("--max-file-kib", "2", "--max-total-kib", "4",
+                "--max-directory-kib", "2", "--max-extension-kib", "2",
+                "--extension-limit", ".png=3", "--extension-limit", ".gif=1")
+
+    def test_combined_budgets_keep_override_and_fallback_findings_independent(self):
+        run = self.check(*self.combined_budget_fixture())
+        self.assertEqual(run.returncode, 1, run.stderr)
+        data = json.loads(run.stdout)
+        self.assertEqual(data["status"], "findings")
+        self.assertEqual(data["files"], 3)
+        self.assertEqual(data["total_bytes"], 6146)
+        self.assertEqual(data["findings"], [
+            {"rule": "directory_budget", "path": ".", "bytes": 2049},
+            {"rule": "directory_budget", "path": "assets", "bytes": 4097},
+            {"rule": "extension_budget", "path": ".gif", "bytes": 1025},
+            {"rule": "extension_budget", "path": ".webp", "bytes": 2049},
+            {"rule": "file_budget", "path": "assets/a.PNG", "bytes": 3072},
+            {"rule": "file_budget", "path": "c.webp", "bytes": 2049},
+            {"rule": "total_budget", "path": "", "bytes": 6146},
+        ])
+        self.assertEqual(data["by_directory"], [
+            {"directory": "assets", "files": 2, "bytes": 4097},
+            {"directory": ".", "files": 1, "bytes": 2049},
+        ])
+        self.assertEqual(data["by_extension"], [
+            {"extension": ".png", "files": 1, "bytes": 3072},
+            {"extension": ".webp", "files": 1, "bytes": 2049},
+            {"extension": ".gif", "files": 1, "bytes": 1025},
+        ])
+        self.assertEqual(data["extension_limits_bytes"], {".gif": 1024, ".png": 3072})
+
+    def test_combined_budgets_keep_incomplete_precedence_and_all_known_findings(self):
+        flags = self.combined_budget_fixture()
+        baseline = self.check(*flags)
+        self.assertEqual(baseline.returncode, 1, baseline.stderr)
+        data = json.loads(baseline.stdout)
+        # A redirect makes the inventory incomplete without hiding known
+        # violations or changing the totals of the regular files.
+        try:
+            (self.root / "alias.png").symlink_to(self.root / "assets/a.PNG")
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable")
+        partial = self.check(*flags)
+        self.assertEqual(partial.returncode, 2, partial.stderr)
+        expected = dict(data, status="incomplete", errors=["Skipped redirect: alias.png"])
+        self.assertEqual(json.loads(partial.stdout), expected)
+
     def test_specific_extension_limits_reject_invalid_and_duplicate_input(self):
         for args in ((".gif=0",), (".unknown=1",), ("gif=1",), (".gif",),
                      (".png=1.5",), (".png=1000001",), (".gif=1", ".GIF=2")):

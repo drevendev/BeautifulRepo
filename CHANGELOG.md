@@ -1144,6 +1144,9 @@ keep their original themed headings.
 
 ### Changed
 
+- Cover interacting file, total, directory and filename-extension image budgets,
+  including override boundaries and preservation of findings in incomplete scans.
+
 - Cover non-text contrast pairs immediately above and below 3:1 across all
   report formats, and verify shared-foreground adjacent-color batch results.
 
