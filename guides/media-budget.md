@@ -120,8 +120,24 @@ extension. Uppercase and lowercase suffixes are combined; `.jpg` and
 `.jpeg` remain separate filename suffixes. The grouping does not detect
 actual encoding or recommend conversion automatically. It shares the same
 inventory, exclusion rules and partial-result boundaries as the directory
-breakdown; budgets and exit codes are unchanged. Without the flag the
-existing report is unchanged.
+breakdown; grouping alone leaves budgets and exit codes unchanged.
+
+To enforce one locally chosen cap per observed filename extension, use:
+
+```sh
+python -I tools/media_budget.py --root . --max-extension-kib 2048 --format json
+```
+
+This automatically includes `by_extension` and `max_extension_bytes` in JSON.
+For example, two 600 KiB PNG files in different directories exceed a 1024 KiB
+extension budget even when each meets the file and directory limits. A group
+exactly at its threshold passes. Each over-budget group produces one
+`extension_budget` finding whose `path` is the lowercase suffix, not a file.
+`.jpg` and `.jpeg` remain separate groups. File, directory and total budgets
+continue to apply independently. Partial inventories retain exit 2; the
+reported findings and groups describe only counted files. The extension
+budget is off by default and is not an encoding or web-performance check.
+Without grouping or this budget, the existing report is unchanged.
 
 ## Check that the checkout represents what you intend to measure
 
