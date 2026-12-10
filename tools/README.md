@@ -949,6 +949,11 @@ the inventory totals, findings or exit status. The optional
 image encodings) without changing budgets or exit status. The opt-in
 `--max-extension-kib` applies one advisory limit to each observed suffix,
 automatically includes the breakdown, and reports `extension_budget` findings.
+Use repeatable `--extension-limit .gif=512` for a specific suffix in KiB.
+It overrides the common extension cap if supplied; without a common cap,
+unlisted suffixes have no extension budget. JSON adds `extension_limits_bytes`
+for explicit limits, even when those suffixes are absent from the checkout.
+Suffixes are case-insensitive, and duplicate or unsupported suffixes are errors.
 Incomplete scans still exit 2. For a practical keep/re-export
 decision, see [image weight and evidence](../guides/media-budget.md).
 
