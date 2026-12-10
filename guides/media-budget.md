@@ -137,7 +137,25 @@ exactly at its threshold passes. Each over-budget group produces one
 continue to apply independently. Partial inventories retain exit 2; the
 reported findings and groups describe only counted files. The extension
 budget is off by default and is not an encoding or web-performance check.
-Without grouping or this budget, the existing report is unchanged.
+Without grouping or any extension budget, the existing report is unchanged.
+
+To give an animated-demo suffix a stricter cap while allowing more PNG
+screenshots, choose explicit overrides (illustrative project policy):
+
+```sh
+python -I tools/media_budget.py --root . --max-extension-kib 2048 --extension-limit .gif=512 --extension-limit .png=4096 --format json
+```
+
+Repeat `--extension-limit .EXT=KIB` for distinct supported suffixes. The
+specific threshold replaces the common extension threshold only for that
+suffix; without the common threshold, unlisted suffixes are unconstrained
+by extension budgets. Per-file, directory and total budgets still apply.
+Use a leading dot, a positive integer KiB amount and a supported suffix;
+case-insensitive duplicates are refused rather than silently overwritten.
+An absent suffix contributes no group or finding. JSON includes
+`extension_limits_bytes`, mapping explicitly configured lowercase suffixes to
+their byte thresholds, even for an incomplete scan. Text lists explicit limits.
+These are filename policies, not evidence that a file is encoded as that format.
 
 ## Check that the checkout represents what you intend to measure
 

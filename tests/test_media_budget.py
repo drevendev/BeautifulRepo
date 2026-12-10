@@ -298,6 +298,65 @@ class MediaBudgetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             inspect(self.root, 1024, 2048, max_extension_bytes=0)
 
+    def test_specific_extension_limits_override_fallback_and_keep_other_budgets(self):
+        for name, size in (("a.GIF", 1025), ("b.png", 2048), ("c.webp", 1025),
+                           ("nested/d.jpeg", 1024)):
+            self.put(name, size)
+        run = self.check("--max-extension-kib", "1",
+                         "--extension-limit", ".PNG=2",
+                         "--extension-limit", ".jpeg=1")
+        self.assertEqual(run.returncode, 1, run.stderr)
+        result = json.loads(run.stdout)
+        self.assertEqual(result["extension_limits_bytes"], {".png": 2048, ".jpeg": 1024})
+        self.assertEqual(result["max_extension_bytes"], 1024)
+        self.assertEqual(result["findings"], [
+            {"rule": "extension_budget", "path": ".gif", "bytes": 1025},
+            {"rule": "extension_budget", "path": ".webp", "bytes": 1025},
+        ])
+        self.assertEqual(len(result["by_extension"]), 4)
+
+    def test_specific_extension_limit_without_fallback_and_text_report(self):
+        self.put("a.gif", 1025)
+        self.put("b.png", 2048)
+        run = self.check("--extension-limit", ".gif=1", "--extension-limit", ".svg=2")
+        self.assertEqual(run.returncode, 1, run.stderr)
+        data = json.loads(run.stdout)
+        self.assertNotIn("max_extension_bytes", data)
+        self.assertEqual(data["findings"], [
+            {"rule": "extension_budget", "path": ".gif", "bytes": 1025},
+        ])
+        self.assertEqual(data["extension_limits_bytes"], {".gif": 1024, ".svg": 2048})
+        text_run = subprocess.run(
+            [sys.executable, "-I", str(ROOT / "tools/media_budget.py"),
+             "--root", str(self.root), "--extension-limit", ".gif=1"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(text_run.returncode, 1, text_run.stderr)
+        self.assertIn("extension limit: .gif (1024 bytes)", text_run.stdout)
+        self.assertIn("extension_budget '.gif': 1025 bytes", text_run.stdout)
+
+    def test_specific_extension_limits_reject_invalid_and_duplicate_input(self):
+        for args in ((".gif=0",), (".unknown=1",), ("gif=1",), (".gif",),
+                     (".png=1.5",), (".png=1000001",), (".gif=1", ".GIF=2")):
+            with self.subTest(args=args):
+                flags = [part for arg in args for part in ("--extension-limit", arg)]
+                run = self.check(*flags)
+                self.assertEqual(run.returncode, 2)
+                self.assertEqual(run.stdout, "")
+                self.assertTrue(run.stderr)
+        for limits in ({".unknown": 1}, {".gif": 0}, {".GIF": 1}, {".png": True}):
+            with self.subTest(limits=limits), self.assertRaises(ValueError):
+                inspect(self.root, 1024, 2048, extension_limits_bytes=limits)
+
+    def test_specific_extension_limits_keep_incomplete_result_and_empty_groups(self):
+        self.root = self.root / "missing"
+        run = self.check("--extension-limit", ".gif=1")
+        self.assertEqual(run.returncode, 2, run.stderr)
+        result = json.loads(run.stdout)
+        self.assertEqual(result["status"], "incomplete")
+        self.assertEqual(result["by_extension"], [])
+        self.assertEqual(result["extension_limits_bytes"], {".gif": 1024})
+
     def test_grouped_incomplete_report_is_partial(self):
         self.put("assets/kept.png", 2048)
         try:

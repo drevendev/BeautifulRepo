@@ -29,6 +29,14 @@ def _positive_kib(value: str) -> int:
     return number
 
 
+def _extension_limit(value: str) -> tuple[str, int]:
+    extension, separator, amount = value.partition("=")
+    extension = extension.lower()
+    if not separator or extension not in IMAGE_EXTENSIONS:
+        raise argparse.ArgumentTypeError("extension limit must use a supported suffix, e.g. .gif=512")
+    return extension, _positive_kib(amount)
+
+
 def _largest_count(value: str) -> int:
     try:
         count = int(value)
@@ -76,7 +84,8 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
             group_by_directory: bool = False, largest_count: int = 5,
             max_directory_bytes: int | None = None,
             group_by_extension: bool = False,
-            max_extension_bytes: int | None = None) -> dict[str, object]:
+            max_extension_bytes: int | None = None,
+            extension_limits_bytes: dict[str, int] | None = None) -> dict[str, object]:
     """Inventory file *metadata* only; redirects are never followed.
 
     A non-regular media path, an unreadable directory, or a scan limit produces
@@ -89,6 +98,10 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
         raise ValueError("directory budget must be positive")
     if max_extension_bytes is not None and max_extension_bytes <= 0:
         raise ValueError("extension budget must be positive")
+    limits = dict(extension_limits_bytes or {})
+    for extension, limit in limits.items():
+        if extension not in IMAGE_EXTENSIONS or type(limit) is not int or limit <= 0:
+            raise ValueError("extension limits require lowercase supported suffixes and positive integer bytes")
     report: dict[str, object] = {
         "status": "incomplete", "files": 0, "total_bytes": 0,
         "max_file_bytes": max_file_bytes, "max_total_bytes": max_total_bytes,
@@ -100,7 +113,9 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
         report["by_directory"] = []
     if max_extension_bytes is not None:
         report["max_extension_bytes"] = max_extension_bytes
-    if group_by_extension or max_extension_bytes is not None:
+    if limits:
+        report["extension_limits_bytes"] = limits
+    if group_by_extension or max_extension_bytes is not None or limits:
         report["by_extension"] = []
     errors: list[str] = []
     findings: list[dict[str, object]] = []
@@ -185,11 +200,11 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
     if "by_extension" in report:
         groups = extension_totals(sizes)
         report["by_extension"] = groups
-        if max_extension_bytes is not None:
-            for group in groups:
-                if int(group["bytes"]) > max_extension_bytes:
-                    findings.append({"rule": "extension_budget", "path": group["extension"],
-                                     "bytes": group["bytes"]})
+        for group in groups:
+            limit = limits.get(str(group["extension"]), max_extension_bytes)
+            if limit is not None and int(group["bytes"]) > limit:
+                findings.append({"rule": "extension_budget", "path": group["extension"],
+                                 "bytes": group["bytes"]})
     findings.sort(key=lambda f: (str(f["rule"]), str(f["path"])))
     report.update(
         status="incomplete" if errors else "findings" if findings else "ok",
@@ -213,6 +228,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="optional budget per top-level directory or root-file group in KiB")
     parser.add_argument("--max-extension-kib", type=_positive_kib,
                         help="optional budget per lowercase image filename extension in KiB")
+    parser.add_argument("--extension-limit", type=_extension_limit, action="append",
+                        default=[], metavar=".EXT=KIB",
+                        help="override the budget for a specific suffix; repeat for different suffixes")
     parser.add_argument("--largest", type=_largest_count, default=5, metavar="N",
                         help=f"list up to N largest images (0-{MAX_ENTRIES}, default: 5)")
     parser.add_argument("--group-by-directory", action="store_true",
@@ -221,9 +239,15 @@ def main(argv: list[str] | None = None) -> int:
                         help="include totals by lowercase image filename extension")
     parser.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
+    limits = {}
+    for extension, amount in args.extension_limit:
+        if extension in limits:
+            parser.error(f"duplicate extension limit: {extension}")
+        limits[extension] = amount * KIB
     report = inspect(args.root, args.max_file_kib * KIB, args.max_total_kib * KIB,
                      group_by_directory=args.group_by_directory, largest_count=args.largest,
                      group_by_extension=args.group_by_extension,
+                     extension_limits_bytes=limits,
                      max_extension_bytes=(args.max_extension_kib * KIB
                                           if args.max_extension_kib is not None else None),
                      max_directory_bytes=(args.max_directory_kib * KIB
@@ -242,6 +266,8 @@ def main(argv: list[str] | None = None) -> int:
         for item in report.get("by_directory", []):
             print(f"  directory: {ascii(item['directory'])} "
                   f"({item['files']} files, {item['bytes']} bytes)")
+        for extension, limit in sorted(report.get("extension_limits_bytes", {}).items()):
+            print(f"  extension limit: {extension} ({limit} bytes)")
         for item in report.get("by_extension", []):
             print(f"  extension: {item['extension']} "
                   f"({item['files']} files, {item['bytes']} bytes)")
