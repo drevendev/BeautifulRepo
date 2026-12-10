@@ -79,3 +79,33 @@ export function assessM3Keyboard(observation) {
   }
   return { passed: problems.length === 0, problems };
 }
+
+/**
+ * Walk a bounded native Tab route; the caller supplies the actual keypress and
+ * observed active element. Pinned mode is exact. Live mode records additional
+ * visible stops but never skips missing, duplicated or reordered known stops.
+ */
+export async function walkTabPath(selectors, advance, { allowExtra = false, maxExtra = 12 } = {}) {
+  const trace = [];
+  let reached = 0;
+  let extras = 0;
+  const finish = problem => ({ passed: problem === null, problem, reached, trace });
+  for (let i = 0; i < selectors.length + (allowExtra ? maxExtra : 0); i++) {
+    const sample = await advance();
+    trace.push(sample);
+    const matches = sample.matches;
+    if (matches.length === 1 && matches[0] === selectors[reached]) {
+      reached++;
+      if (reached === selectors.length) return finish(null);
+    } else if (matches.length !== 0) {
+      return finish("known-stop-out-of-order");
+    } else {
+      if (!allowExtra) return finish("unexpected-stop");
+      if (!sample.focusVisible || !sample.actualTag || ["BODY", "HTML"].includes(sample.actualTag)) {
+        return finish("unexpected-stop-without-visible-focus");
+      }
+      if (++extras > maxExtra) return finish("extra-stop-budget-exhausted");
+    }
+  }
+  return finish("path-budget-exhausted");
+}

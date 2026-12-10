@@ -4,6 +4,7 @@ import {
   COLLAPSED_TABS,
   assessCollapsedTabs,
   assessM3Keyboard,
+  walkTabPath,
 } from "./keyboard-path-metrics.mjs";
 
 const good = selector => ({
@@ -65,4 +66,56 @@ test("rejects a slider moved in the DOM without changed readout", () => {
 test("rejects a right-arrow action that did not restore the original sample", () => {
   const run = m3(); run.restored.value = 59;
   assert.match(assessM3Keyboard(run).problems.join(" "), /did-not-restore/);
+});
+
+const route = ["#entrance", "#tick"];
+const observed = (selector, overrides = {}) => ({
+  matches: selector ? [selector] : [], actualTag: "BUTTON",
+  actualId: selector || "play", focusVisible: true, ...overrides,
+});
+const advanceThrough = rows => {
+  let index = 0;
+  return async () => {
+    assert.ok(index < rows.length, "walk must not consume unprovided stops");
+    return rows[index++];
+  };
+};
+
+test("pinned traversal retains exact order and stops at the expected tick", async () => {
+  const result = await walkTabPath(route, advanceThrough(route.map(x => observed(x))));
+  assert.equal(result.passed, true);
+  assert.equal(result.trace.length, 2);
+});
+
+test("live traversal records an extra visible stop without substituting it for the tick", async () => {
+  const rows = [observed(route[0]), observed(null), observed(route[1])];
+  const result = await walkTabPath(route, advanceThrough(rows), { allowExtra: true });
+  assert.equal(result.passed, true);
+  assert.deepEqual(result.trace, rows);
+  assert.equal(result.reached, 2);
+  assert.equal((await walkTabPath(route, advanceThrough(rows))).problem, "unexpected-stop");
+});
+
+test("live traversal rejects reordered or repeated known stops", async () => {
+  for (const rows of [[observed(route[1])], [observed(route[0]), observed(route[0])]]) {
+    const result = await walkTabPath(route, advanceThrough(rows), { allowExtra: true });
+    assert.equal(result.problem, "known-stop-out-of-order");
+    assert.equal(result.passed, false);
+  }
+});
+
+test("live traversal rejects unobservable extra focus instead of silently skipping it", async () => {
+  for (const extra of [observed(null, { focusVisible: false }), observed(null, { actualTag: "BODY" })]) {
+    const result = await walkTabPath(route, advanceThrough([extra]), { allowExtra: true });
+    assert.equal(result.problem, "unexpected-stop-without-visible-focus");
+  }
+});
+
+test("live traversal cannot pass when a required stop is missing or the budget runs out", async () => {
+  const rows = [observed(route[0]), observed(null), observed(null)];
+  const result = await walkTabPath(route, advanceThrough(rows), { allowExtra: true, maxExtra: 1 });
+  assert.equal(result.passed, false);
+  assert.equal(result.reached, 1);
+  assert.equal(result.problem, "extra-stop-budget-exhausted");
+  assert.equal(result.trace.length, 3);
 });

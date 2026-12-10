@@ -8,6 +8,8 @@ on:
       - 'case-studies/native-page-zoom.py'
       - 'case-studies/native-x11-capture.py'
       - 'case-studies/trade-zoom-probe.mjs'
+      - 'case-studies/keyboard-path-metrics.mjs'
+      - 'case-studies/keyboard-path-metrics.test.mjs'
       - 'case-studies/zoom-scroll-metrics.mjs'
       - 'case-studies/zoom-scroll-metrics.test.mjs'
       - 'case-studies/trade-browser-target.mjs'
@@ -44,6 +46,7 @@ jobs:
           set -euo pipefail
           node --check case-studies/trade-zoom-probe.mjs
           node --test case-studies/zoom-scroll-metrics.test.mjs
+          node --test case-studies/keyboard-path-metrics.test.mjs
           node --test case-studies/trade-served-assets.test.mjs
           python3 -m py_compile case-studies/native-page-zoom.py case-studies/native-x11-capture.py
           command -v xvfb-run
