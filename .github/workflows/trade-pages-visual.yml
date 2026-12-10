@@ -64,6 +64,7 @@ jobs:
           git -C "$RUNNER_TEMP/trade-after" -c core.hooksPath=/dev/null checkout --detach --force FETCH_HEAD
           test "$(git -C "$RUNNER_TEMP/trade-after" rev-parse HEAD)" = "$TARGET_SHA"
       - name: Install only the locked browser tooling (no target scripts)
+        id: browser-tooling
         working-directory: ${{ runner.temp }}/trade-after
         shell: bash
         run: |
@@ -78,6 +79,7 @@ jobs:
           TARGET_URL: https://drevendev.github.io/trade_simulation/
         run: node case-studies/trade-pages-probe.mjs
       - name: Compare served HTML CSS JS bytes against pinned source
+        if: ${{ !cancelled() && steps.browser-tooling.outcome == 'success' }}
         shell: bash
         env:
           TARGET_ROOT: ${{ runner.temp }}/trade-after
