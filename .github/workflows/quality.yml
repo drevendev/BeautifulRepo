@@ -16,7 +16,9 @@ jobs:
     # Linux job names stay "Python <version>": the master ruleset requires them.
     name: Python ${{ matrix.python-version }}${{ matrix.os == 'windows-latest' && ' (Windows)' || '' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 5
+    # Windows reached the five-minute job limit after its unit suite passed.
+    # Keep every check required and leave the Linux limit unchanged.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 10 || 5 }}
     strategy:
       fail-fast: false
       matrix:

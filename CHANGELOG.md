@@ -1467,6 +1467,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Give the Windows Quality CI matrix job a bounded ten-minute timeout after
+  a five-minute cancellation interrupted navigation checks; keep Linux and
+  Action self-test limits, required checks and test commands unchanged.
+
 - Restore the no-open regression guard for simulated Windows reparse points in
   the agent-eval read-receipt checker, covering both fixture and receipt inputs.
 
