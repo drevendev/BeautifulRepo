@@ -683,3 +683,22 @@ complete keyboard navigation, expanded charts, other browser engines and
 screen-reader coverage remain explicitly unknown unless actually tested. The historical target-native CI
 covers the correction merge, not the later after-snapshot runtime.
 This remains a useful partial case, not a fully accepted one.
+
+## Reproducing browser observations separately (method update, 2026-12-10)
+
+The 320 CSS px and native 400% workflows now run two independent jobs with
+the same browser assertions and locked dependencies:
+
+- **Pinned:** serve the checked-out `docs/` directory from the exact source
+  revision `36bd70ea399813accf21d350aa5a0067f059757e` on loopback only.
+  This tests the saved viewer rather than the current deployment.
+- **Live:** observe the public HTTPS Pages site, comparing four served
+  resources against the pinned source even after a browser assertion fails.
+
+Each job retains its own screenshots and JSON artifact, including target
+mode, URL, source revision, observation date, Node and Chromium versions.
+One failed job does not cancel the other. The fixed keyboard assertions
+remain unchanged; unexpected live focus stops are still failures, not
+evidence of a probe regression by themselves. A local fixture result is not
+a fresh live-site result or WCAG conformance claim. These are method changes;
+the dated historical observations above remain unchanged.

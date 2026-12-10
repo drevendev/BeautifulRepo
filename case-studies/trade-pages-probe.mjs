@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Read-only evidence capture for the live trade_simulation GitHub Pages viewer.
+ * Read-only evidence capture for the pinned or live trade_simulation viewer.
  *
  * This is a case study probe, not an accessibility audit or deployment attestation.
  * Run from BeautifulRepo with TARGET_ROOT pointing to a pinned target checkout
@@ -16,15 +16,15 @@ import { assessFocusOutline } from "./focus-outline-metrics.mjs";
 import { COLLAPSED_TABS, assessCollapsedTabs, assessM3Keyboard } from "./keyboard-path-metrics.mjs";
 import { assessM4Expansion } from "./m4-expansion-metrics.mjs";
 import { assessM4TableKeyboard } from "./m4-table-keyboard-metrics.mjs";
+import { selectBrowserTarget } from "./trade-browser-target.mjs";
 
 const target = process.env.TARGET_ROOT;
 const output = process.env.OUTPUT_DIR;
-const site = process.env.TARGET_URL || "https://drevendev.github.io/trade_simulation/";
+const { mode: targetMode, url: site } = selectBrowserTarget({
+  mode: process.env.TARGET_MODE, url: process.env.TARGET_URL,
+});
 if (!target || !output) {
   throw new Error("TARGET_ROOT and OUTPUT_DIR must be provided");
-}
-if (new URL(site).protocol !== "https:") {
-  throw new Error("TARGET_URL must be HTTPS");
 }
 const requireFromTarget = createRequire(pathToFileURL(path.join(target, "package.json")));
 const { chromium } = requireFromTarget("playwright");
@@ -38,6 +38,8 @@ const report = {
   observedAt: new Date().toISOString(),
   sourceRevision: "36bd70ea399813accf21d350aa5a0067f059757e",
   targetUrl: site,
+  targetMode,
+  nodeVersion: process.version,
   viewportCssPx: { width: 320, height: 900 },
   method: "Headless Chromium at 320 CSS px; light/dark, five-stop entrance, ten-stop collapsed Tab path, M3 tick, expanded M4 chart/table semantics, native table-panning attempt and bounded text contrast",
   expectedFixtureSha256: sha256(fixtureBytes),
@@ -439,6 +441,7 @@ async function observeM4TableKeyboard(context, theme) {
 
 let failures = 0;
 const browser = await chromium.launch({ headless: true });
+report.browserVersion = browser.version();
 try {
   for (const theme of ["light", "dark"]) {
     const context = await browser.newContext({
@@ -536,6 +539,10 @@ const themesDistinct = Boolean(light?.bodyBackground && dark?.bodyBackground &&
 if (!themesDistinct) failures++;
 console.log(JSON.stringify({
   sourceRevision: report.sourceRevision,
+  targetMode,
+  targetUrl: site,
+  nodeVersion: report.nodeVersion,
+  browserVersion: report.browserVersion,
   expectedFixtureSha256: report.expectedFixtureSha256,
   themes: report.themes,
   distinctBodyBackgrounds: themesDistinct,
@@ -543,7 +550,7 @@ console.log(JSON.stringify({
   notTested: report.notTested,
 }, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
-  const rows = ["## Live trade_simulation Pages: browser observations",
+  const rows = ["## trade_simulation browser observations (" + targetMode + ")",
     "",
     "Observed Chromium at **320 CSS px** in both emulated color schemes.",
     "Computed text contrast uses WCAG 2.2 SC 1.4.3 AA thresholds only for nine named rendered samples; complex layers remain NOT MEASURABLE.",

@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Run the pinned trade_simulation browser fixture and live Pages observations in
+  independent jobs with separate artifacts and runtime provenance, without
+  suppressing browser failures or changing historical evidence (#637).
+
 - Opt in to including the initial commit in a no-tag release-history inventory,
   so a first-release draft can account for the original source without changing
   the default root-exclusive comparison.

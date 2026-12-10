@@ -11,12 +11,14 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { assessBottomScroll } from "./zoom-scroll-metrics.mjs";
+import { selectBrowserTarget } from "./trade-browser-target.mjs";
 
 const targetRoot = process.env.TARGET_ROOT;
 const outputDir = process.env.OUTPUT_DIR;
-const targetUrl = process.env.TARGET_URL || "https://drevendev.github.io/trade_simulation/";
+const { mode: targetMode, url: targetUrl } = selectBrowserTarget({
+  mode: process.env.TARGET_MODE, url: process.env.TARGET_URL,
+});
 if (!targetRoot || !outputDir) throw new Error("TARGET_ROOT and OUTPUT_DIR are required");
-if (new URL(targetUrl).protocol !== "https:") throw new Error("TARGET_URL must be HTTPS");
 if (!process.env.DISPLAY) throw new Error("Run under an isolated Xvfb DISPLAY");
 const nativeZoom = path.join(path.dirname(fileURLToPath(import.meta.url)), "native-page-zoom.py");
 const x11Capture = path.join(path.dirname(fileURLToPath(import.meta.url)), "native-x11-capture.py");
@@ -32,6 +34,8 @@ const report = {
   observedAt: new Date().toISOString(),
   targetRevision: "36bd70ea399813accf21d350aa5a0067f059757e",
   targetUrl,
+  targetMode,
+  nodeVersion: process.version,
   nativeZoomRequested: 4,
   physicalViewportPx: { width: 1280, height: 900 },
   method: "Headful Chromium inside isolated Xvfb, eight real X11 Ctrl+plus shortcuts; verified by DPR ratio and CSS viewport contraction",
@@ -49,6 +53,7 @@ const report = {
 let failures = 0;
 for (const theme of ["light", "dark"]) {
   const browser = await chromium.launch({ headless: false });
+  report.browserVersion = browser.version();
   try {
     const context = await browser.newContext({
       viewport: { width: 1280, height: 900 },
@@ -196,7 +201,7 @@ await fs.writeFile(path.join(outputDir, "native-zoom-observations.json"), JSON.s
 console.log(JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
   const rows = [
-    "## Native Chromium 400% page-zoom observation", "",
+    "## Native Chromium 400% page-zoom observation (" + targetMode + ")", "",
     "Headful Chromium received OS-level browser zoom shortcuts on an isolated Xvfb screen.",
     "The asserted ratio checks actual devicePixelRatio and CSS viewport contraction, not pinch/device emulation.", "",
     "| Theme | Native 400% verified | CSS viewport | Horizontal overflow | Saved JSON exact | Keyboard tick focus | Footer reached |",
