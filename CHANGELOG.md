@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Opt in to including the initial commit in a no-tag release-history inventory,
+  so a first-release draft can account for the original source without changing
+  the default root-exclusive comparison.
+
 - Configure individual image filename-suffix budgets, optionally overriding the
   common extension cap, without changing file, directory or total budget decisions.
 
