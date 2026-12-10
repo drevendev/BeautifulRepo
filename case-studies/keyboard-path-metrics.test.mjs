@@ -119,3 +119,25 @@ test("live traversal cannot pass when a required stop is missing or the budget r
   assert.equal(result.problem, "extra-stop-budget-exhausted");
   assert.equal(result.trace.length, 3);
 });
+
+test("320px route preserves all ten known stops and four reverse chapter stops", async () => {
+  const selectors = COLLAPSED_TABS.map(step => step.selector);
+  const forward = selectors.map(selector => observed(selector));
+  forward.splice(2, 0, observed(null, { actualId: "spotlight-play" }));
+  const result = await walkTabPath(selectors, advanceThrough(forward), { allowExtra: true });
+  assert.equal(result.passed, true);
+  assert.equal(result.trace.length, 11);
+  const reverse = selectors.slice(5, 9).reverse();
+  const back = reverse.map(selector => observed(selector));
+  back.splice(1, 0, observed(null));
+  assert.equal((await walkTabPath(reverse, advanceThrough(back), { allowExtra: true })).passed, true);
+  assert.equal((await walkTabPath(reverse, advanceThrough(back))).passed, false);
+});
+
+test("partial entrance rejects a known chapter arriving before the tick", async () => {
+  const selectors = COLLAPSED_TABS.map(step => step.selector);
+  const rows = [observed(selectors[0]), observed(selectors[1]), observed(selectors[5])];
+  const result = await walkTabPath(selectors.slice(0, 5), advanceThrough(rows), { allowExtra: true });
+  assert.equal(result.problem, "known-stop-out-of-order");
+  assert.equal(result.reached, 2);
+});
