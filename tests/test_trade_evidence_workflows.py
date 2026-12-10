@@ -6,6 +6,13 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
+def step_env_line(step, key):
+    return next(
+        line.strip() for line in step.splitlines()
+        if line.strip().startswith(key + ":")
+    )
+
+
 class TradeEvidenceWorkflowTests(unittest.TestCase):
     def test_asset_comparison_survives_browser_failure_without_masking_it(self):
         for filename, observation in (
@@ -36,12 +43,7 @@ class TradeEvidenceWorkflowTests(unittest.TestCase):
                 self.assertNotIn("continue-on-error:", text)
                 self.assertIn("if: always()", artifact)
                 for key in ("TARGET_ROOT", "OUTPUT_DIR", "TARGET_URL"):
-                    def value(step):
-                        return next(
-                            line.strip() for line in step.splitlines()
-                            if line.strip().startswith(key + ":")
-                        )
-                    self.assertEqual(value(browser), value(compare))
+                    self.assertEqual(step_env_line(browser, key), step_env_line(compare, key))
 
     def test_both_workflows_recheck_asset_comparison_changes(self):
         for filename in ("trade-pages-visual.yml", "trade-pages-zoom.yml"):
