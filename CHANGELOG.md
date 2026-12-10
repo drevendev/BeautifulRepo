@@ -1487,6 +1487,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Record the actual native-zoom Tab path to the saved tick slider. Keep the
+  pinned entrance order exact, and allow bounded additional visible focus stops
+  on the live site without accepting missing or reordered known controls (#637).
+
 - Retain the live trade simulation's selected served-asset fingerprints even
   when a browser assertion fails, for both 320px and native-zoom observations.
   The original browser failure remains visible; fingerprints are not proof of

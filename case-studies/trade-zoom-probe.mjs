@@ -12,6 +12,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { assessBottomScroll } from "./zoom-scroll-metrics.mjs";
 import { selectBrowserTarget } from "./trade-browser-target.mjs";
+import { COLLAPSED_TABS, walkTabPath } from "./keyboard-path-metrics.mjs";
 
 const targetRoot = process.env.TARGET_ROOT;
 const outputDir = process.env.OUTPUT_DIR;
@@ -125,12 +126,26 @@ for (const theme of ["light", "dark"]) {
       const pngWidth = png.readUInt32BE(16);
       const pngHeight = png.readUInt32BE(20);
       const screenshotCoversViewport = pngWidth === 1440 && pngHeight === 1200;
-      for (let index = 0; index < 4; index++) await page.keyboard.press("Tab");
+      const entrance = COLLAPSED_TABS.slice(0, 4).map(stop => stop.selector);
+      const keyboardPath = await walkTabPath(entrance, async () => {
+        await page.keyboard.press("Tab");
+        return page.evaluate(selectors => {
+          const node = document.activeElement;
+          return {
+            matches: selectors.filter(selector => node?.matches(selector)),
+            actualTag: node?.tagName || null,
+            actualId: node?.id || null,
+            actualHref: node?.getAttribute("href") || null,
+            focusVisible: Boolean(node?.matches(":focus-visible")),
+          };
+        }, entrance);
+      }, { allowExtra: targetMode === "live" });
       const keyboard = await page.evaluate(() => ({
         id: document.activeElement?.id || null,
         focusVisible: Boolean(document.activeElement?.matches(":focus-visible")),
       }));
-      const keyboardPassed = keyboard.id === "spotlight-tick" && keyboard.focusVisible;
+      const keyboardPassed = keyboardPath.passed &&
+        keyboard.id === "spotlight-tick" && keyboard.focusVisible;
       // A first-screen screenshot cannot establish the reachability of
       // content below the fold. Scroll actual native-zoom Chromium to its
       // document end, inspect footer geometry and capture a second X11 frame.
@@ -174,7 +189,7 @@ for (const theme of ["light", "dark"]) {
         passed, before, after, zoomRatio, native400, shortcutLog,
         htmlHttpStatus: response?.status() ?? null, jsonHttpStatus: liveData.status(),
         dataExact, lastDataVisible, horizontalOverflowCssPx: overflow,
-        keyboard, keyboardPassed, screenshot, captureLog, pngWidth, pngHeight, screenshotCoversViewport,
+        keyboard, keyboardPath, keyboardPassed, screenshot, captureLog, pngWidth, pngHeight, screenshotCoversViewport,
         bottomMetrics, bottom, bottomScreenshot, bottomCaptureLog, bottomScreenshotCoversViewport, errors,
       };
       if (!passed) failures++;
