@@ -1483,6 +1483,11 @@ keep their original themed headings.
 
 ### Fixed
 
+- Retain the live trade simulation's selected served-asset fingerprints even
+  when a browser assertion fails, for both 320px and native-zoom observations.
+  The original browser failure remains visible; fingerprints are not proof of
+  deployment identity.
+
 - Give the Windows Quality CI matrix job a bounded ten-minute timeout after
   a five-minute cancellation interrupted navigation checks; keep Linux and
   Action self-test limits, required checks and test commands unchanged.
