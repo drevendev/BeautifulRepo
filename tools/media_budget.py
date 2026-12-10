@@ -75,7 +75,8 @@ def extension_totals(sizes: list[tuple[str, int]]) -> list[dict[str, object]]:
 def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
             group_by_directory: bool = False, largest_count: int = 5,
             max_directory_bytes: int | None = None,
-            group_by_extension: bool = False) -> dict[str, object]:
+            group_by_extension: bool = False,
+            max_extension_bytes: int | None = None) -> dict[str, object]:
     """Inventory file *metadata* only; redirects are never followed.
 
     A non-regular media path, an unreadable directory, or a scan limit produces
@@ -86,6 +87,8 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
         raise ValueError(f"largest count must be between 0 and {MAX_ENTRIES}")
     if max_directory_bytes is not None and max_directory_bytes <= 0:
         raise ValueError("directory budget must be positive")
+    if max_extension_bytes is not None and max_extension_bytes <= 0:
+        raise ValueError("extension budget must be positive")
     report: dict[str, object] = {
         "status": "incomplete", "files": 0, "total_bytes": 0,
         "max_file_bytes": max_file_bytes, "max_total_bytes": max_total_bytes,
@@ -95,7 +98,9 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
         report["max_directory_bytes"] = max_directory_bytes
     if group_by_directory or max_directory_bytes is not None:
         report["by_directory"] = []
-    if group_by_extension:
+    if max_extension_bytes is not None:
+        report["max_extension_bytes"] = max_extension_bytes
+    if group_by_extension or max_extension_bytes is not None:
         report["by_extension"] = []
     errors: list[str] = []
     findings: list[dict[str, object]] = []
@@ -177,8 +182,14 @@ def inspect(root: Path, max_file_bytes: int, max_total_bytes: int, *,
                 if int(group["bytes"]) > max_directory_bytes:
                     findings.append({"rule": "directory_budget", "path": group["directory"],
                                      "bytes": group["bytes"]})
-    if group_by_extension:
-        report["by_extension"] = extension_totals(sizes)
+    if "by_extension" in report:
+        groups = extension_totals(sizes)
+        report["by_extension"] = groups
+        if max_extension_bytes is not None:
+            for group in groups:
+                if int(group["bytes"]) > max_extension_bytes:
+                    findings.append({"rule": "extension_budget", "path": group["extension"],
+                                     "bytes": group["bytes"]})
     findings.sort(key=lambda f: (str(f["rule"]), str(f["path"])))
     report.update(
         status="incomplete" if errors else "findings" if findings else "ok",
@@ -200,6 +211,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="all inventoried images combined in KiB (default: 8192)")
     parser.add_argument("--max-directory-kib", type=_positive_kib,
                         help="optional budget per top-level directory or root-file group in KiB")
+    parser.add_argument("--max-extension-kib", type=_positive_kib,
+                        help="optional budget per lowercase image filename extension in KiB")
     parser.add_argument("--largest", type=_largest_count, default=5, metavar="N",
                         help=f"list up to N largest images (0-{MAX_ENTRIES}, default: 5)")
     parser.add_argument("--group-by-directory", action="store_true",
@@ -211,6 +224,8 @@ def main(argv: list[str] | None = None) -> int:
     report = inspect(args.root, args.max_file_kib * KIB, args.max_total_kib * KIB,
                      group_by_directory=args.group_by_directory, largest_count=args.largest,
                      group_by_extension=args.group_by_extension,
+                     max_extension_bytes=(args.max_extension_kib * KIB
+                                          if args.max_extension_kib is not None else None),
                      max_directory_bytes=(args.max_directory_kib * KIB
                                           if args.max_directory_kib is not None else None))
     if args.format == "json":

@@ -229,6 +229,75 @@ class MediaBudgetTests(unittest.TestCase):
         self.assertIn("extension: .svg (1 files, 2048 bytes)", run.stdout)
         self.assertIn("file_budget", run.stdout)
 
+    def test_extension_budget_is_independent_and_exact_threshold_passes(self):
+        self.put("a.PNG", 600)
+        self.put("nested/b.png", 600)
+        self.put("c.gif", 1024)
+        self.put("d.jpg", 512)
+        self.put("e.jpeg", 512)
+        run = self.check("--max-file-kib", "1", "--max-total-kib", "4",
+                         "--max-extension-kib", "1")
+        self.assertEqual(run.returncode, 1, run.stderr)
+        result = json.loads(run.stdout)
+        self.assertEqual(result["max_extension_bytes"], 1024)
+        self.assertEqual(result["findings"], [
+            {"rule": "extension_budget", "path": ".png", "bytes": 1200},
+        ])
+        self.assertEqual(result["by_extension"], [
+            {"extension": ".png", "files": 2, "bytes": 1200},
+            {"extension": ".gif", "files": 1, "bytes": 1024},
+            {"extension": ".jpeg", "files": 1, "bytes": 512},
+            {"extension": ".jpg", "files": 1, "bytes": 512},
+        ])
+        self.assertEqual(self.check("--max-extension-kib", "2").returncode, 0)
+        self.assertEqual(self.check().returncode, 0)
+
+    def test_extension_budget_coexists_with_other_findings(self):
+        self.put("assets/a.png", 2048)
+        run = self.check("--max-file-kib", "1", "--max-total-kib", "1",
+                         "--max-directory-kib", "1", "--max-extension-kib", "1")
+        self.assertEqual(run.returncode, 1, run.stderr)
+        data = json.loads(run.stdout)
+        self.assertEqual([finding["rule"] for finding in data["findings"]],
+                         ["directory_budget", "extension_budget", "file_budget", "total_budget"])
+        text_run = subprocess.run(
+            [sys.executable, "-I", str(ROOT / "tools/media_budget.py"),
+             "--root", str(self.root), "--max-extension-kib", "1"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(text_run.returncode, 1, text_run.stderr)
+        self.assertIn("extension_budget '.png': 2048 bytes", text_run.stdout)
+
+    def test_extension_budget_keeps_incomplete_precedence(self):
+        self.put("kept.png", 2048)
+        try:
+            (self.root / "alias.png").symlink_to(self.root / "kept.png")
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable")
+        run = self.check("--max-extension-kib", "1")
+        self.assertEqual(run.returncode, 2, run.stderr)
+        data = json.loads(run.stdout)
+        self.assertEqual(data["status"], "incomplete")
+        self.assertEqual(data["findings"], [
+            {"rule": "extension_budget", "path": ".png", "bytes": 2048},
+        ])
+
+    def test_extension_budget_missing_root_and_invalid_limits(self):
+        self.assertEqual(self.check("--max-extension-kib", "1").returncode, 0)
+        self.root = self.root / "missing"
+        run = self.check("--max-extension-kib", "1")
+        self.assertEqual(run.returncode, 2, run.stderr)
+        data = json.loads(run.stdout)
+        self.assertEqual(data["max_extension_bytes"], 1024)
+        self.assertEqual(data["by_extension"], [])
+        for value in ("0", "-1", "abc", "1000001"):
+            with self.subTest(value=value):
+                invalid = self.check("--max-extension-kib", value)
+                self.assertEqual(invalid.returncode, 2)
+                self.assertEqual(invalid.stdout, "")
+        with self.assertRaises(ValueError):
+            inspect(self.root, 1024, 2048, max_extension_bytes=0)
+
     def test_grouped_incomplete_report_is_partial(self):
         self.put("assets/kept.png", 2048)
         try:

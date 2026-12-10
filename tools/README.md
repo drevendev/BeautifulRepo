@@ -924,6 +924,7 @@ python -I tools/media_budget.py --root . --max-file-kib 1024 --max-total-kib 819
 python -I tools/media_budget.py --root ../another-repo --format json
 python -I tools/media_budget.py --root . --group-by-directory --format json
 python -I tools/media_budget.py --root . --group-by-extension --format json
+python -I tools/media_budget.py --root . --max-extension-kib 2048 --format json
 ```
 
 It scans nested regular PNG/JPEG/GIF/WebP/SVG/AVIF/APNG files by file size,
@@ -945,7 +946,10 @@ Use `--largest N` (0–10000, default 5)
 to expand the ranked file list or suppress it with zero. This does not change
 the inventory totals, findings or exit status. The optional
 `--group-by-extension` adds lowercase filename-suffix totals (not detected
-image encodings) without changing budgets or exit status. For a practical keep/re-export
+image encodings) without changing budgets or exit status. The opt-in
+`--max-extension-kib` applies one advisory limit to each observed suffix,
+automatically includes the breakdown, and reports `extension_budget` findings.
+Incomplete scans still exit 2. For a practical keep/re-export
 decision, see [image weight and evidence](../guides/media-budget.md).
 
 ## Inventory old repository references before a move

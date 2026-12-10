@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Optionally enforce a local image-size cap per lowercase filename extension,
+  with independent budget findings and unchanged incomplete-scan precedence.
+
 - Group offline image inventory totals by lowercase filename extension on request,
   without changing existing report defaults or budget decisions.
 
