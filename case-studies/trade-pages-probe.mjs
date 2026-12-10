@@ -13,7 +13,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { assessTextContrast } from "./contrast-metrics.mjs";
 import { assessFocusOutline } from "./focus-outline-metrics.mjs";
-import { COLLAPSED_TABS, assessCollapsedTabs, assessM3Keyboard } from "./keyboard-path-metrics.mjs";
+import { COLLAPSED_TABS, assessCollapsedTabs, assessM3Keyboard, walkTabPath } from "./keyboard-path-metrics.mjs";
 import { assessM4Expansion } from "./m4-expansion-metrics.mjs";
 import { assessM4TableKeyboard } from "./m4-table-keyboard-metrics.mjs";
 import { selectBrowserTarget } from "./trade-browser-target.mjs";
@@ -41,7 +41,7 @@ const report = {
   targetMode,
   nodeVersion: process.version,
   viewportCssPx: { width: 320, height: 900 },
-  method: "Headless Chromium at 320 CSS px; light/dark, five-stop entrance, ten-stop collapsed Tab path, M3 tick, expanded M4 chart/table semantics, native table-panning attempt and bounded text contrast",
+  method: "Headless Chromium at 320 CSS px; light/dark, five known entrance stops, ten known collapsed Tab stops, M3 tick, expanded M4 chart/table semantics, native table-panning attempt and bounded text contrast",
   expectedFixtureSha256: sha256(fixtureBytes),
   expectedLastTick: expected.tick,
   expectedLastCapital: expected.installedCapital,
@@ -63,6 +63,31 @@ const report = {
  * Keyboard-driven slider changes and native disclosure are observed without
  * dispatching synthetic events. This does not model a screen reader.
  */
+// Keep the full set of known controls in the observation, even for a shorter
+// route. A later or repeated known stop must not be mistaken for a live extra.
+async function traceKeyboardRoute(page, selectors, { key = "Tab", onKnown } = {}) {
+  const known = [...new Set([...COLLAPSED_TABS.map(stop => stop.selector), ...selectors])];
+  let reached = 0;
+  return walkTabPath(selectors, async () => {
+    await page.keyboard.press(key);
+    const sample = await page.evaluate(all => {
+      const node = document.activeElement;
+      return {
+        matches: all.filter(selector => node?.matches(selector)),
+        actualTag: node?.tagName || null,
+        actualId: node?.id || null,
+        actualHref: node?.getAttribute("href") || null,
+        focusVisible: Boolean(node?.matches(":focus-visible")),
+      };
+    }, known);
+    if (sample.matches.length === 1 && sample.matches[0] === selectors[reached]) {
+      await onKnown?.(selectors[reached], reached);
+      reached++;
+    }
+    return sample;
+  }, { allowExtra: targetMode === "live" });
+}
+
 async function observeKeyboardEntrance(page, samples) {
   const result = { tabStops: [], slider: {}, chapter: {}, passed: false };
   const stops = [
@@ -72,35 +97,38 @@ async function observeKeyboardEntrance(page, samples) {
     ["Observed tick slider", "#spotlight-tick"],
     ["M4 chapter disclosure", "#chapter-m4 > summary"],
   ];
-  for (const [label, selector] of stops) {
-    await page.keyboard.press("Tab");
-    const focus = await page.evaluate(wanted => {
-      const node = document.activeElement;
-      const style = node ? getComputedStyle(node) : null;
-      return {
-        matches: Boolean(node?.matches(wanted)),
-        focusVisible: Boolean(node?.matches(":focus-visible")),
-        outline: style ? style.outlineStyle + " " + style.outlineWidth : null,
-        outlined: Boolean(style && style.outlineStyle !== "none" &&
-          parseFloat(style.outlineWidth) > 0),
-        actualTag: node?.tagName || null,
-        actualId: node?.id || null,
-      };
-    }, selector);
-    result.tabStops.push({ label, selector, ...focus });
-    if (selector === "#spotlight-tick") {
-      await page.keyboard.press("ArrowLeft");
-      result.slider.previous = await page.evaluate(() => ({
-        index: Number(document.querySelector("#spotlight-tick").value),
-        readout: document.querySelector("#spotlight-readout").textContent.trim(),
-      }));
-      await page.keyboard.press("ArrowRight");
-      result.slider.restored = await page.evaluate(() => ({
-        index: Number(document.querySelector("#spotlight-tick").value),
-        readout: document.querySelector("#spotlight-readout").textContent.trim(),
-      }));
-    }
-  }
+  result.path = await traceKeyboardRoute(page, stops.map(stop => stop[1]), {
+    onKnown: async (selector, index) => {
+      const [label] = stops[index];
+      const focus = await page.evaluate(wanted => {
+        const node = document.activeElement;
+        const style = node ? getComputedStyle(node) : null;
+        return {
+          matches: Boolean(node?.matches(wanted)),
+          focusVisible: Boolean(node?.matches(":focus-visible")),
+          outline: style ? style.outlineStyle + " " + style.outlineWidth : null,
+          outlined: Boolean(style && style.outlineStyle !== "none" &&
+            parseFloat(style.outlineWidth) > 0),
+          actualTag: node?.tagName || null,
+          actualId: node?.id || null,
+        };
+      }, selector);
+      result.tabStops.push({ label, selector, ...focus });
+      if (selector === "#spotlight-tick") {
+        await page.keyboard.press("ArrowLeft");
+        result.slider.previous = await page.evaluate(() => ({
+          index: Number(document.querySelector("#spotlight-tick").value),
+          readout: document.querySelector("#spotlight-readout").textContent.trim(),
+        }));
+        await page.keyboard.press("ArrowRight");
+        result.slider.restored = await page.evaluate(() => ({
+          index: Number(document.querySelector("#spotlight-tick").value),
+          readout: document.querySelector("#spotlight-readout").textContent.trim(),
+        }));
+      }
+    },
+  });
+  if (!result.path.passed) return result;
   result.chapter.wasOpen = await page.locator("#chapter-m4").evaluate(node => node.open);
   await page.keyboard.press("Enter");
   result.chapter.openAfterEnter = await page.locator("#chapter-m4").evaluate(node => node.open);
@@ -109,7 +137,8 @@ async function observeKeyboardEntrance(page, samples) {
     result.slider.previous?.readout.includes("tick " + previous.tick);
   result.slider.restoredCorrect = result.slider.restored?.index === samples.length - 1 &&
     result.slider.restored?.readout.includes("tick " + last.tick);
-  result.passed = result.tabStops.every(step =>
+  result.passed = result.path.passed && result.tabStops.length === stops.length &&
+    result.tabStops.every(step =>
     step.matches && step.focusVisible && step.outlined) &&
     result.slider.previousCorrect && result.slider.restoredCorrect &&
     !result.chapter.wasOpen && result.chapter.openAfterEnter;
@@ -219,15 +248,22 @@ async function observeChapterKeyboard(context, theme) {
           rect.left < innerWidth && rect.right > 0),
       };
     }, wanted);
-    for (const step of COLLAPSED_TABS) {
-      await tabPage.keyboard.press("Tab");
-      result.tabStops.push({ label: step.label, ...await focus(step.selector) });
-    }
+    const selectors = COLLAPSED_TABS.map(step => step.selector);
+    result.forwardPath = await traceKeyboardRoute(tabPage, selectors, {
+      onKnown: async (selector, index) => {
+        result.tabStops.push({ label: COLLAPSED_TABS[index].label, ...await focus(selector) });
+      },
+    });
     result.collapsed = assessCollapsedTabs(result.tabStops);
     // Evidence only: measured contrast is not a pass gate for the target site.
     result.focusOutlineContrast = result.tabStops.map(assessFocusOutline);
-    // From the last (Legacy) summary, return to the fourth-from-last (M3).
-    for (let i = 0; i < 4; i++) await tabPage.keyboard.press("Shift+Tab");
+    // Do not activate a different control if the native path failed.
+    if (!result.forwardPath.passed || !result.collapsed.passed) return result;
+    // From Legacy return through M0, M1, M2 and M3, recording live extras.
+    result.reversePath = await traceKeyboardRoute(tabPage, selectors.slice(5, 9).reverse(), {
+      key: "Shift+Tab",
+    });
+    if (!result.reversePath.passed) return result;
     const summaryFocus = await focus("#chapter-m3 > summary");
     const openBefore = await tabPage.locator("#chapter-m3").evaluate(node => node.open);
     await tabPage.keyboard.press("Enter");
@@ -256,7 +292,8 @@ async function observeChapterKeyboard(context, theme) {
     await tabPage.screenshot({ path: path.join(output, screenshot) });
     result.screenshot = screenshot;
     result.httpStatus = response?.status() ?? null;
-    result.passed = result.httpStatus === 200 && result.collapsed.passed && result.m3.passed;
+    result.passed = result.httpStatus === 200 && result.forwardPath.passed &&
+      result.reversePath.passed && result.collapsed.passed && result.m3.passed;
     return result;
   } finally {
     await tabPage.close();
@@ -276,7 +313,8 @@ async function observeM4Expansion(context, theme) {
       () => document.querySelector("#spotlight-tick") && !document.querySelector("#spotlight-tick").disabled,
       null, { timeout: 30000 },
     );
-    for (let i = 0; i < 5; i++) await probe.keyboard.press("Tab");
+    const entrancePath = await traceKeyboardRoute(probe, COLLAPSED_TABS.slice(0, 5).map(stop => stop.selector));
+    if (!entrancePath.passed) return { entrancePath, passed: false, errors };
     const focus = () => probe.evaluate(() => {
       const node = document.activeElement;
       const style = node ? getComputedStyle(node) : null;
@@ -321,7 +359,7 @@ async function observeM4Expansion(context, theme) {
     await probe.keyboard.press("Space");
     const openAfterSpace = await probe.locator("#chapter-m4").evaluate(node => node.open);
     const observation = {
-      httpStatus: response?.status() ?? null, summaryBefore, openBefore,
+      httpStatus: response?.status() ?? null, entrancePath, summaryBefore, openBefore,
       openAfterEnter, summaryAfterEnter, ...surface, openAfterSpace,
       screenshot, errors,
     };
@@ -353,7 +391,8 @@ async function observeM4TableKeyboard(context, theme) {
         !document.querySelector("#spotlight-tick").disabled,
       null, { timeout: 30000 },
     );
-    for (let i = 0; i < 5; i++) await probe.keyboard.press("Tab");
+    const entrancePath = await traceKeyboardRoute(probe, COLLAPSED_TABS.slice(0, 5).map(stop => stop.selector));
+    if (!entrancePath.passed) return { entrancePath, passed: false, errors };
     const summaryFocused = await probe.evaluate(
       () => Boolean(document.activeElement?.matches("#chapter-m4 > summary")),
     );
@@ -427,7 +466,7 @@ async function observeM4TableKeyboard(context, theme) {
       );
     }
     const observation = {
-      httpStatus: response?.status() ?? null, summaryFocused, openedWithEnter,
+      httpStatus: response?.status() ?? null, entrancePath, summaryFocused, openedWithEnter,
       ...geometry, tabTrace, focusReached, focusVisible, outlined,
       scrollBefore, scrollAfterRight, scrollAfterLeft, leftRegionWithTab,
       screenshot, errors,
