@@ -66,7 +66,8 @@ def git(target: Path, *args: str, allow_missing: bool = False) -> str | None:
     return result.stdout.strip()
 
 
-def inventory(target: Path, base: str | None = None, limit: int = 200) -> dict:
+def inventory(target: Path, base: str | None = None, limit: int = 200,
+              *, include_root: bool = False) -> dict:
     if limit < 1 or limit > 500:
         raise InventoryError("--limit must be between 1 and 500")
     target = ordinary_checkout_directory(target)
@@ -127,7 +128,11 @@ def inventory(target: Path, base: str | None = None, limit: int = 200) -> dict:
         raise InventoryError("base commit object format does not match HEAD")
     if git(target, "merge-base", "--is-ancestor", base_sha, head, allow_missing=True) is None:
         raise InventoryError("base is not an ancestor of HEAD")
-    history = f"{base_sha}..{head}"
+    if include_root and base_kind != "root":
+        raise InventoryError("--include-root requires automatic root selection without a reachable version tag or --base")
+    # The initial commit can itself contain user-visible features. For a first
+    # release, traverse the complete history only when explicitly requested.
+    history = head if include_root else f"{base_sha}..{head}"
     count = int(git(target, "rev-list", "--count", history) or "0")
     if count > limit:
         raise InventoryError(f"{count} commits exceed --limit {limit}; choose a narrower --base")
@@ -156,6 +161,7 @@ def inventory(target: Path, base: str | None = None, limit: int = 200) -> dict:
         "status": "unreleased_draft_only", "head_commit": head, "base_commit": base_sha,
         "base_kind": base_kind, "base_tag": tag, "commit_count": count,
         "worktree_dirty": dirty, "commits": commits,
+        **({"includes_root": True} if include_root else {}),
     }
 
 
@@ -164,9 +170,11 @@ def main() -> int:
     parser.add_argument("target", type=Path, help="local Git repository path")
     parser.add_argument("--base", help="explicit ancestor commit SHA, otherwise nearest reachable v* tag or unique root")
     parser.add_argument("--limit", type=int, default=200)
+    parser.add_argument("--include-root", action="store_true",
+                        help="include the initial commit for an automatic no-tag first-release draft")
     args = parser.parse_args()
     try:
-        data = inventory(args.target, args.base, args.limit)
+        data = inventory(args.target, args.base, args.limit, include_root=args.include_root)
     except InventoryError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

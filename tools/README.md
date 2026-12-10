@@ -569,6 +569,7 @@ commits for drafting release notes from a local Git checkout:
 ```bash
 python -I scripts/release_inventory.py .
 python -I scripts/release_inventory.py ../another-checkout --base 0123456789abcdef
+python -I scripts/release_inventory.py . --include-root
 ```
 
 Replace the illustrative base SHA with an actual ancestor commit. By default the
@@ -591,9 +592,15 @@ boundary before reviewing diffs. **Shallow checkouts are rejected**,
 even with an explicit `--base`: Git can mistake a truncated boundary for a
 history root. Use a complete local history (for GitHub Actions checkout, set
 `fetch-depth: 0`) before running the inventory. The initial root commit itself is
-excluded from a root-based comparison. More than 200 commits (configurable up
-to 500) fails instead of silently truncating; the tool requires a unique root
-or an explicit base on unusual histories.
+excluded from a root-based comparison by default. For a first-release draft
+with no reachable matching version tag, opt in with `--include-root` to list
+the entire reachable history, including the initial commit (even for a
+single-commit repository). The report retains the root SHA as `base_commit`
+and adds `includes_root: true`; its count and limit include the root. This
+option is rejected with a reachable matching version tag or explicit `--base`.
+It does not prove that the repository has never published a release. More than
+200 commits (configurable up to 500) fails instead of silently truncating; the
+tool requires a unique root or an explicit base on unusual histories.
 
 Unlike BeautifulRepo's `tools/*.py` checkers, this separate script invokes the
 installed `git` executable; it is therefore deliberately outside the tools
