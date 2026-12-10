@@ -33,7 +33,7 @@ class TradeEvidenceWorkflowTests(unittest.TestCase):
                 artifact = next(s for s in steps if "uses: actions/upload-artifact@" in s)
                 self.assertIn("id: browser-tooling", setup)
                 self.assertIn(
-                    "if: ${{ !cancelled() && steps.browser-tooling.outcome == 'success' }}",
+                    "if: ${{ !cancelled() && matrix.target == 'live' && steps.browser-tooling.outcome == 'success' }}",
                     compare,
                 )
                 self.assertIn("run: node case-studies/trade-served-assets.mjs", compare)
@@ -56,3 +56,28 @@ class TradeEvidenceWorkflowTests(unittest.TestCase):
                 self.assertIn(
                     "node --test case-studies/trade-served-assets.test.mjs", text
                 )
+
+    def test_pinned_and_live_browser_observations_are_separate(self):
+        for filename, observation in (
+            ("trade-pages-visual.yml", "Observe served data"),
+            ("trade-pages-zoom.yml", "Exercise genuine Chromium"),
+        ):
+            with self.subTest(workflow=filename):
+                text = (ROOT / ".github" / "workflows" / filename).read_text(
+                    encoding="utf-8"
+                )
+                steps = text.split("      - name: ")
+                browser = next(s for s in steps if s.startswith(observation))
+                artifact = next(s for s in steps if "uses: actions/upload-artifact@" in s)
+                self.assertIn("fail-fast: false", text)
+                self.assertIn("target: [pinned, live]", text)
+                self.assertIn("TARGET_MODE: ${{ matrix.target }}", browser)
+                self.assertIn("http://127.0.0.1:8765/", browser)
+                self.assertIn('if [[ "$TARGET_MODE" == pinned ]]; then', browser)
+                self.assertIn('python3 -m http.server 8765 --bind 127.0.0.1', browser)
+                self.assertIn('--directory "$TARGET_ROOT/docs"', browser)
+                self.assertIn('kill -0 "$fixture_pid"', browser)
+                self.assertIn("-${{ matrix.target }}", artifact)
+                for path in ("trade-browser-target.mjs", "trade-browser-target.test.mjs"):
+                    self.assertIn(f"- 'case-studies/{path}'", text)
+                self.assertIn("node --test case-studies/trade-browser-target.test.mjs", text)

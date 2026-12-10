@@ -1,4 +1,4 @@
-name: Live trade_simulation native 400 percent browser zoom evidence
+name: Pinned and live trade_simulation native 400 percent browser zoom evidence
 
 on:
   pull_request:
@@ -10,6 +10,8 @@ on:
       - 'case-studies/trade-zoom-probe.mjs'
       - 'case-studies/zoom-scroll-metrics.mjs'
       - 'case-studies/zoom-scroll-metrics.test.mjs'
+      - 'case-studies/trade-browser-target.mjs'
+      - 'case-studies/trade-browser-target.test.mjs'
       - 'case-studies/trade-served-assets.mjs'
       - 'case-studies/trade-served-assets.test.mjs'
       - 'case-studies/trade_simulation.md'
@@ -21,7 +23,11 @@ permissions:
 
 jobs:
   native-browser-zoom:
-    name: Headful Chromium native 400 percent zoom and reflow
+    name: Headful Chromium native 400 percent zoom and reflow (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [pinned, live]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -42,6 +48,8 @@ jobs:
           python3 -m py_compile case-studies/native-page-zoom.py case-studies/native-x11-capture.py
           command -v xvfb-run
           ldconfig -p | grep -F libXtst.so
+      - name: Run offline browser-target regressions
+        run: node --test case-studies/trade-browser-target.test.mjs
       - name: Fetch the immutable target revision
         shell: bash
         env:
@@ -67,23 +75,37 @@ jobs:
         env:
           TARGET_ROOT: ${{ runner.temp }}/trade-after
           OUTPUT_DIR: ${{ runner.temp }}/trade-native-zoom-evidence
-          TARGET_URL: https://drevendev.github.io/trade_simulation/
+          TARGET_MODE: ${{ matrix.target }}
+          TARGET_URL: ${{ matrix.target == 'pinned' && 'http://127.0.0.1:8765/' || 'https://drevendev.github.io/trade_simulation/' }}
         run: |
           set -euo pipefail
+          if [[ "$TARGET_MODE" == pinned ]]; then
+            mkdir -p "$OUTPUT_DIR"
+            python3 -m http.server 8765 --bind 127.0.0.1 --directory "$TARGET_ROOT/docs" \
+              > "$OUTPUT_DIR/fixture-http.log" 2>&1 &
+            fixture_pid=$!
+            trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
+            for attempt in {1..20}; do
+              if curl --fail --silent --max-time 1 "$TARGET_URL" > /dev/null; then break; fi
+              sleep 1
+            done
+            kill -0 "$fixture_pid"
+            curl --fail --silent --show-error --max-time 5 "$TARGET_URL" > /dev/null
+          fi
           xvfb-run -a -s '-screen 0 1440x1200x24' node case-studies/trade-zoom-probe.mjs
       - name: Compare served HTML CSS JS bytes against pinned source
-        if: ${{ !cancelled() && steps.browser-tooling.outcome == 'success' }}
+        if: ${{ !cancelled() && matrix.target == 'live' && steps.browser-tooling.outcome == 'success' }}
         shell: bash
         env:
           TARGET_ROOT: ${{ runner.temp }}/trade-after
           OUTPUT_DIR: ${{ runner.temp }}/trade-native-zoom-evidence
-          TARGET_URL: https://drevendev.github.io/trade_simulation/
+          TARGET_URL: ${{ matrix.target == 'pinned' && 'http://127.0.0.1:8765/' || 'https://drevendev.github.io/trade_simulation/' }}
         run: node case-studies/trade-served-assets.mjs
       - name: Retain screenshot and JSON observation evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 ref inspected 2026-10-30
         with:
-          name: trade-pages-native-400-percent-zoom
+          name: trade-pages-native-400-percent-zoom-${{ matrix.target }}
           path: ${{ runner.temp }}/trade-native-zoom-evidence/
           if-no-files-found: warn
           retention-days: 14

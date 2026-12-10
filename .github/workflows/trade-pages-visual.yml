@@ -1,4 +1,4 @@
-name: Live trade_simulation Pages visual, keyboard and contrast evidence
+name: Pinned and live trade_simulation Pages visual, keyboard and contrast evidence
 
 on:
   pull_request:
@@ -16,6 +16,8 @@ on:
       - 'case-studies/m4-expansion-metrics.test.mjs'
       - 'case-studies/m4-table-keyboard-metrics.mjs'
       - 'case-studies/m4-table-keyboard-metrics.test.mjs'
+      - 'case-studies/trade-browser-target.mjs'
+      - 'case-studies/trade-browser-target.test.mjs'
       - 'case-studies/trade-served-assets.mjs'
       - 'case-studies/trade-served-assets.test.mjs'
       - 'case-studies/trade_simulation.md'
@@ -27,7 +29,11 @@ permissions:
 
 jobs:
   observe-pages:
-    name: Live Pages 320px visual, keyboard and sampled text contrast
+    name: 320px visual, keyboard and sampled text contrast (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [pinned, live]
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -51,6 +57,8 @@ jobs:
         run: node --test case-studies/m4-table-keyboard-metrics.test.mjs
       - name: Run offline served-asset regressions
         run: node --test case-studies/trade-served-assets.test.mjs
+      - name: Run offline browser-target regressions
+        run: node --test case-studies/trade-browser-target.test.mjs
       - name: Fetch the exact target source and lockfile
         shell: bash
         env:
@@ -76,21 +84,37 @@ jobs:
         env:
           TARGET_ROOT: ${{ runner.temp }}/trade-after
           OUTPUT_DIR: ${{ runner.temp }}/trade-pages-evidence
-          TARGET_URL: https://drevendev.github.io/trade_simulation/
-        run: node case-studies/trade-pages-probe.mjs
+          TARGET_MODE: ${{ matrix.target }}
+          TARGET_URL: ${{ matrix.target == 'pinned' && 'http://127.0.0.1:8765/' || 'https://drevendev.github.io/trade_simulation/' }}
+        run: |
+          set -euo pipefail
+          if [[ "$TARGET_MODE" == pinned ]]; then
+            mkdir -p "$OUTPUT_DIR"
+            python3 -m http.server 8765 --bind 127.0.0.1 --directory "$TARGET_ROOT/docs" \
+              > "$OUTPUT_DIR/fixture-http.log" 2>&1 &
+            fixture_pid=$!
+            trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
+            for attempt in {1..20}; do
+              if curl --fail --silent --max-time 1 "$TARGET_URL" > /dev/null; then break; fi
+              sleep 1
+            done
+            kill -0 "$fixture_pid"
+            curl --fail --silent --show-error --max-time 5 "$TARGET_URL" > /dev/null
+          fi
+          node case-studies/trade-pages-probe.mjs
       - name: Compare served HTML CSS JS bytes against pinned source
-        if: ${{ !cancelled() && steps.browser-tooling.outcome == 'success' }}
+        if: ${{ !cancelled() && matrix.target == 'live' && steps.browser-tooling.outcome == 'success' }}
         shell: bash
         env:
           TARGET_ROOT: ${{ runner.temp }}/trade-after
           OUTPUT_DIR: ${{ runner.temp }}/trade-pages-evidence
-          TARGET_URL: https://drevendev.github.io/trade_simulation/
+          TARGET_URL: ${{ matrix.target == 'pinned' && 'http://127.0.0.1:8765/' || 'https://drevendev.github.io/trade_simulation/' }}
         run: node case-studies/trade-served-assets.mjs
       - name: Preserve browser evidence and screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 ref inspected 2026-10-30
         with:
-          name: trade-pages-320px-keyboard-contrast-observations
+          name: trade-pages-320px-keyboard-contrast-observations-${{ matrix.target }}
           path: ${{ runner.temp }}/trade-pages-evidence/
           if-no-files-found: warn
           retention-days: 14
