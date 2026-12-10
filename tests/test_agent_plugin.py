@@ -316,6 +316,27 @@ class SkillTests(unittest.TestCase):
                 if name != "audit-repo":
                     self.assertIn("same profile when re-running the audit", body)
 
+    def test_release_skill_explains_both_root_inventory_boundaries(self):
+        """Static consumer contract, not an installed-model evaluation."""
+        body = (ROOT / "skills" / "draft-release-notes" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        history = body.split("## 3. Collect exact local history", 1)[1].split(
+            "## 4. Inspect evidence", 1
+        )[0]
+        self.assertIn('<py> -I "R/scripts/release_inventory.py" "T" --include-root', history)
+        normalized = " ".join(history.split())
+        for phrase in (
+            "do not combine it with `--base`",
+            "**Unreleased draft**",
+            "full `base_commit` and `head_commit` hashes",
+            "When `includes_root: true` is present, the root commit is included",
+            "When the marker is absent, the root commit is excluded",
+            "Neither mode proves that no release has ever been published",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, normalized)
+
     def test_tool_commands_are_isolated_explicit_and_read_only(self):
         for path in self.skills():
             commands = [line for line in path.read_text(encoding="utf-8").splitlines()

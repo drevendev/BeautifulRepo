@@ -69,6 +69,19 @@ paths and isolated Python mode:
 
 To compare from an **owner-supplied, verified ancestor commit**, add
 `--base <commit-sha>`. Do not guess a base or fetch remotes automatically.
+
+If the user explicitly wants the initial commit included in a first-release
+draft, use the following opt-in command instead:
+
+```text
+<py> -I "R/scripts/release_inventory.py" "T" --include-root
+```
+
+This requires automatic selection of a unique root with no reachable matching
+version tag; do not combine it with `--base`. The commit limit includes the
+root in this mode. If the boundary cannot be established, report the error
+rather than silently dropping the option or changing the comparison.
+
 The tool ignores inherited `GIT_*` environment variables so that an ambient
 `GIT_DIR` or `GIT_WORK_TREE` cannot silently select another checkout. This
 is not a sandbox or a verification of the target's own contents; confirm its
@@ -88,8 +101,16 @@ remote-only commits and the contents of uncommitted changes are not inventoried.
 Its
 `status: unreleased_draft_only` is deliberately **not** a release state.
 With `base_kind: root`, explicitly label the output **Unreleased draft**
-and show the full `base_commit` hash: the root commit itself is not in
-the listed change range.
+and show the full `base_commit` and `head_commit` hashes. Describe the boundary
+according to the inventory:
+
+- When `includes_root: true` is present, the root commit is included in the
+  listed change range, even if it is the only commit. Inspect its changes
+  just like any other listed commit before drafting a reader-facing item.
+- When the marker is absent, the root commit is excluded from the listed
+  change range (the default).
+
+Neither mode proves that no release has ever been published.
 
 ## 4. Inspect evidence, not just subjects
 

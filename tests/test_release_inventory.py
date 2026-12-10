@@ -58,6 +58,49 @@ class ReleaseInventoryTests(unittest.TestCase):
         self.assertEqual([x["sha"] for x in data["commits"]], [self.head_sha])
         self.assertEqual(self.git("status", "--porcelain").stdout, before)
 
+    def test_opt_in_initial_commit_inventory_preserves_default_and_limit(self):
+        default = json.loads(self.invoke().stdout)
+        self.assertNotIn("includes_root", default)
+        self.assertEqual(default["commit_count"], 1)
+        result = self.invoke("--include-root")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["status"], "unreleased_draft_only")
+        self.assertEqual(data["base_kind"], "root")
+        self.assertEqual(data["base_commit"], self.root_sha)
+        self.assertIs(data["includes_root"], True)
+        self.assertEqual(data["commit_count"], 2)
+        self.assertEqual(data["commits"], [
+            {"sha": self.head_sha, "subject": "add visible option"},
+            {"sha": self.root_sha, "subject": "initial source"},
+        ])
+        self.assertFalse(data["worktree_dirty"])
+        limited = self.invoke("--include-root", "--limit", "1")
+        self.assertEqual(limited.returncode, 2, limited.stderr)
+        self.assertIn("2 commits exceed", limited.stderr)
+        self.assertEqual(limited.stdout, "")
+
+    def test_single_commit_first_release_can_include_initial_source(self):
+        self.git("reset", "--hard", self.root_sha)
+        self.assertEqual(json.loads(self.invoke().stdout)["commit_count"], 0)
+        result = self.invoke("--include-root", "--limit", "1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["head_commit"], self.root_sha)
+        self.assertEqual(data["commits"], [
+            {"sha": self.root_sha, "subject": "initial source"},
+        ])
+        self.assertEqual(data["commit_count"], 1)
+
+    def test_include_root_refuses_explicit_base_or_reachable_tag(self):
+        explicit = self.invoke("--include-root", "--base", self.root_sha)
+        self.git("tag", "v0.1.0", self.root_sha)
+        tagged = self.invoke("--include-root")
+        for result in (explicit, tagged):
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertEqual(result.stdout, "")
+            self.assertIn("--include-root requires automatic root selection", result.stderr)
+
     def test_nearest_reachable_version_tag_is_base(self):
         self.git("tag", "v0.1.0", self.root_sha)
         data = json.loads(self.invoke().stdout)
