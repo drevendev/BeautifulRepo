@@ -1487,6 +1487,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Record bounded native Tab routes in the 320 CSS px viewer probe, including
+  the reverse chapter route and both M4 entrances. Preserve exact pinned order
+  and known-control assertions while reporting additional live stops (#637).
+
 - Record the actual native-zoom Tab path to the saved tick slider. Keep the
   pinned entrance order exact, and allow bounded additional visible focus stops
   on the live site without accepting missing or reordered known controls (#637).
