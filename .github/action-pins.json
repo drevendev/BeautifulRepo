@@ -10,9 +10,9 @@
     "reviewed": "2026-10-29"
   },
   "actions/setup-node": {
-    "sha": "949feb2413d6458794dcd2491c4babbbce0c15c1",
-    "version": "v7.1.0",
-    "reviewed": "2026-10-30"
+    "sha": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+    "version": "v7.2.0",
+    "reviewed": "2026-12-10"
   },
   "actions/upload-artifact": {
     "sha": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",

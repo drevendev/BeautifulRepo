@@ -1148,6 +1148,9 @@ keep their original themed headings.
 
 ### Changed
 
+- Update the reviewed `actions/setup-node` pin to v7.2.0 in the three Node-based
+  workflows and synchronize the pin manifest and inspection annotations.
+
 - Cover interacting file, total, directory and filename-extension image budgets,
   including override boundaries and preservation of findings in incomplete scans.
 
