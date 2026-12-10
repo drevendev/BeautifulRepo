@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Configure individual image filename-suffix budgets, optionally overriding the
+  common extension cap, without changing file, directory or total budget decisions.
+
 - Optionally enforce a local image-size cap per lowercase filename extension,
   with independent budget findings and unchanged incomplete-scan precedence.
 
