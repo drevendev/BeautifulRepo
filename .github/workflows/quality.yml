@@ -151,6 +151,43 @@ jobs:
           checks: docs-links html-navigation
           exclude: |
             vendor
+      - name: Create a public audit fixture with a missing license
+        shell: bash
+        run: |
+          mkdir -p .selftest/audit-threshold
+          printf '# Fixture\n\nA synthetic reader entry point.\n' > .selftest/audit-threshold/README.md
+          printf '# Contributing\n\nThis fixture has no external contributors.\n' > .selftest/audit-threshold/CONTRIBUTING.md
+          # Confirm that the fixture has exactly the intended warning and no errors.
+          python tools/repo_audit.py .selftest/audit-threshold --format json --fail-on error > .selftest/audit-threshold.json
+          python -c 'import json; from pathlib import Path; r = json.loads(Path(".selftest/audit-threshold.json").read_text(encoding="utf-8")); assert r["summary"]["error"] == 0; assert [f["rule_id"] for f in r["findings"] if f["severity"] == "warning"] == ["license.missing"], r'
+      - name: Missing license is advisory at the default threshold
+        uses: ./
+        with:
+          path: .selftest/audit-threshold
+          checks: audit
+      - name: Same missing license must fail at the warning threshold
+        id: audit_warning
+        continue-on-error: true
+        uses: ./
+        with:
+          path: .selftest/audit-threshold
+          checks: audit
+          audit-fail-on: warning
+      - name: Same missing license is advisory at the never threshold
+        uses: ./
+        with:
+          path: .selftest/audit-threshold
+          checks: audit
+          audit-fail-on: never
+      - name: Restore a license to the synthetic fixture
+        shell: bash
+        run: cp LICENSE .selftest/audit-threshold/LICENSE
+      - name: Repaired fixture passes the warning threshold
+        uses: ./
+        with:
+          path: .selftest/audit-threshold
+          checks: audit
+          audit-fail-on: warning
       - name: Require the negative cases to have failed
         shell: bash
         env:
@@ -159,6 +196,7 @@ jobs:
           NEWLINE: ${{ steps.newline.outcome }}
           EMPTY: ${{ steps.empty.outcome }}
           INVALID_PROFILE: ${{ steps.invalid_profile.outcome }}
+          AUDIT_WARNING: ${{ steps.audit_warning.outcome }}
         run: |
           echo "broken-link run: $BROKEN; unknown-check run: $TYPO"
           echo "one-per-line run: $NEWLINE; empty-list run: $EMPTY"
@@ -167,3 +205,4 @@ jobs:
           test "$NEWLINE" = failure
           test "$EMPTY" = failure
           test "$INVALID_PROFILE" = failure
+          test "$AUDIT_WARNING" = failure
