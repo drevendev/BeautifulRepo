@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a privacy-conscious GitHub traffic interpretation recipe and fictional
+  reader-path decision record to the discoverability guide; distinguish aggregate
+  signals from observed first-success evidence.
+
 - Document the dated macOS Apple silicon candidate-wire and independent
   pinned-source SDK results separately in the MCP guide, without implying
   actual host or Intel macOS compatibility (#255).

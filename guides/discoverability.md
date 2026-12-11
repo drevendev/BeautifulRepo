@@ -152,6 +152,55 @@ Before proposing any metadata change:
   "create the first page" prompt. The owner decided to turn it off; that setting is
   changed by hand, not by this guide.
 
+## 6. Use traffic to find a reader-path question, not a success rate
+
+If you already have push access and the repository's plan exposes Traffic,
+open **Insights → Traffic**. GitHub's documented window is 14 days; the
+graph uses UTC, counts full clones rather than fetches, and updates visitor
+and clone data hourly but popular content and referrals daily. Referrals
+exclude search engines and GitHub itself. See
+[GitHub's traffic guide](https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-traffic-to-a-repository)
+(reviewed 2026-12-11).
+
+Choose a single navigation question before looking at the numbers:
+for example, "Can a reader who lands directly on the installation guide
+find the expected result and the supported Python version?" Popular pages
+can suggest where to inspect, but aggregate views and clones cannot tell
+you that the same visitor cloned, ran a command or succeeded. Automated
+activity may contribute to counts. Do not divide unique cloners by unique
+visitors and label the result a conversion rate.
+
+Copy this small decision record into an authorized maintainer workspace:
+
+| Field | Example (fictional, not measured) |
+| --- | --- |
+| Observation window (UTC) | 2026-11-23 to 2026-11-29, seven complete days |
+| Reader-path question | Can a direct visitor to the setup guide find the expected output? |
+| Traffic signal | Setup guide appears among popular pages; exact counts not needed for this decision |
+| Independent evidence | Source review: expected output is only in the README |
+| One change | Add a short expected-output excerpt and link to the runnable example |
+| Verification | Repeat the documented command; check the direct guide entry and local links |
+| Follow-up window (UTC) | 2026-12-04 to 2026-12-10, seven complete days |
+| Interpretation | Compare available signals, note intervening releases or outreach; no attribution or conversion claim |
+
+Record the observation timestamp and use the same definitions in both
+windows. Save any needed authorized baseline before it rolls out of the
+14-day window. Do not sum daily unique counts and call them period-wide
+unique visitors. Missing or inaccessible traffic is **unknown**, not zero.
+The REST endpoints expose aggregate data and require suitable repository
+access; fine-grained tokens require Administration read permission
+([API reference](https://docs.github.com/en/rest/metrics/traffic), reviewed
+2026-12-11). Do not request elevated permissions just to fill this record.
+Keep non-public traffic observations private unless publication is authorized.
+
+For a real outcome, look for a reproducible report from a reader who tried
+the documented command, or run the first-success path in a clean checkout
+yourself and label it maintainer evidence. If traffic is unavailable or
+sparse, use the same direct-entry review without metrics. The
+[case-study procedure](../case-studies/README.md) explains how to preserve
+actual before/after evidence. This recipe requires no tracking scripts,
+advertising, outreach or repository settings changes.
+
 ## Review checklist
 
 - [ ] Description names a real audience, output, and use without superlatives.
@@ -160,6 +209,7 @@ Before proposing any metadata change:
 - [ ] Preview adds recognizable evidence—or stays unchanged.
 - [ ] README and example provide the promised first success.
 - [ ] Public metadata was read back; limits and review date are recorded.
+- [ ] Any traffic-based decision records its window and evidence limits; no conversion claim is inferred.
 - [ ] No settings, hosting, outreach, or release action is inferred from this guide.
 
 ## Primary sources and limits
