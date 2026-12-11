@@ -702,3 +702,87 @@ remain unchanged; unexpected live focus stops are still failures, not
 evidence of a probe regression by themselves. A local fixture result is not
 a fresh live-site result or WCAG conformance claim. These are method changes;
 the dated historical observations above remain unchanged.
+
+
+## Pinned versus live keyboard routes (observed 2026-12-10 UTC)
+
+The December regression was a useful counterexample to treating a mutable
+website as a reproducible test fixture. On 2026-12-10 the live probes failed
+on additional keyboard stops while the dependencies installed successfully
+([320px failure](https://github.com/drevendev/BeautifulRepo/actions/runs/48545319568/job/149147804085),
+[native zoom failure](https://github.com/drevendev/BeautifulRepo/actions/runs/48545319657/job/149147805816)).
+An older successful run alone could not distinguish a probe regression from
+a target change.
+
+The method update above was followed by four bounded improvements:
+[retain comparison evidence after assertion failure (#638)](https://github.com/drevendev/BeautifulRepo/pull/638),
+[separate fixture and live jobs (#639)](https://github.com/drevendev/BeautifulRepo/pull/639),
+[trace native zoom keyboard order (#640)](https://github.com/drevendev/BeautifulRepo/pull/640)
+and [trace 320px keyboard routes (#641)](https://github.com/drevendev/BeautifulRepo/pull/641).
+The pinned route remains exact. Live routes now allow a bounded number of
+additional stops with observed focus-visible state while requiring the known
+controls in order; an unexpected known stop, missing required stop or failed
+route is not accepted. The actual extra stops are reported rather than
+silently discarded. A failed route does not authorize activating the wrong
+disclosure. This supersedes the fixed-stop method described in the preceding
+section; it does not rewrite the historical October observations.
+
+**Observed result:** on 2026-12-10 at approximately 22:29–22:31 UTC
+(2026-12-11 in Cyprus), all four browser jobs completed successfully on
+BeautifulRepo [PR head `29ed9d7e6d9388fc2311a136ebcaaed85309cddd`](https://github.com/drevendev/BeautifulRepo/commit/29ed9d7e6d9388fc2311a136ebcaaed85309cddd).
+The source reference was
+`36bd70ea399813accf21d350aa5a0067f059757e`, Node **22.23.5** and Chromium
+**153.0.8010.12** in all four logs. In live mode the source reference identifies
+the comparison baseline, **not** the deployed revision.
+
+| Probe | Pinned loopback viewer | Live HTTPS viewer |
+| --- | --- | --- |
+| 320 CSS px, emulated light and dark | [PASS](https://github.com/drevendev/BeautifulRepo/actions/runs/48662833621/job/149568024479) | [PASS](https://github.com/drevendev/BeautifulRepo/actions/runs/48662833621/job/149568024974) |
+| Native 400% Chromium page zoom, emulated light and dark | [PASS](https://github.com/drevendev/BeautifulRepo/actions/runs/48662833648/job/149568024104) | [PASS](https://github.com/drevendev/BeautifulRepo/actions/runs/48662833648/job/149568025179) |
+
+The two zoom jobs each recorded zoom ratio **4** in both themes. Both live
+probes recorded `spotlight-play` as an extra stop, then reached the expected
+known controls. The 320px jobs both recorded
+`instrumentationPassed: true` and `demonstrated: true` for the sampled
+keyboard table-panning attempt in each theme. The saved JSON hash remained
+`f10fc8b9f67c55ed17158346c46ad686c6f3409dd08f379bda7a96055a880980`.
+These are observed job-log values, not an inference that every accessibility
+assertion is a hard workflow gate.
+
+Both independent live jobs recorded the same served-asset comparison:
+
+| Resource | Pinned bytes | Served bytes | SHA-256 comparison |
+| --- | ---: | ---: | --- |
+| `index.html` | 62443 | 63065 | Different |
+| `m4.css` | 2834 | 2834 | Match |
+| `showcase.js` | 11820 | 16187 | Different |
+| `m4.js` | 17501 | 17847 | Different |
+
+All four resource requests returned HTTP 200. The job logs contain the full
+source and served SHA-256 values. Three differences prove that the sampled
+served resources do not all match the pinned snapshot, **not** which exact
+revision is deployed. Matching saved JSON and green browser jobs can coexist
+with changed HTML/JS. The comparison requests follow the browser observation;
+they are not an atomic capture of every byte used by the browser.
+
+### Reuse this diagnostic method
+
+- If pinned fails, first inspect the probe, fixture and execution environment;
+  a simultaneous live failure does not establish a site regression.
+- If pinned passes but live fails, retain actual keyboard traces and compare
+  served resources before attributing the failure. A source difference is a
+  clue, not proof of the behavioral cause.
+- If both pass but resources differ, report the bounded behavior as observed
+  and keep deployment provenance unknown. Do not relabel live evidence as
+  the pinned revision.
+- Preserve the original failing status and diagnostic artifacts. Do not
+  turn a mismatch into a universal pass or add arbitrary Tab presses until
+  something happens.
+
+The four job logs were inspected on 2026-12-11; new screenshot archives
+were not downloaded or visually reviewed for this update. The implementation
+is integrated as [`fc148743ad52906ba7930751eec6c0266af3111f`](https://github.com/drevendev/BeautifulRepo/commit/fc148743ad52906ba7930751eec6c0266af3111f).
+No target files or settings were changed. This resolves the sampled
+probe-drift problem, not the broader case: complete deployment provenance,
+screen-reader access, physical devices, other browser engines and whole-page
+WCAG conformance remain unverified. No new economic simulation was executed.
