@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Check paginated CI attempt inventories against the API total and distinct job IDs;
+  treat missing pages, inconsistent counts and empty inventories as incomplete.
+
 - Reconstruct CI evidence across explicit workflow attempts with read-only
   CLI/API recipes, a verified single-attempt inventory and a fictional partial
   re-run example; retain job IDs and missing-log boundaries in the review card.

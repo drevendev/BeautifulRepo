@@ -59,6 +59,50 @@ result. A partial re-run's downloaded log archive covers only the jobs
 executed again; earlier logs may be needed. An inaccessible or expired log
 is UNKNOWN, not a successful test. A cancelled job is not a passed job.
 
+#### Check that the inventory is complete
+
+The compact command above prints job rows but discards the API's
+`total_count`. To catch missing or duplicated pages, collect the full
+response from a **completed** attempt in a new local scratch directory.
+This optional POSIX-shell recipe requires a recent GitHub CLI with
+`--slurp` support and the standalone `jq` command.
+
+```sh
+gh api --paginate --slurp 'repos/OWNER/REPO/actions/runs/RUN_ID/attempts/ATTEMPT_NUMBER/jobs?per_page=100' > attempt-jobs.json &&
+jq -e '
+  .[0].total_count as $expected
+  | [.[].jobs[].id] as $ids
+  | length > 0
+    and ($expected | type == "number" and . > 0)
+    and all(.[]; .total_count == $expected and (.jobs | type == "array"))
+    and all($ids[]; type == "number")
+    and ($ids | length) == $expected
+    and ($ids | unique | length) == $expected
+' attempt-jobs.json
+```
+
+Continue only if both commands succeed and the result is `true`.
+A failed request, malformed response, zero jobs, inconsistent totals,
+missing IDs or duplicate IDs means **INCOMPLETE**, not PASS. Do not
+reuse a partial file after an unsuccessful request. Use a separate
+file for each attempt; never commit raw response files containing runner
+metadata. For a live or changing attempt, repeat the inventory after it
+finishes rather than treating a moving count as a stable baseline.
+
+For a small completed run, use `per_page=2` instead of 100 to exercise
+pagination deliberately. For example, a fictional three-job attempt
+should yield pages with two and one distinct job IDs and the same
+`total_count: 3`. Removing the second page or duplicating an ID must
+make the check fail. The filter was exercised against synthetic JSON
+for complete, missing, duplicate, inconsistent and empty inventories;
+the live CLI request was not executed in this verification.
+
+Count agreement is a sanity check, not proof that the intended matrix
+ran or that every job succeeded. Compare job names and conclusions with
+the expected workflow and actual PR checks. See
+[GitHub CLI API pagination](https://cli.github.com/manual/gh_api) and
+the attempt-specific jobs API linked below (reviewed 2026-12-11).
+
 **Fictional example:** attempt 1 runs Linux (PASS), Windows (FAIL) and lint
 (PASS). Attempt 2 re-runs only Windows (PASS). Record Linux and lint as
 observed in attempt 1 and Windows as observed in attempt 2. Do not claim

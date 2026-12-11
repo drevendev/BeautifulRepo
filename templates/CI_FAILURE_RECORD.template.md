@@ -12,6 +12,7 @@
 - **Trigger evidence (if no run):** [event, filters, approval/conflict state, query outcome; note access errors]
 - **Job / environment / step:** [exact job label and numeric job ID, attempt, OS, runtime, first failed step; or NOT RUN]
 - **Partial re-run coverage (if relevant):** [each relevant job's observed attempt and conclusion; missing/expired logs UNKNOWN; never imply all jobs re-ran]
+- **Inventory completeness (if paginated):** [attempt, API total, retrieved rows, distinct IDs, command outcome; incomplete if mismatch]
 - **Observed error:** [small redacted excerpt or direct log link; or no job/log exists]
 - **Comparison:** [Which other matrix cell/attempt passed, failed, or was skipped?]
 - **Hypothesis (not fact):** [suspected cause and a test that could refute it]
