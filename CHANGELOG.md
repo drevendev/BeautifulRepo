@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Exercise the optional MCP candidate and immutable public-source SDK smoke on
+  macOS 15 (Apple silicon) alongside Ubuntu and Windows; this is protocol and
+  installation coverage, not a real model-host acceptance test (#255).
+
 - Provide a reusable pinned-fixture versus live-browser observation record and
   a failure-triage matrix in the case-study procedure, with explicit provenance
   and accessibility limits.
