@@ -730,6 +730,8 @@ section; it does not rewrite the historical October observations.
 **Observed result:** on 2026-12-10 at approximately 22:29–22:31 UTC
 (2026-12-11 in Cyprus), all four browser jobs completed successfully on
 BeautifulRepo [PR head `29ed9d7e6d9388fc2311a136ebcaaed85309cddd`](https://github.com/drevendev/BeautifulRepo/commit/29ed9d7e6d9388fc2311a136ebcaaed85309cddd).
+All four hosted jobs actually checked out the synthetic PR merge commit
+`58047f2e510d6aa01503aa376b641186f727fda9`, as recorded by checkout in their logs.
 The source reference was
 `36bd70ea399813accf21d350aa5a0067f059757e`, Node **22.23.5** and Chromium
 **153.0.8010.12** in all four logs. In live mode the source reference identifies
