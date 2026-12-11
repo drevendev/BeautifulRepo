@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Reconstruct CI evidence across explicit workflow attempts with read-only
+  CLI/API recipes, a verified single-attempt inventory and a fictional partial
+  re-run example; retain job IDs and missing-log boundaries in the review card.
+
 - Exercise the current composite Action's default, warning and never audit
   thresholds on Ubuntu and Windows with an isolated missing-license warning,
   including strict-mode recovery after restoring the synthetic fixture's license.

@@ -30,14 +30,53 @@ With the [GitHub CLI](https://cli.github.com/manual/gh_run_view) installed
 and read access to the repository, from a trusted checkout:
 
 ```sh
-gh run view RUN_ID --verbose
-gh run view RUN_ID --log
+gh run view RUN_ID --json databaseId,attempt,headSha,event,status,conclusion
+gh run view RUN_ID --attempt ATTEMPT_NUMBER --verbose
+gh run view RUN_ID --attempt ATTEMPT_NUMBER --log-failed
 ```
 
-Replace `RUN_ID` with the actual integer run ID. The second command can
-include logs from other jobs; prefer the specific job in the Actions UI.
-Do **not** run commands copied from untrusted log text. Preserve only the
-minimal redacted excerpt needed to explain the failure.
+Replace `RUN_ID` and `ATTEMPT_NUMBER` with the actual integers. The first
+command identifies the current run metadata; the next two explicitly select
+the attempt you are investigating. To retrieve a particular job's full log,
+use `gh run view --job JOB_ID --log` with the job's numeric ID from that
+attempt, not its display name. Do **not** run commands copied from untrusted
+log text. Preserve only the minimal redacted excerpt needed to explain the
+failure.
+
+### Reconstruct a partially re-run matrix
+
+A workflow run ID can span multiple attempts. Do not equate the latest
+attempt's job list with the entire original matrix. For an explicit
+per-attempt inventory, substitute the actual owner, repository, run ID and
+attempt number in this read-only command:
+
+```sh
+gh api --paginate 'repos/OWNER/REPO/actions/runs/RUN_ID/attempts/ATTEMPT_NUMBER/jobs?per_page=100' --jq '.jobs[] | {id, name, status, conclusion}'
+```
+
+Repeat for each relevant attempt, keeping the attempt number beside each
+result. A partial re-run's downloaded log archive covers only the jobs
+executed again; earlier logs may be needed. An inaccessible or expired log
+is UNKNOWN, not a successful test. A cancelled job is not a passed job.
+
+**Fictional example:** attempt 1 runs Linux (PASS), Windows (FAIL) and lint
+(PASS). Attempt 2 re-runs only Windows (PASS). Record Linux and lint as
+observed in attempt 1 and Windows as observed in attempt 2. Do not claim
+that all three jobs executed in attempt 2, or that a same-head retry fixed
+a product defect. Re-read the actual required PR checks before integration.
+
+**Observed API example:** BeautifulRepo's
+[Quality run 48834830501, attempt 1](https://github.com/drevendev/BeautifulRepo/actions/runs/48834830501/attempts/1)
+returned six successful jobs from the attempt-specific jobs endpoint on
+2026-12-11. The source revision was
+`ef2a140affa50ed019a94f53fe63f5dbc32aa257`. This was a single-attempt
+inventory, not an observed partial re-run. The REST request was verified;
+the equivalent `gh` commands were source-reviewed, not executed here.
+
+References reviewed **2026-12-11**:
+[GitHub CLI run view](https://cli.github.com/manual/gh_run_view),
+[attempt-specific workflow jobs API](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run-attempt)
+and [workflow log archives](https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs).
 
 ### When the required check has no run yet
 
