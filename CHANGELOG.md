@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Document the dated macOS Apple silicon candidate-wire and independent
+  pinned-source SDK results separately in the MCP guide, without implying
+  actual host or Intel macOS compatibility (#255).
+
 - Exercise the optional MCP candidate and immutable public-source SDK smoke on
   macOS 15 (Apple silicon) alongside Ubuntu and Windows; this is protocol and
   installation coverage, not a real model-host acceptance test (#255).
