@@ -170,23 +170,35 @@ you that the same visitor cloned, ran a command or succeeded. Automated
 activity may contribute to counts. Do not divide unique cloners by unique
 visitors and label the result a conversion rate.
 
+Keep two measurement types separate. The REST views and clones endpoints
+provide UTC day or week buckets; the popular paths and referrers endpoints
+return only a rolling 14-day top-ten list, without a date-range selector or
+per-day breakdown ([API reference](https://docs.github.com/en/rest/metrics/traffic#get-top-referral-paths)).
+Record the snapshot capture time and reported coverage, or UNKNOWN if exact
+boundaries are not exposed. A saved top-ten list cannot be filtered into a
+seven-day series. Use it to choose a reader path, not to compare disjoint
+weeks. A path absent from the list is not necessarily unvisited.
+
 Copy this small decision record into an authorized maintainer workspace:
 
 | Field | Example (fictional, not measured) |
 | --- | --- |
-| Observation window (UTC) | 2026-11-23 to 2026-11-29, seven complete days |
+| Baseline views/clones (UTC day buckets) | 2026-11-23 to 2026-11-29, seven complete days; captured 2026-11-30 12:00 UTC |
 | Reader-path question | Can a direct visitor to the setup guide find the expected output? |
-| Traffic signal | Setup guide appears among popular pages; exact counts not needed for this decision |
+| Separate popular-path snapshot | Captured 2026-11-30 12:00 UTC; rolling 14 days, exact bounds UNKNOWN. Setup guide appears in top ten; no seven-day path count inferred |
 | Independent evidence | Source review: expected output is only in the README |
 | One change | Add a short expected-output excerpt and link to the runnable example |
 | Verification | Repeat the documented command; check the direct guide entry and local links |
-| Follow-up window (UTC) | 2026-12-04 to 2026-12-10, seven complete days |
-| Interpretation | Compare available signals, note intervening releases or outreach; no attribution or conversion claim |
+| Follow-up views/clones (UTC day buckets) | 2026-12-04 to 2026-12-10, seven complete days; captured 2026-12-11 12:00 UTC |
+| Separate follow-up path snapshot | Captured 2026-12-11 12:00 UTC; rolling 14 days, exact bounds UNKNOWN. May overlap baseline snapshot; not a disjoint-period measurement |
+| Interpretation | Compare complete daily view/clone counts only; inspect path snapshots as qualitative hints, note intervening releases or outreach; no attribution or conversion claim |
 
-Record the observation timestamp and use the same definitions in both
-windows. Save any needed authorized baseline before it rolls out of the
-14-day window. Do not sum daily unique counts and call them period-wide
-unique visitors. Missing or inaccessible traffic is **unknown**, not zero.
+For the date-bucketed series, save the baseline before its days leave the
+14-day window; use the same metric and UTC bucket definitions at follow-up.
+Check that each comparison window has all seven complete daily buckets;
+if coverage is incomplete, report that limitation rather than filling gaps
+with zeros. Do not sum daily unique counts and call them period-wide unique
+visitors. Missing or inaccessible traffic is **unknown**, not zero.
 The REST endpoints expose aggregate data and require suitable repository
 access; fine-grained tokens require Administration read permission
 ([API reference](https://docs.github.com/en/rest/metrics/traffic), reviewed
@@ -209,7 +221,7 @@ advertising, outreach or repository settings changes.
 - [ ] Preview adds recognizable evidence—or stays unchanged.
 - [ ] README and example provide the promised first success.
 - [ ] Public metadata was read back; limits and review date are recorded.
-- [ ] Any traffic-based decision records its window and evidence limits; no conversion claim is inferred.
+- [ ] Traffic decisions distinguish date-bucketed counts from rolling snapshots, record coverage and evidence limits, and infer no conversion rate.
 - [ ] No settings, hosting, outreach, or release action is inferred from this guide.
 
 ## Primary sources and limits
