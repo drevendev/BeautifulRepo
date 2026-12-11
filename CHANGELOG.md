@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Provide a reusable pinned-fixture versus live-browser observation record and
+  a failure-triage matrix in the case-study procedure, with explicit provenance
+  and accessibility limits.
+
 - Run the pinned trade_simulation browser fixture and live Pages observations in
   independent jobs with separate artifacts and runtime provenance, without
   suppressing browser failures or changing historical evidence (#637).

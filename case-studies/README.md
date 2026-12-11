@@ -9,7 +9,7 @@ procedure have not been executed; a source comparison alone is not a finished ca
 | --- | --- | --- |
 | [README before/after](readme-first-success-case.md) | BeautifulRepo | complete; written before this procedure, which it shaped |
 | [Offline first success](patchpitch.md) | PatchPitch | complete; change merged as PatchPitch#90 |
-| [Milestone-claim drift](trade_simulation.md) | trade_simulation | in progress; pinned clone audits and live 320 px light/dark observations, broader accessibility/deployment proof pending |
+| [Milestone-claim drift](trade_simulation.md) | trade_simulation | in progress; pinned and live 320 px and native 400% browser observations, broader accessibility/deployment proof pending |
 | [First-run and reporting-route case](quillgrain.md) | Quillgrain + Quillgrain_Voice_Common | in progress; [evidence map](quillgrain.md#evidence-map) for pinned source and historical upstream CLI/pack CI output, no target intervention or independent fresh-clone run |
 | [HungryCrab first command](hungrycrab-first-command.md) | HungryCrab (public) | source-only; pinned evidence and proposed first-screen copy, no target change or runtime test |
 | [One local verification command](checkout-verification.md) | BeautifulRepo | merged source + CI evidence, first-use observation incomplete |
@@ -225,6 +225,79 @@ finding as **obstacle → affected reader → smallest fix → verification**, w
 - Rendering at a narrow width (320 px) in light and dark themes, with a text
   equivalent of what was seen.
 - The target's CI run URL for the merge commit.
+
+### 4a. Separate a reproducible browser fixture from a live observation
+
+For a case involving a hosted demo or documentation site, a passing test
+against a pinned checkout and a passing test against its public URL answer
+different questions. Keep two independent results even when the assertions
+are identical. A live site can change between runs without a change to the
+test code.
+
+Use the [trade_simulation keyboard-route study](trade_simulation.md#pinned-versus-live-keyboard-routes-observed-2026-12-10-utc)
+as a worked example and the [deployment evidence guide](../guides/pages-deployment-evidence.md)
+for the separate question of what revision was actually deployed.
+
+1. Serve the reviewed, pinned fixture locally and record the full source SHA,
+   exact probe checkout (including a synthetic merge SHA if CI used one),
+   browser/runtime versions and fixture entry URL.
+2. Run the corresponding live observation independently, recording the final
+   public URL, UTC observation time and the same environment details. Do not
+   assign the fixture SHA to the live site without deployment evidence.
+3. Record the viewport in CSS pixels, actual browser zoom (not simulated by
+   shrinking the viewport), color scheme, initial focus, interaction and
+   explicit expected result for each scenario. Keep untested combinations
+   marked as such. Avoid making a site-specific keyboard order into a
+   universal accessibility criterion.
+4. Save the actual route, relevant screenshots and sampled resource digests
+   even when an assertion fails; retain the failure status. Record whether
+   digests came from the browser's actual responses or a later separate
+   request. A later request is not an atomic capture of the browser session.
+5. Compare the independent results before deciding which component to repair.
+
+| Pinned fixture | Live observation | Next investigation |
+| --- | --- | --- |
+| Pass | Pass | Report bounded behavior; compare sampled bytes before claiming the same source. |
+| Pass | Fail | Investigate target drift, network and live-only conditions before changing the probe. |
+| Fail | Pass | Investigate fixture, probe and runtime compatibility; live success does not repair the fixture. |
+| Fail | Fail | Inspect common probe/runtime causes as well as independent failure traces. |
+| Missing/inconclusive | Any | Preserve partial evidence; do not infer the missing result. |
+
+A resource mismatch is evidence of a difference, not proof of the cause or
+the exact deployed commit. Matching sampled resources do not identify all
+served content. If the intended interaction changes legitimately, document the
+new reader-facing requirement and add a negative case before relaxing the
+probe. Do not keep pressing Tab until an arbitrary element happens to activate.
+
+Copy this record for **each** mode and scenario (replace placeholders with
+observations; retain NOT RUN when appropriate):
+
+```text
+Mode: pinned fixture | live observation
+Scenario / reader task:
+Observation UTC:
+Probe checkout SHA:
+Fixture source SHA (comparison baseline for live):
+Observed deployment revision or UNKNOWN:
+Entry URL / final URL:
+OS / runtime / browser versions:
+Viewport CSS px / measured zoom / color scheme:
+Initial focus / action / expected outcome:
+Actual focus route / observed outcome:
+Result: PASS | FAIL | INCONCLUSIVE | NOT RUN
+Job or command / exit status:
+Artifact links / retention date:
+Resource path / HTTP status / bytes / SHA-256:
+Digest provenance: browser response | separate request | NOT RUN
+Scope not tested:
+```
+
+Record only public or sanitized evidence; do not publish private URLs,
+credentials, session identifiers or sensitive screenshots. Expiring artifacts
+are useful diagnostics, not durable evidence by themselves: retain a concise,
+dated, non-sensitive observation and its provenance in the case. A passing
+record establishes only the tested scenario, not screen-reader support,
+physical-device behavior, deployment provenance or complete WCAG conformance.
 
 ### 5. Write up `case-studies/<repository>.md`
 
