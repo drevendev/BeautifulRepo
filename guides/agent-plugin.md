@@ -339,10 +339,12 @@ this preflight deliberately rejects redirected paths, so an alias gives exit
 2 instead of a claim about its target. The [CLI reference](https://www.skills.sh/docs/cli)
 describes symlink and copy installation methods (reviewed 2026-11-10).
 The preflight checks the two-up full-repository root and, for isolated copies, the bundled resources in each skill directory. It reports
-which layout was selected. Exit **0** means named files are ordinary files
-at those paths;
-**1** identifies missing or redirected paths in JSON; **2** means the
-skill definition cannot be checked. It does not inspect the target repository,
+which layout was selected. Exit **0** means named files are single-linked
+regular files at those paths; **1** identifies missing, redirected or
+hard-linked dependencies in `missing_or_redirected`; **2** means the
+skill definition cannot be checked (including a hard-linked `SKILL.md`).
+Use an ordinary independent copy, not a hard-link-based installation, when
+collecting preflight evidence. It does not inspect the target repository,
 execute imported code, follow redirecting dependency files or make network
 requests. The local synthetic regressions deliberately show a copied
 SKILL.md **without its sibling resources** returning exit 1, and a full
@@ -362,8 +364,10 @@ The first command must match the full expected SHA, and the second must print
 nothing. The source root must be distinct from the installed root. The preflight
 compares the `SKILL.md` and named shared files byte-for-byte using bounded
 SHA-256 reads; a `mismatch` or `incomplete` result exits **1**, and an
-invalid or redirected reference exits **2**. The JSON lists relative
-mismatches, not their content. It cannot authenticate the source checkout on
+invalid, redirected or hard-linked reference exits **2**. An opened file's
+regular-file type and link count are also checked before hashing. The JSON
+lists relative mismatches, not their content. This is a stable-checkout
+check, not a guarantee against concurrent filesystem replacement. It cannot authenticate the source checkout on
 your behalf, cover unnamed dependencies, defend against concurrent hostile
 filesystem changes, or prove that a host actually invoked a skill.
 
