@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import shutil
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "standalone_skill_preflight.py"
@@ -204,6 +206,78 @@ class StandalonePreflightTests(unittest.TestCase):
                 self.skipTest("directory symlinks unavailable")
             with self.assertRaisesRegex(probe.ProbeError, "source root.*redirected"):
                 probe.inspect(selected, source_root=alias)
+
+    def test_hard_linked_inputs_are_refused_before_hashing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            outside = root / "outside.txt"
+            outside.write_text("ordinary", encoding="utf-8")
+            source = root / "pinned"
+            installed = root / "installed"
+            for base in (source, installed):
+                skill = base / "skills" / "audit-repo"
+                skill.mkdir(parents=True)
+                (skill / "SKILL.md").write_text("ordinary", encoding="utf-8")
+                for relative in probe.REQUIRED["audit-repo"]:
+                    item = base / relative
+                    item.parent.mkdir(parents=True, exist_ok=True)
+                    item.write_text("ordinary", encoding="utf-8")
+            selected = installed / "skills" / "audit-repo"
+            self.assertEqual(probe.inspect(selected, source_root=source)["state"], "present")
+            alias = installed / probe.REQUIRED["audit-repo"][0]
+            alias.unlink()
+            try:
+                os.link(outside, alias)
+            except (NotImplementedError, OSError):
+                self.skipTest("hard links unavailable")
+            with mock.patch.object(probe, "_digest_file", wraps=probe._digest_file) as digest:
+                result = probe.inspect(selected, source_root=source)
+                self.assertEqual(result["state"], "incomplete")
+                self.assertIn(probe.REQUIRED["audit-repo"][0], result["missing_or_redirected"])
+                self.assertNotIn(mock.call(alias), digest.call_args_list)
+            alias.unlink()
+            alias.write_text("ordinary", encoding="utf-8")
+            reference = source / probe.REQUIRED["audit-repo"][0]
+            reference.unlink()
+            os.link(outside, reference)
+            with mock.patch.object(probe, "_digest_file") as digest:
+                with self.assertRaisesRegex(probe.ProbeError, "hard-linked"):
+                    probe.inspect(selected, source_root=source)
+                digest.assert_not_called()
+            reference.unlink()
+            reference.write_text("ordinary", encoding="utf-8")
+            definition = selected / "SKILL.md"
+            definition.unlink()
+            os.link(outside, definition)
+            with mock.patch.object(probe, "_digest_file") as digest:
+                with self.assertRaisesRegex(probe.ProbeError, "hard-linked"):
+                    probe.inspect(selected, source_root=source)
+                digest.assert_not_called()
+            self.assertEqual(outside.read_text(encoding="utf-8"), "ordinary")
+
+    def test_hard_linked_self_contained_dependency_is_incomplete(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            skill = root / "installed" / ".agents" / "skills" / "audit-repo"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("definition", encoding="utf-8")
+            for relative in probe.REQUIRED["audit-repo"]:
+                item = skill / relative
+                item.parent.mkdir(parents=True, exist_ok=True)
+                item.write_text("ordinary", encoding="utf-8")
+            self.assertEqual(probe.inspect(skill)["state"], "present")
+            outside = root / "outside.txt"
+            outside.write_text("ordinary", encoding="utf-8")
+            alias = skill / probe.REQUIRED["audit-repo"][0]
+            alias.unlink()
+            try:
+                os.link(outside, alias)
+            except (NotImplementedError, OSError):
+                self.skipTest("hard links unavailable")
+            report = probe.inspect(skill)
+            self.assertEqual(report["layout"], "self-contained")
+            self.assertEqual(report["state"], "incomplete")
+            self.assertEqual(report["missing_or_redirected"], [probe.REQUIRED["audit-repo"][0]])
 
     def test_byte_comparison_cannot_hide_missing_installed_files(self):
         with tempfile.TemporaryDirectory() as directory:

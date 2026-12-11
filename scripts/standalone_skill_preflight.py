@@ -79,7 +79,7 @@ def _ordinary_directory_chain(path: Path) -> bool:
 
 
 def _ordinary(root: Path, relative: Path) -> bool:
-    """Refuse links/reparse points at every descendant component."""
+    """Refuse redirects and multiply linked regular files."""
     cursor = root
     try:
         info = cursor.lstat()
@@ -92,7 +92,7 @@ def _ordinary(root: Path, relative: Path) -> bool:
             info = cursor.lstat()
             if stat.S_ISLNK(info.st_mode) or getattr(info, "st_reparse_tag", 0):
                 return False
-        return stat.S_ISREG(info.st_mode)
+        return stat.S_ISREG(info.st_mode) and info.st_nlink == 1
     except OSError:
         return False
 
@@ -103,6 +103,9 @@ def _digest_file(path: Path) -> bytes:
     read_bytes = 0
     try:
         with path.open("rb") as source:
+            info = os.fstat(source.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise ProbeError("comparison file is not a single-linked regular file")
             while chunk := source.read(65536):
                 read_bytes += len(chunk)
                 if read_bytes > MAX_COMPARE_BYTES:
@@ -127,7 +130,7 @@ def inspect(path: Path, *, source_root: Path | None = None) -> dict:
     # A relocated skill may be discoverable, but a redirected definition is not
     # acceptable evidence for this structural check.
     if not _ordinary(skill_dir.parent, Path(skill_dir.name) / "SKILL.md"):
-        raise ProbeError("installed SKILL.md is missing, redirected or not an ordinary file")
+        raise ProbeError("installed SKILL.md is missing, redirected, hard-linked or not an ordinary file")
     needed = REQUIRED[skill_dir.name]
     plugin_ready = all(_ordinary(plugin_root, Path(name)) for name in needed)
     # Four skills now provide self-contained copies. Prefer a full plugin
@@ -166,7 +169,7 @@ def inspect(path: Path, *, source_root: Path | None = None) -> dict:
                 relative != f"skills/{skill_dir.name}/SKILL.md" else relative
             )
             if not _ordinary(reference_root, Path(source_relative)):
-                raise ProbeError(f"source reference missing or redirected: {source_relative}")
+                raise ProbeError(f"source reference missing or redirected or hard-linked: {source_relative}")
         mismatched = []
         for relative in relative_files:
             # The copied SKILL.md lives directly in the installed skill folder.
