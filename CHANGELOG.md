@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Exercise the current composite Action's default, warning and never audit
+  thresholds on Ubuntu and Windows with an isolated missing-license warning,
+  including strict-mode recovery after restoring the synthetic fixture's license.
+
 - Explain entry-point audit failure thresholds with a staged adoption example,
   explicit advisory findings, incomplete-result boundaries and a review record.
 
