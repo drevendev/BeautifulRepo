@@ -1,6 +1,6 @@
 # Experimental local MCP adapter (not a released integration)
 
-**Development candidate, SDK installation evidence updated 2026-11-27 (UTC); independent wire evidence updated 2026-12-04 (UTC).** This optional adapter exposes
+**Development candidate, SDK installation and independent wire evidence updated 2026-12-11 (UTC).** This optional adapter exposes
 BeautifulRepo's *existing* offline checkers as three read-only tools over MCP
 stdio. No successful Claude Code, Codex, or external-user installation is
 claimed. The normal CLI and GitHub Action do **not** require MCP.
@@ -135,6 +135,22 @@ possible MCP client or request, continuous filesystem-write monitoring,
 the older immutable installation pin, third-party hosts or model behavior.
 The SDK remains on the server side. No host model call or edit was performed
 by this probe.
+
+**macOS 15 (Apple silicon) development evidence, 2026-12-11 (UTC).**
+[PR #644](https://github.com/drevendev/BeautifulRepo/pull/644) extended both
+workflow matrices. Its [macOS candidate job](https://github.com/drevendev/BeautifulRepo/actions/runs/48720557984/job/149765644257)
+ran the merge checkout `59b119722543dc47eecfef867bc58df3c1dd6b59`
+(PR head `20ad8fa29a37b8ac69bf61252e81808b69adaa24`), on the
+`macos-15-arm64` image with Python 3.11.9 and SDK `mcp==2.3.0`.
+All ten independent wire receipts reproduced the five rows above in both
+protocol eras: the same exits, direct CLI and offline-suite evidence equality,
+bundled checklist, nine validated prompt fragments, and unchanged final fixture
+bytes. Both non-public profiles retained their startup profile; missing-root
+recovery and offline-suite equality after root loss were verified in the healthy
+public and broken private/internal scenarios in each protocol.
+The SDK smoke also exercised outside-file alias refusal and active-session
+symlink-root replacement with no platform skips for those probes.
+This is development-checkout evidence, not the immutable install trial below.
 
 ## Scope and boundaries
 
@@ -471,9 +487,22 @@ The logs confirm both SDK protocol lifecycles, all three checker-equivalent
 tool calls on healthy/broken synthetic roots, unchanged fixture bytes,
 unsafe-root and outside-alias refusal, and oversized-source recovery.
 This is independent public-source **SDK** evidence from hosted CI, not a
-literal execution of the shell blocks below, a macOS result, a third-party
-client test, or an external-user/Claude Code/Codex installation.
-Transitive dependencies are not locked by the SDK version pin alone.
+literal execution of the shell blocks below, a third-party client test, or an
+external-user/Claude Code/Codex installation.
+
+**macOS independent installation: PASS (2026-12-11 UTC).**
+The separate [macOS pinned public-source job](https://github.com/drevendev/BeautifulRepo/actions/runs/48720557984/job/149765644278)
+in PR #644 fetched and verified `e6c2b3b9817cfbd79d81b44592453e8195819622`
+in an empty checkout, using Python 3.11.9 on `macos-15-arm64` and an uncached
+SDK `mcp==2.3.0` installation. Its own older SDK smoke passed both protocol
+lifecycles and all three tools against direct CLI on healthy/broken fixtures,
+with unchanged files, five unsafe startup roots refused, missing-root and
+oversized-source recovery, outside-file alias refusal and active-session
+symlink-root replacement refusal (no skips for those alias/root probes).
+The source pin is unchanged. This older checkout does not establish support
+for the newer resource, prompt, non-public profiles or independent wire client.
+Neither macOS job tests Intel macOS, the literal host setup commands or a real
+model host. Transitive dependencies are not locked by the SDK version pin alone.
 
 This **source-checked procedure, refreshed 2026-11-24 (UTC), has not passed a fresh
 Claude Code/Codex host installation**. Use a disposable environment. The
@@ -741,17 +770,16 @@ for acceptance criteria. No claim of Claude Code or Codex host success is made h
 
 The optional [MCP workflow](../.github/workflows/mcp-protocol.yml) runs the
 same pinned Python 3.11 / `mcp==2.3.0` protocol exercise independently on
-`ubuntu-latest` and `windows-latest`. The jobs use GitHub's official
+`ubuntu-latest`, `windows-latest` and `macos-15` (Apple silicon). The jobs use GitHub's official
 [OS matrix pattern](https://docs.github.com/en/actions/tutorials/build-and-test-code/python)
-and `fail-fast: false` so a Windows failure cannot be hidden by a Linux
-success, or vice versa. Inspect **each** job result and log: on Windows,
+and `fail-fast: false` so each platform has its own outcome. Inspect **each** job result and log: on Windows,
 symlink creation may be reported as **untested**, which is not symlink
 coverage. This smoke does not create a native Windows junction (that has a
 separate Windows-only source-level regression), does not run an actual
 Claude Code or Codex host, and does not establish model behavior or an external
 user's installation. The workflow also runs the independent pinned-source
 jobs described above; their source revision is distinct from the workflow's
-candidate checkout. Record both operating-system results for the relevant
+candidate checkout. Record each tested operating system, architecture and
 source SHA before claiming cross-platform protocol PASS.
 
 An opt-in [real-protocol smoke script](../integrations/mcp_protocol_smoke.py)
