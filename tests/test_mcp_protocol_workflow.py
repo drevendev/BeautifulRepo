@@ -12,9 +12,11 @@ WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "mcp-
 
 
 class MCPProtocolWorkflowTests(unittest.TestCase):
-    def test_pinned_sdk_probe_runs_on_ubuntu_and_windows(self):
+    def test_pinned_sdk_probe_runs_on_ubuntu_windows_and_macos(self):
         source = WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("os: [ubuntu-latest, windows-latest]", source)
+        self.assertEqual(2, source.count("os: [ubuntu-latest, windows-latest, macos-15]"))
+        candidate_job = source.split("\n  pinned-source:\n", 1)[0]
+        self.assertIn("os: [ubuntu-latest, windows-latest, macos-15]", candidate_job)
         self.assertIn("runs-on: ${{ matrix.os }}", source)
         self.assertIn("fail-fast: false", source)
         self.assertIn("python-version: '3.11'", source)
@@ -38,7 +40,7 @@ class MCPProtocolWorkflowTests(unittest.TestCase):
         self.assertRegex(pin, r"^[0-9a-f]{40}$")
         self.assertIn(f"git checkout --detach {pin} || exit 1", guide)
         self.assertIn(f"$pin = '{pin}'", guide)
-        self.assertIn("os: [ubuntu-latest, windows-latest]", pinned_job)
+        self.assertIn("os: [ubuntu-latest, windows-latest, macos-15]", pinned_job)
         self.assertIn('checkout = Path(tmp) / "source"', pinned_job)
         self.assertIn('"GIT_TERMINAL_PROMPT": "0"', pinned_job)
         self.assertIn('["git", "fetch", "--depth=1", "https://github.com/drevendev/BeautifulRepo.git", pin]', pinned_job)
