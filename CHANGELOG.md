@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Explain entry-point audit failure thresholds with a staged adoption example,
+  explicit advisory findings, incomplete-result boundaries and a review record.
+
 - Add a privacy-conscious GitHub traffic interpretation recipe and fictional
   reader-path decision record to the discoverability guide; distinguish aggregate
   signals from observed first-success evidence.

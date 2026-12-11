@@ -12,8 +12,9 @@ on itself:
 | `html-navigation` | [`html_navigation.py`](../tools/README.md#html-navigation-and-fragment-checker) | A supported local destination in Markdown source (including embedded raw HTML) does not resolve, or a supported Markdown section fragment is missing. |
 
 None of them fetches external URLs, executes your project, renders GitHub
-Markdown completely or certifies accessibility. A green run means these bounded
-source checks found nothing, not that the documentation is good.
+Markdown completely or certifies accessibility. A green run means the selected checks completed without a threshold-reaching
+failure; advisory findings and excluded sources may remain. It does not mean
+the documentation is good.
 
 ### What the HTML navigation check actually covers
 
@@ -400,6 +401,60 @@ blocks. This is deliberately **static**: it is not a sandbox, firewall,
 dependency audit or proof about dynamic imports, caller workflows or the
 runner's network. Do not execute an untrusted repository's code as part of
 this check.
+
+## Choose an audit threshold before requiring the job
+
+A successful job is not the same as an empty report. The entry-point audit
+prints all findings regardless of the selected failure threshold. Decide
+which findings should stop a pull request before making the job required.
+
+The following examples use the public-profile behavior of the
+[exact v0.2.0 audit implementation](https://github.com/drevendev/BeautifulRepo/blob/4f06f26ccef6e8b28d77c71633482b7a1a68518a/tools/repo_audit.py).
+They describe expected exit codes for completed audits with isolated
+findings, not captured CI logs.
+
+| Isolated finding in an otherwise valid target | `error` (default) | `warning` | `never` |
+| --- | ---: | ---: | ---: |
+| Missing README (error) | 1 | 1 | 0 |
+| Missing public license file (warning) | 0 | 1 | 0 |
+| Missing contribution guide (info) | 0 | 0 | 0 |
+
+An invalid target or incomplete inventory can still produce exit 2 with
+any threshold. The threshold is passed only to the entry-point audit:
+neither `docs-links` nor `html-navigation` becomes advisory when you select
+`never`. A successful audit can therefore coexist with failed link checks,
+or with findings that still need editorial review.
+
+### A staged adoption example (fictional)
+
+A small public library has a README and working links but lacks a license
+file and a contribution guide. Start with `audit-fail-on: error` and keep
+both link checks selected. This permits the team to review the warning and
+informational finding while still failing on a missing README or broken
+local destinations. The team must confirm its actual licensing intent before
+adding a license; a green check does not grant rights.
+
+Once the license decision is made and the report reviewed, the maintainer
+can deliberately tighten the audit policy to `warning` if warnings are
+within the team's agreed merge-blocking scope. A contribution-guide info
+finding remains advisory. Test the new policy in a disposable checkout:
+remove the README, then restore it; introduce a broken local Markdown
+destination, then repair it. Record the separate step outcomes, including
+any skipped checks, rather than expecting three completed steps after a
+failure. Use the independent matrix above when all three outcomes matter.
+
+Keep a short adoption record beside the workflow or in its review:
+
+- Exact BeautifulRepo commit, tested target commit, root and exclusions.
+- Selected check names, audit threshold and any unresolved findings with
+  their rule IDs and a reasoned follow-up.
+- Observed step outcomes for healthy, broken and repaired fixtures; distinguish
+  skipped checks and incomplete inventory from successful checks.
+
+If this replaces an existing required job, coordinate the policy change
+with the authorized maintainer. Do not silently relax the threshold to
+merge a failing PR. The examples describe source behavior at v0.2.0 and
+the development audit inspected on 2026-12-11, not a hosted adoption trial.
 
 ## Roll it out without a red wall
 
