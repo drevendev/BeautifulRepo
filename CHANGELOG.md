@@ -1520,6 +1520,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Refuse hard-linked skill definitions and dependencies in standalone skill
+  preflight, including reference files in optional byte comparisons; keep
+  missing/unsafe inputs distinct from successful presence evidence.
+
 - Record bounded native Tab routes in the 320 CSS px viewer probe, including
   the reverse chapter route and both M4 entrances. Preserve exact pinned order
   and known-control assertions while reporting additional live stops (#637).
