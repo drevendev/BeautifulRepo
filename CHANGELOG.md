@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add an editable MCP host-trial evidence record for each host and source pin,
+  with direct-checker comparisons, six synthetic fixture/tool observations,
+  unchanged-file evidence and cleanup; no real host result is claimed (#255).
+
 - Execute the documented localization source-entry recipe in disposable Git
   repositories on POSIX; cover committed endpoints, mode changes, unavailable
   entries and source-content confidentiality.
