@@ -143,6 +143,28 @@ class CuratedCollectionTests(unittest.TestCase):
         self.assertNotIn("<script>", output)
         self.assertIn("Guide \\](https://other.test)", output)
 
+    def test_markdown_preserves_literal_heading_and_link_destination(self):
+        changed = json.loads(json.dumps(self.sample))
+        changed["title"] = "Release notes ###"
+        for url in (
+            "https://example.com/a&copy;?a=1&b=2",
+            "https://example.com/a?name=&amp;",
+            "https://example.com/a?name=%26copy%3B",
+        ):
+            with self.subTest(url=url):
+                changed["entries"][0]["url"] = url
+                path = self.fixture(changed)
+                output = self.cli("--data", str(path), "--as-of", "2026-10-17")
+                self.assertEqual(0, output.returncode, output.stderr)
+                self.assertTrue(output.stdout.startswith("# Release notes \\#\\#\\#\n"))
+                self.assertIn("(" + url.replace("&", "&amp;") + ")**", output.stdout)
+                machine = self.cli("--data", str(path), "--as-of", "2026-10-17",
+                                   "--format", "json")
+                self.assertEqual(0, machine.returncode, machine.stderr)
+                entries = json.loads(machine.stdout)["entries"]
+                entry = next(item for item in entries if item["id"] == changed["entries"][0]["id"])
+                self.assertEqual(url, entry["url"])
+
     def test_duplicate_json_object_keys_are_rejected(self):
         # json.loads normally keeps only the last spelling of an object key.
         # A collection audit must not silently discard conflicting metadata.
