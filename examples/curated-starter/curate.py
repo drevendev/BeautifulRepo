@@ -124,7 +124,7 @@ def report(raw: object, as_of: date, max_age: int) -> dict:
 
 def markdown_text(value: str) -> str:
     """Escape inline Markdown controls as well as HTML, including link-label delimiters."""
-    return re.sub(r"([\\\[\]*_`~])", r"\\\1", escape(value, quote=False))
+    return re.sub(r"([\\\[\]*_`~#])", r"\\\1", escape(value, quote=False))
 
 
 def markdown(result: dict) -> str:
@@ -136,8 +136,11 @@ def markdown(result: dict) -> str:
             lines.extend([f'## {markdown_text(item["category"].replace("-", " ").title())}', ""])
             prior = item["category"]
         flag = " · **Review due**" if item["review_due"] else ""
+        # CommonMark decodes character references in link destinations.
+        # Escape ampersands for Markdown without changing the saved JSON URL.
+        destination = escape(item["url"], quote=False)
         lines.extend([
-            f'- **[{markdown_text(item["title"])}]({item["url"]})** (checked {item["verified_on"]}{flag})',
+            f'- **[{markdown_text(item["title"])}]({destination})** (checked {item["verified_on"]}{flag})',
             f'  - **Use when:** {markdown_text(item["use_when"])}',
             f'  - **Why:** {markdown_text(item["why"])}',
             f'  - **Limit:** {markdown_text(item["limitation"])}',
