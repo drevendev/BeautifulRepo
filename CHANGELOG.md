@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a reproducible duplicate-key failure to the research-data starter, with
+  a synthetic CSV and a README-to-process regression covering both streams,
+  exit status and unchanged input bytes.
+
 - Add an editable MCP host-trial evidence record for each host and source pin,
   with direct-checker comparisons, six synthetic fixture/tool observations,
   unchanged-file evidence and cleanup; no real host result is claimed (#255).
