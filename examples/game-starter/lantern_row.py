@@ -60,6 +60,9 @@ def interactive() -> int:
             answer = input("Switch 1-5 (q to quit): ").strip().lower()
         except EOFError:
             answer = "q"
+        except KeyboardInterrupt:
+            print("\nInterrupted; no game saved.", file=sys.stderr)
+            return 130
         if answer == "q":
             print(f"Quit after {completed} moves")
             return 0
