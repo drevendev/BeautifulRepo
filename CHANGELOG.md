@@ -1536,6 +1536,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Handle Ctrl+C at the Lantern Row input prompt with an interruption message
+  and exit 130 instead of a traceback; preserve the normal quit and win routes.
+
 - Make Pocket Board startup report unavailable sample assets and local listener
   failures without a traceback or a false preview URL; cover both error paths
   and successful listener shutdown in regression tests.
