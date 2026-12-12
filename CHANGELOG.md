@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Execute the documented localization source-entry recipe in disposable Git
+  repositories on POSIX; cover committed endpoints, mode changes, unavailable
+  entries and source-content confidentiality.
+
 - Add a committed README source-entry comparison recipe for translation review;
   distinguish unchanged entries, review triggers and unavailable comparisons
   without printing source contents.
