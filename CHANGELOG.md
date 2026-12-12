@@ -1536,6 +1536,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Make Pocket Board startup report unavailable sample assets and local listener
+  failures without a traceback or a false preview URL; cover both error paths
+  and successful listener shutdown in regression tests.
+
 - Reject unterminated quoted CSV fields and extra characters after closing
   quotes in the research-data starter while preserving valid quoted fields.
 

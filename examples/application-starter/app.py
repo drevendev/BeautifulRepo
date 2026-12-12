@@ -6,6 +6,7 @@ from html import escape
 import json
 from pathlib import Path
 import re
+import sys
 from urllib.parse import parse_qs
 from wsgiref.simple_server import make_server
 
@@ -184,8 +185,20 @@ def main(argv: list[str] | None = None) -> int:
     options = parser.parse_args(argv)
     if not 1 <= options.port <= 65535:
         parser.error("port must be between 1 and 65535")
-    read_sample()  # Fail early if the teaching fixture was accidentally corrupted.
-    with make_server("127.0.0.1", options.port, application) as server:
+    try:
+        read_sample()
+        STYLE.read_bytes()
+    except (OSError, ValueError):
+        print("Pocket Board: sample data or stylesheet unavailable; restore the example files.",
+              file=sys.stderr)
+        return 1
+    try:
+        server = make_server("127.0.0.1", options.port, application)
+    except OSError:
+        print(f"Pocket Board: cannot listen on 127.0.0.1:{options.port}; choose another local port.",
+              file=sys.stderr)
+        return 1
+    with server:
         print(f"Local preview: http://127.0.0.1:{options.port}/", flush=True)
         try:
             server.serve_forever()
