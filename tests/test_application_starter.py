@@ -1,6 +1,8 @@
 """Offline WSGI-contract checks for the fictional application starter."""
+from contextlib import redirect_stderr, redirect_stdout
 from html.parser import HTMLParser
 import importlib.util
+import io
 from pathlib import Path
 import threading
 import tempfile
@@ -118,6 +120,49 @@ class ApplicationStarterTests(unittest.TestCase):
                 self.assertEqual(invoke(path="/health")[0], "503 Service Unavailable")
             with patch.object(board, "STYLE", missing):
                 self.assertEqual(invoke(path="/health")[0], "503 Service Unavailable")
+
+    def test_startup_rejects_unavailable_sample_before_listening(self):
+        with tempfile.TemporaryDirectory() as directory:
+            missing = Path(directory) / "missing-file"
+            invalid = Path(directory) / "invalid.json"
+            invalid.write_text("not-json", encoding="utf-8")
+            for attr, path in (("FIXTURE", missing), ("FIXTURE", invalid),
+                               ("STYLE", missing)):
+                with self.subTest(asset=attr, path=path.name):
+                    stdout, stderr = io.StringIO(), io.StringIO()
+                    with (patch.object(board, attr, path),
+                          patch.object(board, "make_server") as server,
+                          redirect_stdout(stdout), redirect_stderr(stderr)):
+                        self.assertEqual(board.main([]), 1)
+                    server.assert_not_called()
+                    self.assertEqual(stdout.getvalue(), "")
+                    self.assertEqual(stderr.getvalue(),
+                                     "Pocket Board: sample data or stylesheet unavailable; "
+                                     "restore the example files.\n")
+
+    def test_startup_listen_failure_is_a_controlled_cli_error(self):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with (patch.object(board, "make_server", side_effect=OSError("bind failed")) as server,
+              redirect_stdout(stdout), redirect_stderr(stderr)):
+            self.assertEqual(board.main(["--port", "8765"]), 1)
+        server.assert_called_once_with("127.0.0.1", 8765, board.application)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertEqual(stderr.getvalue(),
+                         "Pocket Board: cannot listen on 127.0.0.1:8765; "
+                         "choose another local port.\n")
+
+    def test_startup_announces_preview_only_after_listening(self):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with (patch.object(board, "make_server") as factory,
+              redirect_stdout(stdout), redirect_stderr(stderr)):
+            server = factory.return_value
+            server.serve_forever.side_effect = KeyboardInterrupt
+            self.assertEqual(board.main(["--port", "8765"]), 0)
+        factory.assert_called_once_with("127.0.0.1", 8765, board.application)
+        server.serve_forever.assert_called_once()
+        server.__exit__.assert_called_once()
+        self.assertEqual(stdout.getvalue(), "Local preview: http://127.0.0.1:8765/\n")
+        self.assertEqual(stderr.getvalue(), "")
 
     def test_readiness_rejects_unicode_surrogate_fixture(self):
         # JSON can contain escaped lone surrogates even though UTF-8 HTML cannot.
