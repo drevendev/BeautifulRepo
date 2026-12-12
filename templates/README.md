@@ -32,6 +32,7 @@ sections whose claims you can verify.
 - **Dependency update:** [dependency update template](DEPENDENCY_REVIEW.template.md) — privilege, compatibility, tests and accept/defer/reject.
 - **Pull request review:** [pull request review template](PULL_REQUEST_REVIEW.template.md) — exact changes and findings, distinct from real GitHub merge gates.
 - **Agent-assisted changes:** [agent-assisted changes template](AGENT_CONTRIBUTION_REVIEW.template.md) — authorised scope, tool actions and untested behavior.
+- **Local MCP host trial:** [host trial evidence record](MCP_HOST_TRIAL.template.md) — separate actual host discovery and checker-consistent calls from SDK or configuration evidence.
 
 ## Invite contributions responsibly
 

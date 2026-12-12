@@ -166,6 +166,20 @@ codex() {
                 self.assertEqual(result.stdout.splitlines(), [str(i) for i in range(1, expected + 1)])
                 self.assertEqual(result.returncode, int(bool(fail_at)), result.stderr)
 
+    def test_host_trial_record_covers_both_fixtures_and_all_tools(self):
+        source = GUIDE.read_text(encoding="utf-8")
+        self.assertIn("../templates/MCP_HOST_TRIAL.template.md", source)
+        record = (GUIDE.parent.parent / "templates" / "MCP_HOST_TRIAL.template.md").read_text(
+            encoding="utf-8"
+        )
+        rows = re.findall(r"^\| (Healthy|Broken) \| ([a-z_]+) \|", record, re.M)
+        expected = [(fixture, tool) for fixture in ("Healthy", "Broken") for tool in (
+            "audit_repository", "check_documentation_links", "check_html_navigation",
+        )]
+        self.assertEqual(rows, expected)
+        self.assertIn("Verdict for this specific host/source/platform: NOT RUN", record)
+        self.assertIn("not a\ncompleted tool check", source)
+
     def test_host_outcomes_remain_explicitly_unverified(self):
         text = GUIDE.read_text(encoding="utf-8")
         self.assertIn("has not passed a fresh\nClaude Code/Codex host installation", text)

@@ -833,6 +833,13 @@ verified here. The separate SDK smoke exercises legacy `initialize` but is
 
 ### Report a real host result
 
+Copy the [editable host trial evidence record](../templates/MCP_HOST_TRIAL.template.md)
+for each host and installed source revision. Keep setup, actual discovery,
+healthy/broken tool calls, direct checker receipts, file snapshots and cleanup
+separate. A matching incomplete receipt or a host's prose summary is not a
+completed tool check. Use the commands available at the installed revision;
+do not assume newer development preview flags exist at the immutable trial pin.
+
 Record host/CLI version, OS, Python and MCP SDK version, the **installed**
 Git SHA, the configured absolute root, actual discovered tool names,
 negotiated protocol version (if exposed), a healthy/broken synthetic call,
