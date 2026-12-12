@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a committed README source-entry comparison recipe for translation review;
+  distinguish unchanged entries, review triggers and unavailable comparisons
+  without printing source contents.
+
 - Execute the saved MCP receipt comparison recipe against real offline preview
   outputs for clean, diagnostic and incomplete fixtures; check mismatch and invalid
   input exits without exposing synthetic findings (#255).
