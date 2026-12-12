@@ -21,7 +21,7 @@ def summarize(path: Path) -> dict:
     seen: set[tuple[str, str]] = set()
     rows = 0
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
-        reader = csv.DictReader(handle)
+        reader = csv.DictReader(handle, strict=True)
         if reader.fieldnames != EXPECTED_COLUMNS:
             raise ValueError(f"Expected exact CSV columns: {','.join(EXPECTED_COLUMNS)}")
         for number, row in enumerate(reader, start=2):
