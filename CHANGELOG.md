@@ -1536,6 +1536,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Restore keyboard focus to Restart after a browser Lantern Row win or loss,
+  and to the first switch after restarting; exercise keyboard-only replay in
+  the optional Chromium smoke.
+
 - Handle Ctrl+C at the Lantern Row input prompt with an interruption message
   and exit 130 instead of a traceback; preserve the normal quit and win routes.
 

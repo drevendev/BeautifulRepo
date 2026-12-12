@@ -14,7 +14,8 @@ python -m http.server 8000 --bind 127.0.0.1 --directory examples/browser-game-st
 Open http://127.0.0.1:8000/build/index.html in a browser. Choose switches 1 and 4
 with a mouse or the native buttons' keyboard activation. The intended result
 is "5/5 lit; 2/10 moves. You win!". Choose Restart to return to five dark lamps.
-Ten unsuccessful moves end the attempt. Reloading starts over: no saves,
+Ten unsuccessful moves end the attempt. Winning or losing moves focus to
+Restart; activating Restart returns focus to switch 1. Reloading starts over: no saves,
 network APIs or accounts. Stop the local server with Ctrl+C.
 
 The HTTP launch above is still an expected interaction, not a recorded
@@ -56,6 +57,17 @@ evidence, **not** evidence of the exported ZIP opening over HTTP, browser
 refresh or persistence, fullscreen, mobile hardware, visual accessibility,
 screen-reader behavior or itch.io playback. Run the separate local and
 hosted checks before claiming an exported build is playable.
+
+**Additional observation, 2026-12-12:** Linux, Python 3.13.5, Playwright 1.57.0,
+Chromium 144.0.7559.96, the same 375 × 667 viewport. The strengthened
+in-memory smoke failed against the original game script at
+[the inspected revision](https://github.com/drevendev/BeautifulRepo/commit/abeb8ccb9a8720afc93436bee20ff7f2a65f39b4)
+because disabling the winning switch lost keyboard focus. After the repair,
+keyboard-only win, restart with Enter, loss with ten Enter presses and restart
+with Space passed, including focus recovery and disabled/enabled checks.
+The original HTTP-export attempt was still blocked by browser policy; these
+observations do not establish HTTP play, assistive-technology behavior or full
+accessibility conformance.
 
 To attempt a browser run of the actual ZIP in an environment that permits
 loopback browser navigation:
