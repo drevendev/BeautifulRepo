@@ -65,6 +65,29 @@ The result is a toy sum, not research replication, scientific validation,
 privacy certification or evidence that any external data was collected. The
 sample does not have a DOI, public archive deposit or paper citation.
 
+## Try a known failure
+
+From the same directory, use the deliberately invalid
+[duplicate-key.csv](data/duplicate-key.csv). Its last row repeats the first
+row's `(date, site)` key, with a different count. No external data or writes
+are needed.
+
+```bash
+python analysis.py --input data/duplicate-key.csv
+```
+
+Expected stderr:
+
+```text
+Data validation failed: ValueError
+```
+
+Expected exit code: **1**; stdout is empty. The program refuses to emit a
+partial aggregate and does not echo the offending record. The example's
+nested test suite checks the command, both streams, exit code and unchanged
+fixture bytes against this documented route. The generic error class alone
+does not identify which input rule failed; this fixture has a known defect.
+
 Read the [research-data repository guide](../../guides/research-data-repositories.md)
 for the wider checklist. The source files here inherit the repository's
 [MIT license](../../LICENSE).
