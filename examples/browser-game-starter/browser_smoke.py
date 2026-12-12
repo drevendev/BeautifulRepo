@@ -105,21 +105,25 @@ def main():
             for switch in switches.all():
                 expect(switch).to_be_disabled()
             restart = page.get_by_role("button", name="Restart")
-            restart.click()
+            expect(restart).to_be_focused()
+            page.keyboard.press("Enter")
             expect(status).to_have_text("0/5 lit; 0/10 moves.")
+            expect(switches.nth(0)).to_be_focused()
             for _ in range(10):
-                switches.nth(0).click()
+                page.keyboard.press("Enter")
             expect(status).to_have_text("0/5 lit; 10/10 moves. No moves left. Restart to try again.")
             for switch in switches.all():
                 expect(switch).to_be_disabled()
-            restart.click()
+            expect(restart).to_be_focused()
+            page.keyboard.press("Space")
             expect(status).to_have_text("0/5 lit; 0/10 moves.")
+            expect(switches.nth(0)).to_be_focused()
             for switch in switches.all():
                 expect(switch).to_be_enabled()
             if errors:
                 raise RuntimeError(f"JavaScript errors: {errors}")
             mode = "ZIP over HTTP" if url else "in-memory document"
-            print(f"PASS: Chromium {browser.version}; {mode}; keyboard win, restart, loss and restart")
+            print(f"PASS: Chromium {browser.version}; {mode}; keyboard win, loss, restarts and focus recovery")
         finally:
             browser.close()
 
