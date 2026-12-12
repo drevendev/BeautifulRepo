@@ -57,7 +57,9 @@ an edited documentation total cannot silently diverge from the tested result.
 Use `python analysis.py --input PATH` to inspect another *local* CSV with the
 same schema. The tool does not fetch external data or modify input files.
 Validation rejects duplicate (date, site) records, invalid calendar dates,
-negative/noninteger counts, missing fields and unexpected columns.
+negative/noninteger counts, missing fields and unexpected columns. Valid quoted
+CSV fields are accepted; unterminated quoted fields and characters after a
+closing quote before the next delimiter or record boundary are rejected.
 
 The result is a toy sum, not research replication, scientific validation,
 privacy certification or evidence that any external data was collected. The

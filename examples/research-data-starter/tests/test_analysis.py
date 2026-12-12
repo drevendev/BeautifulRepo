@@ -82,6 +82,28 @@ class ReproduceTests(unittest.TestCase):
             with self.subTest(data=data), self.assertRaises(ValueError):
                 analysis.summarize(self._temporary(data))
 
+    def test_malformed_csv_quoting_has_controlled_cli_error(self):
+        for source in (
+            'date,site,count\n2026-01-01,A,"12',
+            'date,site,count\n2026-01-01,A,"1"2\n',
+            'date,site,"count\n2026-01-01,A,12\n',
+        ):
+            with self.subTest(source=source):
+                path = self._temporary(source)
+                proc = subprocess.run(
+                    [sys.executable, str(SCRIPT), "--input", str(path)],
+                    capture_output=True, text=True, check=False, timeout=10,
+                )
+                self.assertEqual(proc.returncode, 1)
+                self.assertEqual(proc.stdout, "")
+                self.assertEqual(proc.stderr, "Data validation failed: Error\n")
+
+    def test_valid_quoted_fields_remain_supported(self):
+        path = self._temporary('"date","site","count"\n"2026-01-01","A","12"\n')
+        self.assertEqual(analysis.summarize(path), {
+            "rows": 1, "totals": {"A": 12}, "grand_total": 12,
+        })
+
     def test_empty_data_rejected(self):
         with self.assertRaisesRegex(ValueError, "No data"):
             analysis.summarize(self._temporary("date,site,count\n"))

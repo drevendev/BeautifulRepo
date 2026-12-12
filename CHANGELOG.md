@@ -1536,6 +1536,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Reject unterminated quoted CSV fields and extra characters after closing
+  quotes in the research-data starter while preserving valid quoted fields.
+
 - Preserve literal heading hashes and URL ampersands in the curated collection
   starter's Markdown output without changing JSON destinations.
 
