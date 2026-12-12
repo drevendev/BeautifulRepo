@@ -129,6 +129,22 @@ class PortableCaseCaptureRecipeTests(unittest.TestCase):
         self.assertIn("Choose public, private or internal.", result.stderr)
         self.assertFalse(self.evidence.exists())
 
+    def test_evidence_inside_target_is_rejected(self):
+        self.evidence = self.target / "nested evidence"
+        original = self.readme.read_bytes()
+        result = self.run_recipe()
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("evidence must be outside both checkouts", result.stderr)
+        self.assertFalse(self.evidence.exists())
+        self.assertEqual(original, self.readme.read_bytes())
+
+    def test_missing_target_stops_before_creating_evidence(self):
+        self.target = self.home / "missing snapshot"
+        result = self.run_recipe()
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("target and trusted evidence parent must exist", result.stderr)
+        self.assertFalse(self.evidence.exists())
+
     def test_existing_evidence_is_not_overwritten(self):
         self.evidence.mkdir()
         marker = self.evidence / "audit.out"
