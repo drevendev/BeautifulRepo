@@ -428,6 +428,81 @@ host trial below. Do not compare a newer preview with that older server.
 | Host returns different evidence for the same tool | Verify exact source and fixture equality first, then inspect the raw tool response and client handling. |
 | Host exposes only a prose summary | Record raw tool parity as INCONCLUSIVE; do not reconstruct a receipt from the summary. |
 
+#### Compare saved receipts without printing findings
+
+If the host exposes the original tool objects, save them locally as UTF-8
+JSON in `host.json`: one object keyed by the three tool names above, each
+value the **full returned tool object**, not the JSON-RPC wrapper, a prose
+summary, or a reconstructed result. Keep the files outside the target tree.
+For a stable synthetic checkout, copy the following into
+`compare_receipts.py` in your private scratch directory. It needs only
+Python 3.11+ and works with saved files; it does not connect to a host.
+
+```python
+import json
+from pathlib import Path
+import sys
+
+checks = {
+    "audit_repository": "entry_points",
+    "check_documentation_links": "markdown_links",
+    "check_html_navigation": "html_navigation",
+}
+try:
+    baseline = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    host = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+    process_exit = int(sys.argv[3])
+    expected = baseline["results"]
+    if (type(baseline["schema_version"]) is not int
+            or baseline["schema_version"] != 1
+            or type(baseline["exit_code"]) is not int
+            or baseline["exit_code"] != process_exit
+            or not isinstance(expected, dict) or not isinstance(host, dict)
+            or set(expected) != set(checks) or set(host) != set(checks)):
+        raise ValueError
+    for name, checker in checks.items():
+        record = expected[name]
+        code = record["exit_code"]
+        if (record["checker"] != checker or type(code) is not int
+                or code not in (0, 1, 2)
+                or (checker == "entry_points" and code == 1)
+                or record["state"] != ("incomplete" if code == 2 else "complete")
+                or not isinstance(host[name], dict)):
+            raise ValueError
+    if max(item["exit_code"] for item in expected.values()) != process_exit:
+        raise ValueError
+except (OSError, ValueError, KeyError, TypeError, IndexError):
+    print("Invalid comparison input (no parity decision)", file=sys.stderr)
+    sys.exit(2)
+
+# Compare JSON values, not formatting; keep repository findings out of stdout.
+def encode(value):
+    return json.dumps(value, sort_keys=True, ensure_ascii=True)
+
+different = [name for name in checks if encode(host[name]) != encode(expected[name])]
+if different:
+    print("MISMATCH:", ", ".join(different))
+    sys.exit(1)
+print("PARITY: all three tool objects match (not a host acceptance verdict)")
+```
+
+From that scratch directory, run (replace `1` with the **observed** preview
+process exit, not a value inferred from the JSON):
+
+```text
+python -I compare_receipts.py baseline.json host.json 1
+```
+
+Comparison exit **0** means identical parsed objects (including matching
+incomplete evidence); **1** names only the mismatching tools; **2** means
+the comparison input was invalid and no parity decision was made. These
+are comparison exits, not checker exits. A matching pair of incomplete
+results is still incomplete audit evidence. If the host cannot expose
+all three original objects, record INCONCLUSIVE instead of fabricating
+`host.json`. This small comparison assumes trusted, ordinary JSON files;
+it is not a full schema validator, a hostile-file parser, a provenance
+check or proof of unchanged target files. Keep the original receipts local.
+
 The development wire smoke also compares the full SDK-free `--check-all`
 JSON envelope and process exit against independently observed stdio tool
 results on synthetic fixtures, including incomplete results when the configured

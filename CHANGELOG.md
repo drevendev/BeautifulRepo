@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add an SDK-free saved MCP tool receipt comparison recipe that distinguishes
+  matching incomplete evidence, mismatches and invalid inputs without printing
+  repository findings (#255).
+
 - Check paginated CI attempt inventories against the API total and distinct job IDs;
   treat missing pages, inconsistent counts and empty inventories as incomplete.
 
