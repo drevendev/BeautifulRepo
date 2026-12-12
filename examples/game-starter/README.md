@@ -63,7 +63,9 @@ ERROR: choose a switch from 1 to 5 (got 9)
 That invalid input exits **2** without starting or partially replaying a
 game. A valid but unsuccessful sequence (such as --moves 2) exits **1**
 and reports no win. q or end-of-input in interactive mode exits **0** as a
-voluntary exit, not as a win.
+voluntary exit, not as a win. Pressing Ctrl+C while waiting for a switch
+exits **130** with a short interruption message rather than a traceback;
+no game is saved and no victory is claimed.
 
 ## Test the game source
 
