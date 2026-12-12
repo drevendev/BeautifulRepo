@@ -1536,6 +1536,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Preserve literal heading hashes and URL ampersands in the curated collection
+  starter's Markdown output without changing JSON destinations.
+
 - Refuse hard-linked skill definitions and dependencies in standalone skill
   preflight, including reference files in optional byte comparisons; keep
   missing/unsafe inputs distinct from successful presence evidence.
