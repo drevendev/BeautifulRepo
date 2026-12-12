@@ -2,6 +2,7 @@
 
 const buttons = Array.from(document.querySelectorAll("[data-switch]"));
 const statusText = document.getElementById("status");
+const restart = document.getElementById("reset");
 const lamps = [false, false, false, false, false];
 let moves = 0;
 
@@ -25,11 +26,13 @@ buttons.forEach((button, i) => {
     }
     moves++;
     render();
+    if (button.disabled) restart.focus();
   });
 });
-document.getElementById("reset").addEventListener("click", () => {
+restart.addEventListener("click", () => {
   lamps.fill(false);
   moves = 0;
   render();
+  buttons[0].focus();
 });
 render();
