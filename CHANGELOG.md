@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Execute the saved MCP receipt comparison recipe against real offline preview
+  outputs for clean, diagnostic and incomplete fixtures; check mismatch and invalid
+  input exits without exposing synthetic findings (#255).
+
 - Add an SDK-free saved MCP tool receipt comparison recipe that distinguishes
   matching incomplete evidence, mismatches and invalid inputs without printing
   repository findings (#255).
