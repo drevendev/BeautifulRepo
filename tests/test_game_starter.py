@@ -1,12 +1,15 @@
 """Black-box and pure-function regressions for the source-only game starter."""
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import re
 from pathlib import Path
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / "examples/game-starter/lantern_row.py"
@@ -87,6 +90,23 @@ class GameStarterTests(unittest.TestCase):
         eof = self.invoke(stdin="")
         self.assertEqual(0, eof.returncode)
         self.assertIn("Quit after 0 moves", eof.stdout)
+
+    def test_interruption_at_input_is_not_a_win_or_normal_quit(self):
+        for answers in ([KeyboardInterrupt()], ["1", KeyboardInterrupt()]):
+            with self.subTest(answers=answers):
+                game = load_game()
+                stdout, stderr = io.StringIO(), io.StringIO()
+                with (
+                    patch("builtins.input", side_effect=answers),
+                    contextlib.redirect_stdout(stdout),
+                    contextlib.redirect_stderr(stderr),
+                ):
+                    code = game.interactive()
+                self.assertEqual(130, code)
+                self.assertEqual("\nInterrupted; no game saved.\n", stderr.getvalue())
+                self.assertNotIn("WIN", stdout.getvalue())
+                self.assertNotIn("Quit after", stdout.getvalue())
+                self.assertEqual(len(answers) == 2, "Switch 1: ##..." in stdout.getvalue())
 
     @staticmethod
     def readme_fence(section: str, language: str) -> str:
