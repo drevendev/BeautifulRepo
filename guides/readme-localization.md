@@ -92,6 +92,63 @@ fluent reviewer is available, mark the affected translation partial or
 stale and offer the maintained source. Automated translation and matching
 revision markers do not establish linguistic quality.
 
+## Trigger review from two committed source revisions
+
+A recorded review date can remain unchanged even after the source changes.
+Use the recorded source commit and the proposed target commit to detect a
+changed tracked entry without printing README contents. This is a review
+trigger, not a translation-quality check.
+
+Save the following as `check-source.sh` outside the target checkout. Run it
+with a POSIX shell in a trusted, complete local Git checkout, supplying the
+two full commit IDs. The fixed path is the authoritative root `README.md`;
+adapt it deliberately for projects using a different authoritative location.
+
+```sh
+#!/bin/sh
+# Usage: sh check-source.sh REVIEWED_COMMIT TARGET_COMMIT
+source_entry() {
+    commit=$(git rev-parse --verify --end-of-options "$1^{commit}") || return 2
+    entry=$(git ls-tree --full-tree "$commit" -- README.md) || return 2
+    case "$entry" in
+        '100644 blob '*|'100755 blob '*) printf '%s\n' "$entry" ;;
+        *) return 2 ;;
+    esac
+}
+
+[ "$#" -eq 2 ] || exit 2
+before=$(source_entry "$1") || { echo 'UNKNOWN: reviewed source'; exit 2; }
+after=$(source_entry "$2") || { echo 'UNKNOWN: target source'; exit 2; }
+if [ "$before" = "$after" ]; then
+    echo 'UNCHANGED: source entry'
+    exit 0
+fi
+echo 'REVIEW: source entry changed'
+exit 1
+```
+
+- Exit 0: the source entry has the same object ID and mode at both
+  endpoints. An unrelated commit or a reverted source edit can yield this
+  result. It does not establish that the translation was accurate.
+- Exit 1: the source entry differs; review translated claims and links before
+  updating the recorded revision. A formatting-only change can also trigger it.
+- Exit 2: the comparison is unavailable (for example a missing commit, renamed
+  or deleted README, or a symlink instead of a regular file). Do not mark the
+  translation current; establish the new source location and review it.
+
+The recipe compares committed tree entries, not staged or working-tree edits
+or intermediate history. It cannot detect changed commands, fixtures, linked
+pages or support policies when the README itself stays unchanged. Include
+those dependencies in the review record and inspect them separately. Run the
+destination and rendered checks below regardless of the exit status.
+
+Sources: [Git revision verification](https://git-scm.com/docs/git-rev-parse)
+and [Git tree entry inspection](https://git-scm.com/docs/git-ls-tree),
+reviewed 2026-12-12. The script was exercised in a synthetic Git 2.47.3
+repository against unchanged, unrelated, changed, reverted, deleted, symlink,
+invalid-revision, subdirectory and missing-at-both-endpoints cases.
+No human translation or rendered GitHub review was performed for this recipe.
+
 ## Verify the reader's route
 
 From a trusted pinned BeautifulRepo checkout beside the target checkout:
