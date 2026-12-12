@@ -1536,6 +1536,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Validate absolute snapshot and evidence paths before the POSIX case-study
+  capture creates its output directory; align its path preflight with the
+  portable recipe and exercise invalid paths in both variants.
+
 - Restore keyboard focus to Restart after a browser Lantern Row win or loss,
   and to the first switch after restarting; exercise keyboard-only replay in
   the optional Chromium smoke.
