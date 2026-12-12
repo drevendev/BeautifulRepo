@@ -103,6 +103,20 @@ profile='public'
     public|private|internal) ;;
     *) printf '%s\n' 'Choose public, private or internal.' >&2; exit 2 ;;
   esac
+  python -I - "$target" "$evidence" <<'PYTHON'
+import sys
+from pathlib import Path
+
+auditor = Path.cwd().resolve()
+target, evidence = map(Path, sys.argv[1:])
+if not target.is_absolute() or not evidence.is_absolute():
+    raise SystemExit("use absolute target and evidence paths")
+target, evidence = target.resolve(), evidence.resolve()
+if not target.is_dir() or not evidence.parent.is_dir():
+    raise SystemExit("target and trusted evidence parent must exist")
+if any(evidence.is_relative_to(root) for root in (auditor, target)):
+    raise SystemExit("evidence must be outside both checkouts")
+PYTHON
   umask 077
   mkdir "$evidence"
   capture() {
@@ -119,7 +133,10 @@ profile='public'
 
 Set `profile` to `private` or `internal` for those audiences; the example
 uses `public`. An invalid profile stops before creating evidence or running
-any checker. The link-check commands and their failure behavior are unchanged.
+any checker. The Python 3.11+ preflight also rejects relative paths, a missing
+snapshot or evidence parent, and a resolved evidence path inside either checkout
+before creating the directory. Use stable trusted paths; this is a setup check,
+not a sandbox or protection against concurrent filesystem changes. The link-check commands and their failure behavior are unchanged.
 Do not publish evidence from non-public targets. The capture block continues after a nonzero checker exit so all three
 independent results can be inspected. Its own success means only that the capture
 steps completed, **not** that the checks passed. Inspect every status, stdout and
