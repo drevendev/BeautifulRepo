@@ -30,8 +30,13 @@ python app.py --port 8000
 ```
 
 Then open `http://127.0.0.1:8000/` in a browser. Stop with `Ctrl+C`.
-If that port is busy, choose another local port. The server listens only on
-`127.0.0.1`; do not expose it on a public interface or reverse proxy.
+The preview URL is printed only after the example can read its task data and
+stylesheet and open the local listener. If those files are missing or the task
+fixture is invalid, the command prints a short error to stderr and exits 1
+without starting a server. If the listener cannot be opened, it reports the
+local port and exits 1; check availability or choose another local port.
+The server listens only on `127.0.0.1`; do not expose it on a public interface
+or reverse proxy. These startup checks do not replace the live /health route.
 
 From the **repository root**, run the unit and integration checks (including one
 short-lived loopback HTTP server):
