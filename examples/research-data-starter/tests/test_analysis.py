@@ -104,6 +104,36 @@ class ReproduceTests(unittest.TestCase):
             "rows": 1, "totals": {"A": 12}, "grand_total": 12,
         })
 
+    def test_integer_serialization_limit_has_controlled_cli_error(self):
+        # Each input fits the interpreter's explicit 640-digit limit.
+        # The site total or grand total can still require 641 digits.
+        for site, first, second, succeeds in (
+            ("A", "9" * 640, "1", False),
+            ("B", "9" * 640, "1", False),
+            ("A", "9" * 640, "0", True),
+            ("B", "9" * 639, "1", True),
+        ):
+            with self.subTest(site=site, digits=len(first), second=second):
+                path = self._temporary(
+                    f"date,site,count\n2026-01-01,A,{first}\n2026-01-02,{site},{second}\n"
+                )
+                original = path.read_bytes()
+                proc = subprocess.run(
+                    [sys.executable, "-X", "int_max_str_digits=640",
+                     str(SCRIPT), "--input", str(path)],
+                    capture_output=True, text=True, check=False, timeout=10,
+                )
+                self.assertEqual(proc.returncode, 0 if succeeds else 1, proc.stderr)
+                if succeeds:
+                    self.assertEqual(proc.stderr, "")
+                    report = json.loads(proc.stdout)
+                    self.assertEqual(report["rows"], 2)
+                    self.assertEqual(report["grand_total"], int(first) + int(second))
+                else:
+                    self.assertEqual(proc.stdout, "")
+                    self.assertEqual(proc.stderr, "Data validation failed: ValueError\n")
+                self.assertEqual(path.read_bytes(), original)
+
     def test_empty_data_rejected(self):
         with self.assertRaisesRegex(ValueError, "No data"):
             analysis.summarize(self._temporary("date,site,count\n"))

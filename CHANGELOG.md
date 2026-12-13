@@ -1559,6 +1559,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Keep research-data starter JSON serialization inside the controlled error
+  boundary when individually valid integer counts produce an aggregate beyond
+  Python's decimal conversion limit; no partial report is emitted.
+
 - Avoid phantom setext headings after thematic breaks or already consumed
   heading underlines in the entry-point audit; preserve genuine title and
   skipped-level diagnostics across standalone skill copies.

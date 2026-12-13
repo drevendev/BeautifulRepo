@@ -56,11 +56,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT, help="local UTF-8 CSV input")
     args = parser.parse_args(argv)
     try:
-        report = summarize(args.input)
+        report = json.dumps(summarize(args.input), indent=2, sort_keys=True)
     except (OSError, UnicodeError, ValueError, csv.Error) as exc:
         # Demonstration data is fictional, but avoid echoing arbitrary CSV cell contents.
         parser.exit(1, f"Data validation failed: {type(exc).__name__}\n")
-    print(json.dumps(report, indent=2, sort_keys=True))
+    print(report)
     return 0
 
 
