@@ -519,9 +519,11 @@ def _inspect_markdown(text: str, path: str, *,
                 ))
         definition = definitions_by_line.get(index)
         for link in VAGUE_REFERENCE_SHORTCUT.finditer(line):
-            label = " ".join(link[1].split()).casefold().strip(" .,!?")
+            # Punctuation can be ignored for advice, not for reference identity.
+            reference = " ".join(link[1].split()).casefold()
+            label = reference.strip(" .,!?")
             if (label not in VAGUE_LINK_LABELS
-                    or not reference_definitions.get(label)
+                    or not reference_definitions.get(reference)
                     or (definition and link.start(1) == definition.start(1))):
                 continue
             location = (_source_span(
