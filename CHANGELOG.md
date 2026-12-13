@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Record the review-age threshold and due-entry count in saved curated starter
+  Markdown reports, with exact age-boundary regressions against JSON and the
+  advisory/strict exit modes.
+
 - Demonstrate a missing committed executable bit with a synthetic POSIX clone
   failure and verified mode-only repair; connect the first-success checklist to
   the reproducible maintenance recipe.
