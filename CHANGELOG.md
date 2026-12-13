@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Demonstrate a missing committed executable bit with a synthetic POSIX clone
+  failure and verified mode-only repair; connect the first-success checklist to
+  the reproducible maintenance recipe.
+
 - Identify the entry-point failure threshold in combined audit reports (text,
   JSON and HTML), including incomplete results; link-only reports do not
   imply that an entry-point threshold was applied.
