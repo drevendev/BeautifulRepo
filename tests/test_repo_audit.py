@@ -844,6 +844,10 @@ class AuditTests(unittest.TestCase):
             ('assets/banner.png "Title" trailing prose', raw, True),
             ('assets/banner.png "Unterminated', raw, True),
             ('assets/banner.png "Title"', raw, False),
+            ("assets/banner.png `prose`", raw, True),
+            (f"{raw} `prose`", "assets/banner.png", False),
+            ('assets/banner.png "Title `code`"', raw, False),
+            (f'{raw} "Title `code`"', "assets/banner.png", True),
             ("assets/banner.png 'Title'", raw, False),
             ("assets/banner.png (Title)", raw, False),
             ('<assets/banner with spaces.png> "Title"', raw, False),
@@ -859,6 +863,18 @@ class AuditTests(unittest.TestCase):
                 items = [f for f in self.report()["findings"]
                          if f["rule_id"] == "readme.absolute_repo_asset"]
                 self.assertEqual([f["line"] for f in items], [3, 4, 5] if expected else [])
+
+    def test_absolute_image_definitions_ignore_hidden_regions(self):
+        raw = "https://raw.githubusercontent.com/acme/app/main/banner.png"
+        for hidden in (
+                f"```markdown\n[hero]: {raw}\n```",
+                f"<!--\n[hero]: {raw}\n-->"):
+            with self.subTest(hidden=hidden):
+                self.write("README.md", "# Example\n\n![hero]\n\n"
+                           + hidden + "\n\n[hero]: assets/banner.png\n")
+                items = [f for f in self.report()["findings"]
+                         if f["rule_id"] == "readme.absolute_repo_asset"]
+                self.assertEqual(items, [])
 
     def test_absolute_image_rule_ignores_non_images_code_and_lookalike_hosts(self):
         tick = chr(96)
