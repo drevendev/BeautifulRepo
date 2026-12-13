@@ -55,6 +55,27 @@ class CuratedCollectionTests(unittest.TestCase):
         self.assertEqual(data["review_due"], 0)
         self.assertEqual(len(data["entries"]), 3)
 
+    def test_saved_markdown_identifies_review_age_policy_and_count(self):
+        # The sample was reviewed on 2026-10-17: exactly 180 days earlier.
+        for max_age, due in ((180, 0), (179, 3), (181, 0)):
+            with self.subTest(max_age=max_age):
+                options = ("--as-of", "2027-04-15", "--max-age-days", str(max_age))
+                advisory = self.cli(*options)
+                strict = self.cli(*options, "--fail-on-stale")
+                machine = self.cli(*options, "--format", "json")
+                self.assertEqual(advisory.returncode, 0, advisory.stderr)
+                self.assertEqual(strict.returncode, 2 if due else 0, strict.stderr)
+                self.assertEqual(machine.returncode, 0, machine.stderr)
+                self.assertEqual(advisory.stdout, strict.stdout)
+                self.assertIn(
+                    f"Review due when older than {max_age} days: {due} of 3 entries.",
+                    advisory.stdout,
+                )
+                self.assertEqual(advisory.stdout.count("**Review due**"), due)
+                data = json.loads(machine.stdout)
+                self.assertEqual(data["max_age_days"], max_age)
+                self.assertEqual(data["review_due"], due)
+
     def test_old_review_is_due_but_not_claimed_broken(self):
         result = self.cli("--as-of", "2027-05-01", "--fail-on-stale")
         self.assertEqual(result.returncode, 2, result.stderr)

@@ -16,7 +16,12 @@ python curate.py --as-of 2026-10-17 --format json
 
 The Markdown report groups three recommendations into Community, Curation and
 Maintenance. The JSON report has three entries and `review_due: 0`. Both commands
-read [`items.json`](items.json) and write only to standard output.
+read [`items.json`](items.json) and write only to standard output. The Markdown
+header records the review-age threshold and due count (by default,
+`Review due when older than 180 days: 0 of 3 entries.`). This makes a saved
+report interpretable even when its original command is no longer available.
+The JSON report carries the same policy in `max_age_days` and count in
+`review_due`; neither format establishes live source availability.
 
 To demonstrate a due review, without claiming a broken link:
 
