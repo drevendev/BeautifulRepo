@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Demonstrate a documented one-field correction of the rejected synthetic CSV;
+  verify the positive control, exact fixture difference and preserved inputs.
+
 - Add a reproducible duplicate-key failure to the research-data starter, with
   a synthetic CSV and a README-to-process regression covering both streams,
   exit status and unchanged input bytes.
