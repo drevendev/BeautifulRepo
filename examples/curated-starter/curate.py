@@ -129,7 +129,9 @@ def markdown_text(value: str) -> str:
 
 def markdown(result: dict) -> str:
     lines = [f'# {markdown_text(result["title"])}', "", f'**Scope:** {markdown_text(result["scope"])}', "",
-             f'Offline audit as of {result["as_of"]}. The script does not visit links.', ""]
+             f'Offline audit as of {result["as_of"]}. The script does not visit links.', "",
+             f'Review due when older than {result["max_age_days"]} days: '
+             f'{result["review_due"]} of {len(result["entries"])} entries.', ""]
     prior = None
     for item in result["entries"]:
         if item["category"] != prior:
