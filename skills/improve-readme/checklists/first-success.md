@@ -11,6 +11,9 @@ update. It checks the reader's route, not a universal quality score.
   reviewed commit or retrieved by the documented setup. A staged or ignored
   local fixture can hide a missing input. See the
   [disposable-clone recipe](https://github.com/drevendev/BeautifulRepo/blob/master/guides/maintenance-workflow.md#verify-that-a-first-success-input-is-actually-shipped).
+- [ ] **Verify direct script invocation.** If the README uses `./script`, check
+  the committed executable mode and run it in a fresh POSIX clone. See the
+  [executable-entry recipe](https://github.com/drevendev/BeautifulRepo/blob/master/guides/maintenance-workflow.md#verify-executable-entry-points-in-a-fresh-checkout).
 - [ ] **Observe the result.** Record output or a genuine image of the running code.
   Keep a useful text equivalent. A static rendering is not a browser end-to-end test.
 - [ ] **Exercise a failure.** Try invalid input, a missing fixture or an unsupported
