@@ -88,6 +88,37 @@ nested test suite checks the command, both streams, exit code and unchanged
 fixture bytes against this documented route. The generic error class alone
 does not identify which input rule failed; this fixture has a known defect.
 
+## Try a documented correction
+
+For this invented example only, assume the fictional source confirms that the
+last record belongs to `2026-01-02`, not `2026-01-01`. The checked-in
+[corrected-key.csv](data/corrected-key.csv) changes that date alone and preserves
+all three counts. Keep the invalid fixture as evidence; do not overwrite it.
+For real data, resolve conflicting records against an authorized source and
+record the decision before changing a copy. Do not silently drop duplicates or
+invent a replacement date just to make validation pass.
+
+```bash
+python analysis.py --input data/corrected-key.csv
+```
+
+Expected JSON (exit code **0**, empty stderr):
+
+```json
+{
+  "grand_total": 34,
+  "rows": 3,
+  "totals": {
+    "A": 27,
+    "B": 7
+  }
+}
+```
+
+This positive control proves that the documented single-field correction is
+sufficient for this synthetic fixture. It does not validate the truth of a
+real observation or justify a general duplicate-resolution policy.
+
 Read the [research-data repository guide](../../guides/research-data-repositories.md)
 for the wider checklist. The source files here inherit the repository's
 [MIT license](../../LICENSE).
