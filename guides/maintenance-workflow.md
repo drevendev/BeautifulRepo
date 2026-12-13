@@ -158,6 +158,53 @@ Primary references reviewed **2026-12-07**:
 [gitattributes](https://git-scm.com/docs/gitattributes) and
 [GitHub source archives](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives).
 
+### Verify executable entry points in a fresh checkout
+
+A script may run on the author's machine even when the committed file mode
+is not executable. If the README documents a direct POSIX invocation such
+as `./demo.sh`, inspect the committed entry from the trusted repository root:
+
+```sh
+git ls-tree HEAD -- demo.sh
+```
+
+For this fictional script, require an entry with mode `100755` and type
+`blob`, not `100644` (non-executable regular file), a symlink, or an empty
+result. A successful command exit alone does not establish that the entry
+exists. Replace the literal path with the documented script path.
+
+If the script is intentionally executable, stage the mode correction and
+inspect the staged change before committing through your normal workflow:
+
+```sh
+git update-index --chmod=+x -- demo.sh
+git diff --cached --summary -- demo.sh
+```
+
+The staged correction does not change the current working-tree permissions.
+After committing, repeat the tree inspection and run the exact documented
+invocation in a fresh disposable POSIX clone, not the author's checkout.
+For an interpreter-based invocation such as `sh demo.sh` or
+`python demo.py`, an executable bit is not required merely to read the
+script. Do not mark unrelated data files executable.
+
+**Worked synthetic test (2026-12-13):** Git 2.47.3 and Python 3.13.5 on Linux.
+A temporary repository with local `core.filemode=false` stored the script
+as `100644` although the author's file was executable and printed `three`.
+A fresh local clone produced mode 0644 and direct execution via Python
+subprocess raised `PermissionError`. After staging the executable bit and
+committing it, `git ls-tree` reported `100755` with the identical blob SHA;
+a second fresh clone printed `three` with exit 0. No external repository
+or credentials were used.
+
+This verifies a local POSIX clone route only. Check the real advertised
+distribution, interpreter, shebang, line endings and filesystem separately;
+Windows execution and archive extraction may follow different rules.
+
+Primary Git references reviewed **2026-12-13**:
+[git-ls-tree](https://git-scm.com/docs/git-ls-tree) and
+[git-update-index](https://git-scm.com/docs/git-update-index).
+
 ## 4. Review, integrate, and leave an accurate history
 
 Review the actual diff, tests and current check results. Respect repository rules
