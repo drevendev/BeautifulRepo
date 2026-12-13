@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Prepare separate healthy and broken MCP host-trial fixture copies without
+  modifying the source checkout; document pinned direct checker receipts and
+  the required per-root host lifecycle, with a preparation regression (#255).
+
 - Record the review-age threshold and due-entry count in saved curated starter
   Markdown reports, with exact age-boundary regressions against JSON and the
   advisory/strict exit modes.
