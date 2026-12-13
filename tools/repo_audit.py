@@ -383,7 +383,7 @@ def _balanced_bare_destination(destination: str) -> bool:
     return depth == 0
 
 
-def _absolute_image_findings(visible: str, path: str,
+def _absolute_image_findings(text: str, visible: str, path: str,
                              html_images: list[tuple[int, dict[str, str | None]]]
                              ) -> list[dict[str, Any]]:
     """Report common inline/reference Markdown images and HTML <img> raw URLs."""
@@ -401,9 +401,15 @@ def _absolute_image_findings(visible: str, path: str,
     referenced = re.compile(r"(?<!\\)(?:\\\\)*!\[([^\]\r\n]{0,256})\]\[([^\]\r\n]{0,128})\]")
     shortcut = re.compile(r"(?<!\\)(?:\\\\)*!\[([^\]\r\n]{1,256})\](?![\[(])")
 
-    for line in lines:
-        match = definition.match(line)
+    raw_lines = [line.rstrip("\r\n") for line in _split_lines(text)]
+    for raw_line, line in zip(raw_lines, lines, strict=True):
+        # A code mask can erase invalid trailing prose or alter a valid URL.
+        # Validate original syntax but exclude definitions in hidden regions.
+        match = definition.match(raw_line)
         if match:
+            prefix_end = match.end(1) + 2
+            if raw_line[:prefix_end] != line[:prefix_end]:
+                continue
             destination = match[2] if match[2] is not None else match[3]
             if match[3] is not None and not _balanced_bare_destination(destination):
                 continue
@@ -478,7 +484,7 @@ def _inspect_markdown(text: str, path: str, *,
             f"HTML image repeats the {name!r} attribute; the first value is used.",
             "Remove the duplicate attribute and review the rendered image and alternative.",
         ))
-    findings.extend(_absolute_image_findings(visible, path, html.images))
+    findings.extend(_absolute_image_findings(text, visible, path, html.images))
     headings = list(html.headings)
     for index, line in enumerate(lines):
         heading_line = heading_lines[index]
