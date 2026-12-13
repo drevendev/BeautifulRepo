@@ -141,6 +141,38 @@ class AuditBundleTests(unittest.TestCase):
         report = json.loads(strict.stdout)["checks"]["entry_points"]["report"]
         self.assertTrue(any(item["rule_id"] == "readme.placeholder" for item in report["findings"]))
 
+    def test_saved_reports_identify_entry_point_failure_threshold(self):
+        self.write("README.md", "# Fixture\n\nTODO: add a usage example.\n")
+        for threshold, expected in (("error", 0), ("warning", 1), ("never", 0)):
+            for format_name in ("json", "text", "html"):
+                with self.subTest(threshold=threshold, format=format_name):
+                    result = self.invoke("--format", format_name, "--fail-on", threshold)
+                    self.assertEqual(expected, result.returncode, result.stderr)
+                    if format_name == "json":
+                        payload = json.loads(result.stdout)
+                        self.assertEqual(threshold, payload["entry_point_threshold"])
+                        self.assertEqual(expected, payload["exit_code"])
+                    else:
+                        self.assertIn(f"Entry-point failure threshold: {threshold}",
+                                      result.stdout)
+        default = self.invoke("--format", "json")
+        self.assertEqual("error", json.loads(default.stdout)["entry_point_threshold"])
+        for format_name in ("json", "text", "html"):
+            result = self.invoke("--format", format_name, "--only", "markdown_links")
+            self.assertEqual(0, result.returncode, result.stderr)
+            if format_name == "json":
+                self.assertIsNone(json.loads(result.stdout)["entry_point_threshold"])
+            else:
+                self.assertNotIn("Entry-point failure threshold:", result.stdout)
+
+    def test_incomplete_report_identifies_requested_threshold(self):
+        with patch.object(bundle, "check_once", side_effect=RuntimeError("failed")):
+            result, code = bundle.run_bundle(self.repo, fail_on="warning")
+        self.assertEqual(2, code)
+        self.assertEqual("warning", result["entry_point_threshold"])
+        for render in (bundle.render_text, bundle.render_html):
+            self.assertIn("Entry-point failure threshold: warning", render(result))
+
     def test_profiles_match_direct_audit_and_preserve_link_checks(self):
         (self.repo / "LICENSE").unlink()
         self.write("README.md", "# Fixture\n\n[Broken](missing.md)\n")
