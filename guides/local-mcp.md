@@ -703,6 +703,73 @@ An SDK smoke success is **not** a host connection or model-tool-call PASS.
 Do not test on a confidential repository or assume a fresh install succeeds
 just because these source-reviewed commands are provided.
 
+### Prepare two separate synthetic roots for the host trial
+
+The SDK smoke uses temporary fixtures; it does not prepare the roots for
+your host session. The committed `broken-links` fixture also contains
+`docs/missing.md` deliberately, so running against the checked-in fixture
+as-is is not a broken-link trial. Do not remove anything from the server
+source checkout.
+
+After the immutable setup above, while still in the pinned server checkout,
+save the following as `prepare_trial.py` in the disposable **parent**
+directory (outside the checkout). Run it once from the checkout using the
+prepared interpreter (`"$BR_PYTHON" -I -B ../prepare_trial.py` on POSIX or
+`& $brPython -I -B ..\prepare_trial.py` in PowerShell). Stop on failure.
+
+```python
+from pathlib import Path
+import shutil
+
+source = Path.cwd() / "tests" / "fixtures" / "agent-repos"
+trial = Path.cwd().parent / "beautifulrepo-mcp-fixtures"
+trial.mkdir()  # Stop if a previous trial already exists.
+for name in ("healthy", "broken-links"):
+    shutil.copytree(source / name, trial / name)
+(trial / "broken-links" / "docs" / "missing.md").unlink()
+for name in ("healthy", "broken-links"):
+    print((trial / name).resolve())
+```
+
+Record the two printed absolute roots. The second copy now has a missing
+local Markdown destination. Do not substitute symlinks or hard links.
+If preparation fails partway through, inspect the disposable directory;
+do not use partial fixtures or silently reuse an old trial.
+
+Before registering a host, record the file inventory and SHA-256 digests
+of each prepared root and establish independent checker receipts. The
+**older immutable source** supports the combined audit CLI even though
+it lacks the newer MCP preview flags. For each root run the following
+command with its absolute path and the prepared interpreter, replacing
+the placeholders and repeating with `entry_points`, `markdown_links`
+and `html_navigation` as the `--only` value:
+
+```text
+"/absolute/python" -I -B "/absolute/BeautifulRepo/tools/audit_bundle.py" "/absolute/fixture" --format json --fail-on never --only markdown_links
+```
+
+Use PowerShell's `&` call operator before the interpreter path on Windows.
+Keep the six JSON receipts and process exits outside both target roots.
+Expected complete exits (in entry-point / Markdown / HTML order) are
+`0 / 0 / 0` for healthy and `0 / 1 / 1` for the deliberately broken copy;
+the latter link diagnostics should identify `docs/missing.md`. These
+are expected fixture outcomes, not fresh host observations. Stop if
+the direct receipts disagree or report incomplete evidence. Compare
+each host result's `evidence` with the direct JSON `checks` record for
+the corresponding checker, and its `exit_code` with the observed process
+exit. Entry-point exit zero is not a claim of no findings.
+
+Run **separate host sessions** for the two roots: the server fixes its
+root at startup. Set `BR_ROOT` (POSIX) or `$brRoot` (PowerShell) to the
+printed healthy root before the registration instructions below. After
+the healthy calls, close the host, remove only that trial registration
+and confirm removal; then set the variable to the broken root and repeat
+the scope/name preflight, registration, discovery and calls. Do not reuse
+a session with the old root or edit its files to simulate another target.
+Compare final inventories and digests against the corresponding initial
+ones, record the cleanup of each registration, and retain separate
+receipts for both roots. Repeat with the other host independently.
+
 ### Claude Code: local-scope stdio entry (host run unverified)
 
 The [official Claude Code MCP guide](https://code.claude.com/docs/en/mcp)
