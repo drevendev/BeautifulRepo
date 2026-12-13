@@ -1551,6 +1551,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Reject misplaced evidence directories before the documented Git worktree audit
+  creates output or linked worktrees; restrict new evidence permissions on POSIX.
+
 - Validate absolute snapshot and evidence paths before the POSIX case-study
   capture creates its output directory; align its path preflight with the
   portable recipe and exercise invalid paths in both variants.
