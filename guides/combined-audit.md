@@ -147,6 +147,15 @@ and separate `checks`: `entry_points`, `markdown_links`, and
 `repo_audit.py` report; link results retain their native diagnostics and inspected-source counts. A `state: incomplete` entry has a generic reason
 instead of pretending an unrun or truncated check passed.
 
+In Unreleased source, saved text, JSON and HTML reports identify the selected
+entry-point failure threshold (`error`, `warning`, or `never`), even when a
+checker is incomplete. JSON adds `entry_point_threshold` to schema version 1;
+it is `null` when `--only` selects a link checker. Older reports without this
+field do not establish which threshold was used. This is not a record of the
+full invocation: retain the exact command, tool revision and any exclusions
+alongside the report. Local-link findings still fail independently of the
+entry-point threshold.
+
 ## Audit a private or internal repository
 
 The combined CLI in **Unreleased** source now accepts the same audience
