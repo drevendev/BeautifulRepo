@@ -486,6 +486,7 @@ def _inspect_markdown(text: str, path: str, *,
         ))
     findings.extend(_absolute_image_findings(text, visible, path, html.images))
     headings = list(html.headings)
+    setext_underline_index = -1
     for index, line in enumerate(lines):
         heading_line = heading_lines[index]
         # rstrip() instead of a lazy `(.+?)\s*$`, which backtracks quadratically on
@@ -494,8 +495,17 @@ def _inspect_markdown(text: str, path: str, *,
         if atx and atx[2].strip("# \t"):
             headings.append((index + 1, len(atx[1])))
         elif index and heading_lines[index - 1].strip() and re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", heading_line):
-            if not heading_lines[index - 1].lstrip().startswith(("|", "#", ">", "<")):
-                headings.append((index, 1 if line.strip().startswith("=") else 2))
+            previous_line = heading_lines[index - 1]
+            # A thematic break or a consumed underline is not paragraph text.
+            # Do not let it become a phantom title/section on the next line.
+            thematic_break = re.fullmatch(
+                r" {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})",
+                previous_line,
+            )
+            if (index - 1 != setext_underline_index and not thematic_break
+                    and not previous_line.lstrip().startswith(("|", "#", ">", "<"))):
+                headings.append((index, 1 if heading_line.strip().startswith("=") else 2))
+                setext_underline_index = index
         for link in VAGUE_INLINE_LINK.finditer(line):
             label = " ".join(link[1].split()).casefold().strip(" .,!?")
             if label in VAGUE_LINK_LABELS:
