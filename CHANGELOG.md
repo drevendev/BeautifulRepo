@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Identify the entry-point failure threshold in combined audit reports (text,
+  JSON and HTML), including incomplete results; link-only reports do not
+  imply that an entry-point threshold was applied.
+
 - Demonstrate a documented one-field correction of the rejected synthetic CSV;
   verify the positive control, exact fixture difference and preserved inputs.
 
