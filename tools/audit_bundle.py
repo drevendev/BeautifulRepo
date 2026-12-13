@@ -149,6 +149,7 @@ def run_bundle(root: Path, *, fail_on: str = "error",
     status = 2 if incomplete else 1 if failed else 0
     return {
         "schema_version": 1,
+        "entry_point_threshold": fail_on if "entry_points" in names else None,
         "checks": results,
         "exit_code": status,
         "coverage": "Offline source-level inspection; not rendered, network, security or accessibility verification.",
@@ -167,6 +168,8 @@ def _one_terminal_line(value: str) -> str:
 
 def render_text(result: dict) -> str:
     lines = ["BeautifulRepo combined offline audit (no score)"]
+    if result.get("entry_point_threshold") is not None:
+        lines.append(f"Entry-point failure threshold: {result['entry_point_threshold']}")
     for name in CHECKERS:
         if name not in result["checks"]:
             continue
@@ -226,6 +229,8 @@ def render_html(result: dict) -> str:
         "<p>Source-level evidence, not a repository quality score.</p>",
         f"<p><strong>Exit {result['exit_code']}: {safe(status)}</strong></p>",
     ]
+    if result.get("entry_point_threshold") is not None:
+        parts.append(f"<p>Entry-point failure threshold: {safe(result['entry_point_threshold'])}</p>")
     for name in CHECKERS:
         if name not in result["checks"]:
             continue
