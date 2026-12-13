@@ -323,6 +323,26 @@ class AuditTests(unittest.TestCase):
         self.assertNotIn("private-route-token", json.dumps(matches))
         self.assertNotIn("docs/setup.md", json.dumps(matches))
 
+    def test_vague_shortcut_uses_exact_normalized_reference_identity(self):
+        for source, definitions, expected in (
+                ("[here!]", "[here]: guide.md", False),
+                ("[here!]", "[here!]: guide.md", True),
+                ("[READ   more?]", "[read more?]: guide.md", True),
+                ("[here]", "[here]: guide.md", True),
+                ("[here!]", "[here!]: <>\n[here]: guide.md", False)):
+            with self.subTest(source=source, definitions=definitions):
+                self.write("README.md", "# Example\n\n" + source +
+                           "\n\n" + definitions + "\n")
+                report = audit.audit_repository(self.root, source_spans=True)
+                matches = [item for item in report["findings"]
+                           if item["rule_id"] == "link.vague_text"]
+                self.assertEqual(len(matches), int(expected))
+                if expected:
+                    self.assertEqual(matches[0]["location"], {
+                        "start": {"line": 3, "column": 1},
+                        "end": {"line": 3, "column": len(source) + 1},
+                    })
+
     def test_vague_shortcut_source_span_and_hidden_examples(self):
         self.write("README.md",
                    "# Example\n"
