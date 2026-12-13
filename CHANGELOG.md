@@ -1559,6 +1559,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Validate original Markdown image-reference definition syntax before masking
+  inline code, avoiding incorrect raw-image findings from invalid trailing prose
+  while preserving valid titles and excluding hidden definitions.
+
 - Reject misplaced evidence directories before the documented Git worktree audit
   creates output or linked worktrees; restrict new evidence permissions on POSIX.
 
