@@ -60,6 +60,10 @@ Validation rejects duplicate (date, site) records, invalid calendar dates,
 negative/noninteger counts, missing fields and unexpected columns. Valid quoted
 CSV fields are accepted; unterminated quoted fields and characters after a
 closing quote before the next delimiter or record boundary are rejected.
+Python's integer-to-decimal conversion limit can also reject very large counts
+or their aggregate. If that happens, the command exits 1 with the same generic
+`Data validation failed: ValueError` diagnostic and no partial JSON. The tool
+does not change the interpreter's limit.
 
 The result is a toy sum, not research replication, scientific validation,
 privacy certification or evidence that any external data was collected. The
