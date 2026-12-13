@@ -107,3 +107,37 @@ class AuditWorktreeRecipeTests(unittest.TestCase):
         self.assertNotEqual(0, result.returncode)
         self.assertFalse(self.evidence.exists())
         self.assertEqual(self.after, self.git(self.target, "rev-parse", "HEAD"))
+
+    def test_evidence_inside_either_checkout_is_rejected(self):
+        target_root = self.target
+        before_worktrees = self.git(target_root, "worktree", "list", "--porcelain")
+        original = (target_root / "README.md").read_bytes()
+        nested = target_root / "subdirectory"
+        nested.mkdir()
+        alias = self.home / "target alias"
+        alias.symlink_to(target_root, target_is_directory=True)
+        self.target = nested
+        for destination in (target_root / "nested evidence",
+                            self.auditor / "nested evidence", alias / "nested evidence"):
+            with self.subTest(destination=destination):
+                self.evidence = destination
+                result = self.shell(self.recipe(self.before))
+                self.assertNotEqual(0, result.returncode)
+                self.assertIn("evidence must be outside both checkouts", result.stderr)
+                self.assertFalse(destination.exists())
+                self.assertEqual(before_worktrees,
+                                 self.git(target_root, "worktree", "list", "--porcelain"))
+                self.assertEqual(original, (target_root / "README.md").read_bytes())
+
+    def test_relative_evidence_and_missing_parent_are_rejected(self):
+        for destination, diagnostic in (
+            (Path("relative evidence"), "use absolute target and evidence paths"),
+            (self.home / "missing parent" / "evidence",
+             "target and trusted evidence parent must exist"),
+        ):
+            with self.subTest(destination=destination):
+                self.evidence = destination
+                result = self.shell(self.recipe(self.before))
+                self.assertNotEqual(0, result.returncode)
+                self.assertIn(diagnostic, result.stderr)
+                self.assertFalse((self.auditor / destination).exists())
