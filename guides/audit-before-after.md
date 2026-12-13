@@ -67,6 +67,28 @@ evidence='/absolute/path/to/new-audit-evidence'
 
 (
   set -eu
+  python -I - "$target" "$evidence" <<'PYTHON'
+import subprocess
+import sys
+from pathlib import Path
+
+target, evidence = map(Path, sys.argv[1:])
+if not target.is_absolute() or not evidence.is_absolute():
+    raise SystemExit("use absolute target and evidence paths")
+target, evidence = target.resolve(), evidence.resolve()
+if not target.is_dir() or not evidence.parent.is_dir():
+    raise SystemExit("target and trusted evidence parent must exist")
+
+def git_root(directory):
+    root = subprocess.check_output(
+        ["git", "-C", str(directory), "rev-parse", "--show-toplevel"], text=True
+    ).rstrip("\n")
+    return Path(root).resolve()
+
+if any(evidence.is_relative_to(root) for root in (git_root(Path.cwd()), git_root(target))):
+    raise SystemExit("evidence must be outside both checkouts")
+PYTHON
+  umask 077
   before_sha=$(git -C "$target" rev-parse --verify --end-of-options "$before^{commit}")
   after_sha=$(git -C "$target" rev-parse --verify --end-of-options "$after^{commit}")
   mkdir "$evidence"
@@ -81,6 +103,13 @@ evidence='/absolute/path/to/new-audit-evidence'
   python -I tools/audit_delta.py "$evidence/before.json" "$evidence/after.json" --format markdown > "$evidence/delta.md"
 )
 ~~~
+
+The preflight rejects relative paths, missing directories and an evidence path
+that resolves inside either Git checkout, including when the target path names
+a subdirectory. It runs before creating the evidence directory or adding any
+worktree. The restrictive umask limits new evidence permissions on POSIX; it
+does not verify the parent directory's access policy. Use stable, trusted paths:
+this is not protection against concurrent filesystem changes.
 
 Only use the generated delta if the block succeeds. Use the same profile in
 both commands; select the internal or private profile for those targets.
