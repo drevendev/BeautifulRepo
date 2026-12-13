@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
+import tempfile
 import unittest
 
 
@@ -179,6 +181,45 @@ codex() {
         self.assertEqual(rows, expected)
         self.assertIn("Verdict for this specific host/source/platform: NOT RUN", record)
         self.assertIn("not a\ncompleted tool check", source)
+
+    def test_documented_fixture_preparation_copies_before_breaking(self):
+        section = GUIDE.read_text(encoding="utf-8").split(
+            "### Prepare two separate synthetic roots for the host trial", 1
+        )[1]
+        block = section.split("```python\n", 1)[1].split("\n```", 1)[0]
+        fixtures = GUIDE.parent.parent / "tests" / "fixtures" / "agent-repos"
+
+        def snapshot(root):
+            return {p.relative_to(root).as_posix(): p.read_bytes()
+                    for p in root.rglob("*") if p.is_file()}
+
+        with tempfile.TemporaryDirectory() as temp:
+            parent = Path(temp)
+            checkout = parent / "BeautifulRepo"
+            source = checkout / "tests" / "fixtures" / "agent-repos"
+            source.mkdir(parents=True)
+            for name in ("healthy", "broken-links"):
+                shutil.copytree(fixtures / name, source / name)
+            before = snapshot(source)
+            script = parent / "prepare_trial.py"
+            script.write_text(block, encoding="utf-8")
+            command = [sys.executable, "-I", "-B", str(script)]
+            result = subprocess.run(command, cwd=checkout, capture_output=True,
+                                    text=True, timeout=15, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            trial = parent / "beautifulrepo-mcp-fixtures"
+            self.assertEqual(result.stdout.splitlines(), [
+                str((trial / name).resolve()) for name in ("healthy", "broken-links")
+            ])
+            expected = before.copy()
+            del expected["broken-links/docs/missing.md"]
+            self.assertEqual(snapshot(trial), expected)
+            self.assertEqual(snapshot(source), before)
+            repeat = subprocess.run(command, cwd=checkout, capture_output=True,
+                                    text=True, timeout=15, check=False)
+            self.assertNotEqual(repeat.returncode, 0)
+            self.assertEqual(snapshot(trial), expected)
+            self.assertEqual(snapshot(source), before)
 
     def test_host_outcomes_remain_explicitly_unverified(self):
         text = GUIDE.read_text(encoding="utf-8")
