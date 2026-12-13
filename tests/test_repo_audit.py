@@ -125,6 +125,30 @@ class AuditTests(unittest.TestCase):
                 self.write("README.md", title)
                 self.assertNotIn("readme.title", self.codes())
 
+    def test_setext_heading_does_not_consume_thematic_break(self):
+        for separator in ("---", "- - -", "***", "* * *", "___", "_ _ _"):
+            with self.subTest(separator=separator):
+                self.write("README.md", f"{separator}\n===\n")
+                self.assertIn("readme.title", self.codes())
+
+    def test_setext_heading_does_not_reuse_consumed_underline(self):
+        self.write("README.md", "Example\n===\n===\n")
+        self.assertNotIn("readme.title", self.codes())
+        self.assertNotIn("heading.multiple_titles", self.codes())
+
+    def test_thematic_breaks_do_not_hide_skipped_heading(self):
+        self.write("README.md", "# Example\n\n---\n---\n### Detail\n")
+        items = [f for f in self.report()["findings"]
+                 if f["rule_id"] == "heading.skipped_level"]
+        self.assertEqual([f["line"] for f in items], [5])
+
+    def test_setext_heading_preserves_ordinary_title_and_section(self):
+        self.write("README.md", "-like title\n===\n\nSection\n---\n")
+        codes = self.codes()
+        self.assertNotIn("readme.title", codes)
+        self.assertNotIn("heading.multiple_titles", codes)
+        self.assertNotIn("heading.skipped_level", codes)
+
     def test_code_formatted_title_is_not_missing(self):
         self.write("README.md", "# `ExampleAPI`\n")
         self.assertNotIn("readme.title", self.codes())
