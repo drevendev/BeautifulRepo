@@ -1559,6 +1559,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Avoid phantom setext headings after thematic breaks or already consumed
+  heading underlines in the entry-point audit; preserve genuine title and
+  skipped-level diagnostics across standalone skill copies.
+
 - Validate original Markdown image-reference definition syntax before masking
   inline code, avoiding incorrect raw-image findings from invalid trailing prose
   while preserving valid titles and excluding hidden definitions.
