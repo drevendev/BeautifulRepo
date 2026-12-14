@@ -51,6 +51,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium-executable", help="Use an installed Chromium binary")
     parser.add_argument("--http-export", action="store_true", help="Play the actual ZIP over loopback HTTP")
+    parser.add_argument("--color-scheme", choices=("light", "dark"), default="light")
+    parser.add_argument("--width", type=int, choices=(320, 375), default=375)
     args = parser.parse_args()
     from playwright.sync_api import expect, sync_playwright
 
@@ -69,7 +71,9 @@ def main():
         options = {"executable_path": args.chromium_executable} if args.chromium_executable else {}
         browser = playwright.chromium.launch(timeout=15000, **options)
         try:
-            page = browser.new_page(viewport={"width": 375, "height": 667})
+            page = browser.new_page(
+                viewport={"width": args.width, "height": 667}, color_scheme=args.color_scheme,
+            )
             page.set_default_timeout(5000)
             script_url = url.rsplit("/", 1)[0] + "/assets/game.js" if url else None
             allowed = {url, script_url} if url else set()
@@ -93,8 +97,18 @@ def main():
             switches = page.locator("[data-switch]")
             expect(status).to_have_text("0/5 lit; 0/10 moves.")
             expect(switches).to_have_count(5)
+            layout = page.evaluate("""() => ({
+                width: document.documentElement.scrollWidth,
+                viewport: innerWidth,
+                minHeight: Math.min(...Array.from(document.querySelectorAll('button'),
+                    button => button.getBoundingClientRect().height)),
+            })""")
+            if layout["width"] > layout["viewport"] or layout["minHeight"] < 44:
+                raise RuntimeError(f"Unexpected button layout: {layout}")
             page.keyboard.press("Tab")
             expect(switches.nth(0)).to_be_focused()
+            expect(switches.nth(0)).to_have_css("outline-width", "3px")
+            expect(switches.nth(0)).to_have_css("outline-style", "solid")
             page.keyboard.press("Enter")
             expect(status).to_have_text("2/5 lit; 1/10 moves.")
             for _ in range(3):
