@@ -4,6 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lantern Row — browser example</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      margin: 0;
+      padding: 1rem;
+      background: Canvas;
+      color: CanvasText;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main { max-width: 36rem; margin-inline: auto; }
+    h1 { line-height: 1.2; }
+    #switches {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+      gap: .5rem;
+    }
+    button {
+      min-height: 2.75rem;
+      padding: .5rem;
+      font: inherit;
+      overflow-wrap: anywhere;
+    }
+    button:focus-visible { outline: 3px solid CanvasText; outline-offset: 2px; }
+  </style>
   <script src="./assets/game.js" defer></script>
 </head>
 <body>
