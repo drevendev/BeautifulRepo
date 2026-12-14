@@ -102,6 +102,47 @@ class ApplicationStarterTests(unittest.TestCase):
         self.assertNotIn(str(missing), body)
         self.assertIn("nosniff", headers["X-Content-Type-Options"])
 
+    def test_invalid_utf8_stylesheet_is_not_served_or_ready(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stylesheet = Path(directory) / "style.css"
+            invalid = b"body { color: red; }\xff"
+            stylesheet.write_bytes(invalid)
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with patch.object(board, "STYLE", stylesheet):
+                for path, expected in (("/style.css", "500 Internal Server Error"),
+                                       ("/health", "503 Service Unavailable")):
+                    with self.subTest(path=path):
+                        status, headers, body = invoke(path=path)
+                        self.assertEqual(status, expected)
+                        self.assertEqual(headers["Content-Type"], "text/plain; charset=utf-8")
+                        self.assertEqual(body, "Sample unavailable\n")
+                        self.assertEqual(int(headers["Content-Length"]), len(body.encode()))
+                with (patch.object(board, "make_server") as server,
+                      redirect_stdout(stdout), redirect_stderr(stderr)):
+                    self.assertEqual(board.main([]), 1)
+                server.assert_not_called()
+            self.assertEqual(stdout.getvalue(), "")
+            self.assertEqual(stderr.getvalue(),
+                             "Pocket Board: sample data or stylesheet unavailable; "
+                             "restore the example files.\n")
+            self.assertEqual(stylesheet.read_bytes(), invalid)
+
+    def test_valid_utf8_stylesheet_preserves_exact_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stylesheet = Path(directory) / "style.css"
+            for original in (b"body {}\r\n", "/* café */\n".encode("utf-8"),
+                             b"\xef\xbb\xbfbody {}"):
+                with self.subTest(original=original):
+                    stylesheet.write_bytes(original)
+                    with patch.object(board, "STYLE", stylesheet):
+                        status, headers, body = invoke(path="/style.css")
+                        self.assertEqual(status, "200 OK")
+                        self.assertEqual(headers["Content-Type"], "text/css; charset=utf-8")
+                        self.assertEqual(body.encode("utf-8"), original)
+                        self.assertEqual(int(headers["Content-Length"]), len(original))
+                        self.assertEqual(invoke(path="/health")[0], "200 OK")
+                    self.assertEqual(stylesheet.read_bytes(), original)
+
     def test_health_is_readiness_not_a_false_success(self):
         # The previous implementation returned 200 even when the actual page
         # could no longer read its data or stylesheet.
