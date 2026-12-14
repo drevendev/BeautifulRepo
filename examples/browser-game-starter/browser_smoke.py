@@ -47,6 +47,32 @@ def serve_export(build):
                     raise RuntimeError("HTTP server did not stop")
 
 
+def check_theme(page, requested):
+    """Check both color preferences and restore the requested one for play."""
+    samples = {}
+    try:
+        for scheme in ("light", "dark"):
+            page.emulate_media(color_scheme=scheme)
+            samples[scheme] = page.evaluate("""() => {
+                const body = getComputedStyle(document.body);
+                return {
+                    dark: matchMedia('(prefers-color-scheme: dark)').matches,
+                    background: body.backgroundColor,
+                    foreground: body.color,
+                };
+            }""")
+            sample = samples[scheme]
+            if sample["dark"] != (scheme == "dark"):
+                raise RuntimeError(f"Unexpected color preference: {scheme}: {sample}")
+            if sample["background"] == sample["foreground"]:
+                raise RuntimeError(f"Identical page colors: {scheme}: {sample}")
+        if any(samples["light"][key] == samples["dark"][key]
+               for key in ("background", "foreground")):
+            raise RuntimeError(f"Page colors did not respond to both preferences: {samples}")
+    finally:
+        page.emulate_media(color_scheme=requested)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium-executable", help="Use an installed Chromium binary")
@@ -93,6 +119,7 @@ def main():
             else:
                 page.set_content(html, timeout=10000)
                 page.add_script_tag(content=script)
+            check_theme(page, args.color_scheme)
             status = page.get_by_role("status")
             switches = page.locator("[data-switch]")
             expect(status).to_have_text("0/5 lit; 0/10 moves.")
@@ -137,7 +164,7 @@ def main():
             if errors:
                 raise RuntimeError(f"JavaScript errors: {errors}")
             mode = "ZIP over HTTP" if url else "in-memory document"
-            print(f"PASS: Chromium {browser.version}; {mode}; keyboard win, loss, restarts and focus recovery")
+            print(f"PASS: Chromium {browser.version}; {mode}; theme response, keyboard win, loss, restarts and focus recovery")
         finally:
             browser.close()
 
