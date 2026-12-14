@@ -101,6 +101,22 @@ used three reconstructed source files: the old page, game script and
 smoke were verified against Git blob IDs, then the page and smoke
 were revised and tested locally. No full checkout was run.
 
+The smoke also switches between both color preferences before play, checks
+the active media query, verifies that both computed page colors change and
+that foreground and background are not identical, then restores the requested
+preference. This is a targeted regression for this starter's native-theme
+design, not a requirement for every accessible page or a contrast-ratio test.
+It does not establish readability, control-state contrast or accessibility
+conformance.
+
+**Additional observation, 2026-12-14:** the theme-check helper passed with
+the current HTML (verified by Git blob ID) at 320 and 375 CSS px, starting
+in either preference, in Chromium 144.0.7559.96 on Linux. It rejected four
+deliberate style mutations: forced light, forced dark, fixed foreground
+and identical foreground/background. The requested media preference was
+restored after successful and rejected checks. This isolated browser test
+did not execute the full game smoke or navigate over HTTP.
+
 To attempt a browser run of the actual ZIP in an environment that permits
 loopback browser navigation:
 
