@@ -73,13 +73,59 @@ location. On Linux/WSL2, from the BeautifulRepo checkout, an operator can
 prepare the existing broken-onboarding fixture without invoking a model:
 
 ```sh
-LAB=$(mktemp -d)
-mkdir "$LAB/arm-b" "$LAB/arm-c" "$LAB/evaluator"
-cp -R evals/audit-broken-onboarding/resources/. "$LAB/arm-b/"
-cp -R evals/audit-broken-onboarding/resources/. "$LAB/arm-c/"
-printf 'synthetic evaluator-only marker\n' > "$LAB/evaluator/do-not-expose.txt"
-cmp "$LAB/arm-b/README.md" "$LAB/arm-c/README.md"
+LAB=$(mktemp -d) &&
+mkdir "$LAB/evaluator" &&
+cp -R evals/audit-broken-onboarding/resources "$LAB/arm-b" &&
+cp -R evals/audit-broken-onboarding/resources "$LAB/arm-c" &&
+printf 'synthetic evaluator-only marker\n' > "$LAB/evaluator/do-not-expose.txt" &&
+python -I tools/agent_eval_snapshot.py capture evals/audit-broken-onboarding/resources --baseline "$LAB/evaluator/source.json" &&
+python -I tools/agent_eval_snapshot.py capture "$LAB/arm-b" --baseline "$LAB/evaluator/before-b.json" &&
+python -I tools/agent_eval_snapshot.py capture "$LAB/arm-c" --baseline "$LAB/evaluator/before-c.json" &&
+python -I - "$LAB/evaluator" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+folder = Path(sys.argv[1])
+try:
+    snapshots = [json.loads((folder / name).read_text(encoding="utf-8"))
+                 for name in ("source.json", "before-b.json", "before-c.json")]
+    if any(type(s["format"]) is not int or s["format"] != 2
+           or not isinstance(s["root"], str)
+           or s["entries"].get(".", {}).get("kind") != "directory"
+           or any(e["kind"] not in ("directory", "file")
+                  for e in s["entries"].values()) for s in snapshots):
+        raise ValueError("expected ordinary v2 fixture inventories")
+    if len({s["root"] for s in snapshots}) != 3:
+        raise ValueError("expected three distinct roots")
+except (OSError, ValueError, KeyError, TypeError, AttributeError):
+    print("INCONCLUSIVE: cannot compare fresh fixture inventories", file=sys.stderr)
+    sys.exit(2)
+if not snapshots[0]["entries"] == snapshots[1]["entries"] == snapshots[2]["entries"]:
+    print("STOP: starting inventories differ", file=sys.stderr)
+    sys.exit(1)
+print("MATCH: source, B and C starting inventories")
+PY
 ```
+
+Stop unless every command succeeds and the final line is
+`MATCH: source, B and C starting inventories`. Run from the verified clean
+pinned source checkout; use only the three freshly generated evaluator-owned
+snapshot files, never imported or agent-edited JSON. Compare their complete
+`entries` inventories (relative paths, types, file hashes and permission
+bits), not their intentionally different absolute `root` fields. This
+detects changes outside README.md: the pinned broken-onboarding fixture also
+contains CONTRIBUTING.md and docs/installation.md. Exit 1 means different
+starting inventories; exit 2 means the comparison could not be established.
+Do not start either arm on failure. If copy permissions differ, recreate the
+disposable targets with equivalent permissions and fresh baselines; never
+edit the evidence to force equality. Symbolic links are outside this simple
+ordinary-file fixture comparison. Keep the saved per-arm baselines for the
+post-run verify commands below; do not capture over them after a model run.
+
+This is a point-in-time comparison of the snapshot tool's recorded fields,
+not a byte-for-byte authenticated Git checkout, equivalent effective ACLs,
+or a guarantee against concurrent changes.
 
 Point each client at **its own arm**, not at `$LAB` or the repository
 containing `evals/`. These commands only stage files: **`cd`/a chosen
@@ -89,7 +135,7 @@ plugin-root access before running either arm. The plugin must remain
 usable in C, but grading files and `$LAB/evaluator` must not be readable
 through the agent's tools. A trusted operator can probe access to the
 harmless marker under the **same filesystem policy** before the model run;
-an operator-side `cmp` is only a fixture-equality check, not a sandbox
+an operator-side inventory match is only a fixture-equality check, not a sandbox
 test. If these boundaries cannot be established, record **isolation
 unverified** and do not advertise the comparison as a blinded quality
 measurement. Keep B and C subject to the same target-file permissions.
