@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a tested case-study snapshot preflight that detects ignored, untracked
+  and modified local entries before comparing revision-pinned audit evidence;
+  distinguish a clear Git status from proof of checkout completeness.
+
 - Add a tested post-merge Git tree comparison recipe that distinguishes
   commit identity from tracked source and records evidence limitations.
 
