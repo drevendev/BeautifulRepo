@@ -736,6 +736,89 @@ local Markdown destination. Do not substitute symlinks or hard links.
 If preparation fails partway through, inspect the disposable directory;
 do not use partial fixtures or silently reuse an old trial.
 
+#### Capture a repeatable fixture snapshot
+
+Use this standard-library recipe on the small, disposable synthetic roots
+only. Save it as `snapshot_trial.py` in the same private scratch directory
+as the preparation script, outside both roots. It records relative directory
+and file names, including empty directories, and SHA-256 of file bytes.
+It refuses encountered symlinks, Windows reparse points, hard-linked files
+and non-regular files rather than following them.
+
+```python
+import hashlib
+import json
+from pathlib import Path
+import stat
+import sys
+
+
+def is_alias(info):
+    return (stat.S_ISLNK(info.st_mode)
+            or getattr(info, 'st_file_attributes', 0)
+            & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def scan(directory):
+    for child in sorted(directory.iterdir()):
+        info = child.lstat()
+        if is_alias(info):
+            raise ValueError('alias')
+        name = child.relative_to(root).as_posix()
+        if stat.S_ISDIR(info.st_mode):
+            inventory[name] = {'kind': 'directory'}
+            scan(child)
+        elif stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
+            with child.open('rb') as handle:
+                inventory[name] = {'kind': 'file',
+                                   'sha256': hashlib.file_digest(handle, 'sha256').hexdigest()}
+        else:
+            raise ValueError('not an ordinary single-link file')
+
+
+try:
+    root = Path(sys.argv[1])
+    if (not root.is_absolute() or not root.is_dir()
+            or root != root.resolve() or is_alias(root.lstat())):
+        raise ValueError('expected an absolute, resolved root')
+    output = Path(sys.argv[2])
+    if output.resolve().is_relative_to(root):
+        raise ValueError('snapshot belongs outside the fixture')
+    inventory = {}
+    scan(root)
+    with output.open('x', encoding='utf-8', newline='\n') as handle:
+        json.dump(inventory, handle, sort_keys=True, ensure_ascii=True)
+        handle.write('\n')
+except (OSError, ValueError, IndexError, RecursionError):
+    sys.exit('Snapshot failed; do not infer unchanged files')
+```
+
+Before starting the host, create a fresh snapshot for the selected root:
+
+```text
+"/absolute/python" -I -B "/absolute/snapshot_trial.py" "/absolute/fixture" "/absolute/scratch/before.json"
+```
+
+Use PowerShell's `&` operator before the interpreter on Windows. The output
+must be outside **both** target roots. A nonzero process exit means no usable
+snapshot; do not reuse an old output or a partially written file. Existing
+output is refused. After closing the host and confirming registration
+removal, repeat with the same root and a new `after.json` path. Compare the
+two successful snapshots with the prepared interpreter:
+
+```text
+"/absolute/python" -I -c "from pathlib import Path; import sys; sys.exit(0 if Path(sys.argv[1]).read_bytes() == Path(sys.argv[2]).read_bytes() else 1)" "/absolute/scratch/before.json" "/absolute/scratch/after.json"
+```
+
+Exit zero means the saved inventories and content digests match; any other
+exit must be investigated. Use distinct receipt filenames for each fixture
+and host. This compares endpoint file names and bytes only, not timestamps,
+permissions, transient writes, changes outside the root or concurrent
+filesystem replacement. It is not a sandbox or continuous write monitor.
+Keep the snapshots private and do not infer host acceptance from equality.
+
+#### Establish direct checker receipts
+
 Before registering a host, record the file inventory and SHA-256 digests
 of each prepared root and establish independent checker receipts. The
 **older immutable source** supports the combined audit CLI even though
