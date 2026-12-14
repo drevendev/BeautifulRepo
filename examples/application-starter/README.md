@@ -33,7 +33,10 @@ Then open `http://127.0.0.1:8000/` in a browser. Stop with `Ctrl+C`.
 The preview URL is printed only after the example can read its task data and
 stylesheet and open the local listener. If those files are missing or the task
 fixture is invalid, the command prints a short error to stderr and exits 1
-without starting a server. If the listener cannot be opened, it reports the
+without starting a server. Excessively nested JSON rejected by the Python decoder
+follows the same invalid-fixture path: startup exits 1, while an already running
+preview returns a generic 500 for the main page and 503 for `/health`.
+The original fixture is not changed. If the listener cannot be opened, it reports the
 local port and exits 1; check availability or choose another local port.
 The server listens only on `127.0.0.1`; do not expose it on a public interface
 or reverse proxy. These startup checks do not replace the live /health route.
