@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a standard-library Python snapshot preflight for case-study auditors
+  without a POSIX shell; preserve explicit exit meanings and keep the Linux
+  synthetic test evidence separate from untested Windows behavior.
+
 - Add a tested case-study snapshot preflight that detects ignored, untracked
   and modified local entries before comparing revision-pinned audit evidence;
   distinguish a clear Git status from proof of checkout completeness.
