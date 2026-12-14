@@ -159,13 +159,16 @@ old=4f06f26ccef6e8b28d77c71633482b7a1a68518a
 new=e494a0d5be90dd718db4a25e777aba8abc295ecf
 git --no-replace-objects rev-parse --verify "$old^{commit}" &&
 git --no-replace-objects rev-parse --verify "$new^{commit}" &&
+printf 'OLD %s\n' "$old" &&
 git --no-replace-objects ls-tree --full-tree "$old" -- tools/audit_bundle.py &&
+printf 'NEW %s\n' "$new" &&
 git --no-replace-objects ls-tree --full-tree "$new" -- tools/audit_bundle.py
 ```
 
-Check both resolved IDs and the exit status of the entire chain. For this
-example, the expected result is no matching entry in the older tree and a
-regular-file blob entry in the newer tree (`100644` or `100755`). If a
+Check both resolved IDs and the exit status of the entire chain. The `OLD`
+and `NEW` headings identify which tree each subsequent entry belongs to.
+For this example, expect no entry under `OLD` and a regular-file blob entry
+under `NEW` (`100644` or `100755`). If a
 commit is missing or a command fails, the comparison is **unavailable**;
 do not interpret missing output as proof of absence. An entry with mode
 `120000` (symlink), `160000` (submodule) or `040000` (tree) is not evidence
@@ -173,8 +176,9 @@ of an ordinary checked-in script. A regular-file entry still does not
 prove execution or compatibility.
 
 The command pattern was exercised with Git 2.47.3 in a disposable synthetic
-repository on 2026-12-14: older file absent, newer regular file present,
-and missing commit rejected. The exact BeautifulRepo revisions above were
+repository on 2026-12-14: absent/present, reversed present/absent, both
+present, both absent, and a missing commit rejected. The labelled output
+identified each tree correctly in all four valid comparisons. The exact BeautifulRepo revisions above were
 inspected through the GitHub file API, not a local clone or a rendered-page
 trial. See [git ls-tree](https://git-scm.com/docs/git-ls-tree) for output
 semantics and the [release notes guide](release-notes.md) for publication
