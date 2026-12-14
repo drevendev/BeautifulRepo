@@ -16,7 +16,8 @@ estimates, not hours or any observed metrics.
 Choosing **Open** shows 3 tasks with 12 points; **Done** shows 2 tasks with 3 points.
 The URL is `/?status=open` or `/?status=done` after submitting the form.
 The local `/health` route returns `200 OK` when both the sample data and
-stylesheet can be read, or `503 Service Unavailable` if either is unavailable.
+UTF-8 stylesheet can be read and the sample is valid, or `503 Service Unavailable`
+if either is unavailable or invalid.
 It is a tiny demo readiness check, **not** proof of production health, uptime,
 security or any externally deployed service.
 
@@ -36,7 +37,10 @@ fixture is invalid, the command prints a short error to stderr and exits 1
 without starting a server. Excessively nested JSON rejected by the Python decoder
 follows the same invalid-fixture path: startup exits 1, while an already running
 preview returns a generic 500 for the main page and 503 for `/health`.
-The original fixture is not changed. If the listener cannot be opened, it reports the
+An invalid UTF-8 stylesheet also prevents startup and returns a generic 500
+from `/style.css` and 503 from `/health` during a running preview. Valid CSS bytes
+are served unchanged; this checks encoding, not CSS grammar or visual rendering.
+The original fixture and stylesheet are not changed. If the listener cannot be opened, it reports the
 local port and exits 1; check availability or choose another local port.
 The server listens only on `127.0.0.1`; do not expose it on a public interface
 or reverse proxy. These startup checks do not replace the live /health route.

@@ -1567,6 +1567,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Reject invalid UTF-8 Pocket Board stylesheets at startup, on the CSS route
+  and on readiness checks; preserve valid stylesheet bytes unchanged.
+
 - Keep excessively nested Pocket Board JSON on the existing controlled invalid-
   fixture path at startup, on the main page and on the readiness route.
 
