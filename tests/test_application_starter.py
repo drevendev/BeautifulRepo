@@ -140,6 +140,35 @@ class ApplicationStarterTests(unittest.TestCase):
                                      "Pocket Board: sample data or stylesheet unavailable; "
                                      "restore the example files.\n")
 
+    def test_deeply_nested_fixture_has_controlled_startup_and_http_errors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            sample = Path(directory) / "nested.json"
+            # Far deeper than a valid task fixture; some Python decoders
+            # reject this before schema validation can run.
+            original = ("[" * 10000 + "0" + "]" * 10000).encode("ascii")
+            sample.write_bytes(original)
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with patch.object(board, "FIXTURE", sample):
+                with self.assertRaises(ValueError):
+                    board.read_sample()
+                for path, expected in (("/", "500 Internal Server Error"),
+                                       ("/health", "503 Service Unavailable")):
+                    with self.subTest(path=path):
+                        status, headers, body = invoke(path=path)
+                        self.assertEqual(status, expected)
+                        self.assertEqual(body, "Sample unavailable\n")
+                        self.assertEqual(headers["Content-Type"], "text/plain; charset=utf-8")
+                        self.assertEqual(int(headers["Content-Length"]), len(body.encode()))
+                with (patch.object(board, "make_server") as server,
+                      redirect_stdout(stdout), redirect_stderr(stderr)):
+                    self.assertEqual(board.main([]), 1)
+                server.assert_not_called()
+            self.assertEqual(stdout.getvalue(), "")
+            self.assertEqual(stderr.getvalue(),
+                             "Pocket Board: sample data or stylesheet unavailable; "
+                             "restore the example files.\n")
+            self.assertEqual(sample.read_bytes(), original)
+
     def test_startup_listen_failure_is_a_controlled_cli_error(self):
         stdout, stderr = io.StringIO(), io.StringIO()
         with (patch.object(board, "make_server", side_effect=OSError("bind failed")) as server,
