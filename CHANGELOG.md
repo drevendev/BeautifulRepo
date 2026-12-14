@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Give the browser game starter responsive native-theme controls and visible
+  keyboard focus; document measured narrow-layout before/after evidence and
+  extend the optional browser smoke to check both color preferences.
+
 - Add a standard-library Python snapshot preflight for case-study auditors
   without a POSIX shell; preserve explicit exit meanings and keep the Linux
   synthetic test evidence separate from untested Windows behavior.

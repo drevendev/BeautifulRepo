@@ -69,6 +69,38 @@ The original HTTP-export attempt was still blocked by browser policy; these
 observations do not establish HTTP play, assistive-technology behavior or full
 accessibility conformance.
 
+### Narrow layout and theme evidence
+
+**Observed 2026-12-14:** Linux, Python 3.13.5, Playwright 1.57.0 and
+Chromium 144.0.7559.96. In-memory DOM measurement of the
+[previous page](https://github.com/drevendev/BeautifulRepo/blob/36642fb4fc0ef9e4161cfd83d33c8140efde043e/examples/browser-game-starter/build/index.html)
+at 320 CSS px found a smallest button height of 21 px, a 1 px automatic
+focus outline and identical light page colors under both color preferences.
+The responsive revision retains native controls, adds a wrapping grid,
+a minimum button height of 2.75 rem, system light/dark colors and a
+3 px focus-visible outline. The two-file export and game logic are unchanged.
+
+At 320 CSS px with the browser's default font size, both color preferences
+showed a smallest button height of 44 px, a 3 px solid focus outline on
+the first switch, and no document-level horizontal overflow. Chromium
+reported a white background in light mode and RGB(18, 18, 18) in dark
+mode. The strengthened smoke rejected the previous page and passed
+the revised page at 320 and 375 CSS px, in both light and dark modes,
+including the existing keyboard win, loss and restart sequence.
+
+To repeat one narrow dark-mode scenario, from the repository root:
+
+```sh
+python -I examples/browser-game-starter/browser_smoke.py --width 320 --color-scheme dark
+```
+
+The optional smoke checks initial button height and overflow, plus the
+first switch's visible keyboard-focus style. These are local design
+assertions, not a WCAG conformance test or a device/zoom test. The trial
+used three reconstructed source files: the old page, game script and
+smoke were verified against Git blob IDs, then the page and smoke
+were revised and tested locally. No full checkout was run.
+
 To attempt a browser run of the actual ZIP in an environment that permits
 loopback browser navigation:
 
