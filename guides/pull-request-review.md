@@ -139,13 +139,15 @@ In a trusted local repository containing both objects, substitute the full
 commit SHAs from the actual test checkout and the provider's recorded merge
 result (not a moving branch name). If CI checked a temporary merge commit,
 use that commit rather than the PR head. This POSIX shell recipe does not
-switch the working tree or run repository code:
+switch the working tree or run repository code. It disables local Git
+replacement objects so the comparison uses the original committed objects:
 
 ```sh
 tested='TESTED_COMMIT_SHA'
 merged='INTEGRATED_COMMIT_SHA'
 sh -s "$tested" "$merged" <<'SH'
 set -eu
+export GIT_NO_REPLACE_OBJECTS=1
 a=$(git rev-parse --verify --end-of-options "$1^{commit}")
 b=$(git rev-parse --verify --end-of-options "$2^{commit}")
 a_tree=$(git rev-parse --verify "$a^{tree}")
@@ -173,9 +175,12 @@ evidence out of public reports.
 
 Synthetic checks on Git 2.47.3 (2026-12-14): distinct commits with identical
 trees matched; a mode-only change and a content change differed; missing
-revision and blob-as-commit inputs failed without a match. This is a
-local source comparison, not a substitute for provider gates, fresh
-post-merge CI or confirmation of a release.
+revision and blob-as-commit inputs failed without a match. A local
+`git replace` ref masking a content difference produced a false match
+without the environment override; with it, the recipe reported the
+original difference and left the replacement ref intact. This is a local
+source comparison, not a substitute for provider gates, fresh post-merge
+CI or confirmation of a release.
 
 References: Git's [`rev-parse`](https://git-scm.com/docs/git-rev-parse) and
 [`diff-tree`](https://git-scm.com/docs/git-diff-tree) manuals, reviewed
