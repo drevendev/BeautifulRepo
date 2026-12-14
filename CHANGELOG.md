@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Add a tested post-merge Git tree comparison recipe that distinguishes
+  commit identity from tracked source and records evidence limitations.
+
 - Distinguish checkout-relative navigation, current guidance and immutable
   source evidence; add a real version-mismatch example and a synthetically
   tested committed-file comparison recipe.
