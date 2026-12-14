@@ -118,6 +118,78 @@ GitHub documents generated section links and custom named anchors in its
 (reviewed 2026-12-07). Named anchors do not appear in the automatic outline;
 this is GitHub-specific guidance, not a guarantee about other renderers.
 
+## Keep version-specific routes separate from current guidance
+
+A working link can still send a reader to the wrong version. Use three
+distinct destinations:
+
+- **Navigation within a checkout:** relative links to the matching guide or
+  example. Avoid sending a reader of an older release to `master` just to
+  find the commands for that release.
+- **Current maintained guidance:** a clearly labelled moving branch or
+  documentation index, when the reader explicitly wants the current state.
+- **Evidence of an earlier observation:** a full-commit permalink to the
+  inspected file, plus the observation date and any execution limitations.
+
+GitHub's [permalink guidance](https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files)
+and [relative-link guidance](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#relative-links)
+were reviewed 2026-12-14. The `y` shortcut converts a GitHub file view to a
+commit-specific URL. A permalink fixes the source version, not its continued
+availability, access permissions or correctness.
+
+### Real example: a command that belongs to a newer checkout
+
+On 2026-12-14, the GitHub file API returned the README at BeautifulRepo's
+`v0.2.0` commit [`4f06f26`](https://github.com/drevendev/BeautifulRepo/blob/4f06f26ccef6e8b28d77c71633482b7a1a68518a/README.md)
+but returned 404 for `tools/audit_bundle.py` at that same commit. The file
+was retrieved successfully at the separately reviewed development commit
+[`e494a0d`](https://github.com/drevendev/BeautifulRepo/blob/e494a0d5be90dd718db4a25e777aba8abc295ecf/tools/audit_bundle.py).
+The [current first-run route](../README.md#working-proof) explicitly identifies
+the development pin. Do not copy its combined-audit command into instructions
+for the older Action or label the development source as a new release.
+
+### Verify the documented file in both snapshots
+
+In a trusted local Git checkout already containing the two commits, use
+the following read-only Bash commands. They inspect committed tree entries,
+not an untracked file in the current working directory:
+
+```sh
+old=4f06f26ccef6e8b28d77c71633482b7a1a68518a
+new=e494a0d5be90dd718db4a25e777aba8abc295ecf
+git --no-replace-objects rev-parse --verify "$old^{commit}" &&
+git --no-replace-objects rev-parse --verify "$new^{commit}" &&
+printf 'OLD %s\n' "$old" &&
+git --no-replace-objects ls-tree --full-tree "$old" -- tools/audit_bundle.py &&
+printf 'NEW %s\n' "$new" &&
+git --no-replace-objects ls-tree --full-tree "$new" -- tools/audit_bundle.py
+```
+
+Check both resolved IDs and the exit status of the entire chain. The `OLD`
+and `NEW` headings identify which tree each subsequent entry belongs to.
+For this example, expect no entry under `OLD` and a regular-file blob entry
+under `NEW` (`100644` or `100755`). If a
+commit is missing or a command fails, the comparison is **unavailable**;
+do not interpret missing output as proof of absence. An entry with mode
+`120000` (symlink), `160000` (submodule) or `040000` (tree) is not evidence
+of an ordinary checked-in script. A regular-file entry still does not
+prove execution or compatibility.
+
+The command pattern was exercised with Git 2.47.3 in a disposable synthetic
+repository on 2026-12-14: absent/present, reversed present/absent, both
+present, both absent, and a missing commit rejected. The labelled output
+identified each tree correctly in all four valid comparisons. The exact BeautifulRepo revisions above were
+inspected through the GitHub file API, not a local clone or a rendered-page
+trial. See [git ls-tree](https://git-scm.com/docs/git-ls-tree) for output
+semantics and the [release notes guide](release-notes.md) for publication
+and version-evidence boundaries.
+
+Before publishing a version-specific navigation change, record the intended
+reader version, exact destination revision, relevant file or anchor, and
+first-command result (or **NOT TESTED**). Follow the route from the older
+and newer rendered pages separately. A current-branch link check alone cannot
+validate either historical route.
+
 ## Record a navigation walkthrough
 
 Give an unfamiliar reader a **task**, not a page name. Start at the repository

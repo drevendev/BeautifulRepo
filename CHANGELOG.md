@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Distinguish checkout-relative navigation, current guidance and immutable
+  source evidence; add a real version-mismatch example and a synthetically
+  tested committed-file comparison recipe.
+
 - Add a repeatable SHA-256 fixture-inventory recipe for MCP host trials,
   with controlled output, endpoint comparison and executable documentation
   regressions; no continuous write-monitoring or host PASS claim (#255).
