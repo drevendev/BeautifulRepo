@@ -1567,6 +1567,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Keep excessively nested Pocket Board JSON on the existing controlled invalid-
+  fixture path at startup, on the main page and on the readiness route.
+
 - Keep research-data starter JSON serialization inside the controlled error
   boundary when individually valid integer counts produce an aggregate beyond
   Python's decimal conversion limit; no partial report is emitted.
