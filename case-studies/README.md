@@ -150,6 +150,84 @@ submodules, LFS objects and other setup separately. Git can use configured
 filters or helpers; run it only in a reviewed local Git environment. This
 does not run a target's demo or establish first-user success.
 
+#### Portable snapshot preflight (no POSIX shell required)
+
+If you use the portable capture procedure below, you can also screen the
+auditor and each target snapshot without Bash. Save this Python 3.11+ script
+as `check_snapshot.py` in a trusted directory outside the checkouts. Use a
+trusted Git executable on `PATH` and a normal local Git environment; do not
+run it against untrusted Git configuration. Supply an absolute checkout root
+and the expected full commit ID (replace the placeholder):
+
+```powershell
+python -I "C:\private\check_snapshot.py" "C:\snapshots\target" EXPECTED_FULL_COMMIT_SHA
+$LASTEXITCODE
+```
+
+In PowerShell, inspect `$LASTEXITCODE` immediately after each invocation.
+On POSIX, the same Python script accepts absolute POSIX paths and the shell
+exit status. Stop if any required snapshot returns a nonzero result.
+
+```python
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+
+def main():
+    if len(sys.argv) != 3 or not Path(sys.argv[1]).is_absolute():
+        print('INCONCLUSIVE: supply an absolute checkout path and full SHA.')
+        return 2
+    root, expected = sys.argv[1:]
+    env = dict(os.environ, GIT_NO_REPLACE_OBJECTS='1')
+
+    def git(*args):
+        return subprocess.run(
+            ['git', '--no-optional-locks', '-C', root, *args],
+            env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            check=True, timeout=30,
+        ).stdout
+
+    try:
+        inside = git('rev-parse', '--is-inside-work-tree').strip()
+        prefix = git('rev-parse', '--show-prefix').rstrip(b'\r\n')
+        actual = git('rev-parse', '--verify', 'HEAD').strip().decode('ascii')
+        if inside != b'true' or prefix or actual != expected:
+            print('INCONCLUSIVE: wrong checkout root or revision.')
+            return 2
+        state = git('status', '--porcelain=v1', '--untracked-files=all',
+                    '--ignored=matching', '--ignore-submodules=none')
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        print('INCONCLUSIVE: Git inspection failed.')
+        return 2
+    if state:
+        print('REVIEW: Git reports local entries.')
+        return 1
+    print('CLEAR: Git reports no local entries.')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
+```
+
+The exit meanings and checkout limitations are the same as for the shell
+preflight. This version additionally returns 2 for a missing Git executable,
+a failed Git command or a 30-second per-command timeout. It deliberately
+does not print Git stderr or filenames from status; investigate failures
+privately. The script does not reset or clean a checkout. It is not a
+sandbox, a continuous write monitor or a byte-level comparison.
+
+On 2026-12-14, a synthetic Linux trial using Python 3.13.5 and Git 2.47.3
+checked 11 scenarios: clean, ignored, untracked, unstaged, staged, wrong SHA,
+nested path, nonrepository, relative path, missing Git and restored clean
+state. The fixture path included spaces and a non-ASCII character. All
+expected exits matched, and no fixture paths or status filenames appeared in
+the captured diagnostics. The PowerShell invocation and Windows behavior
+have **not** been executed; portability here describes the implementation,
+not an observed Windows PASS.
+
 ### Capture the audit results
 
 For a POSIX shell, run this from the trusted auditor checkout. Replace both
