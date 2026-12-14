@@ -88,6 +88,70 @@ checkout, Python version and explicit audit profile for both target snapshots.
 Record the full Git SHA of each target and the auditor, the interpreter version,
 OS and observation date. A SHA alone does not establish a clean checkout.
 
+### Preflight: look for local entries before collecting evidence
+
+A committed revision does not account for generated files or ignored local
+fixtures that the offline checkers may read. For example, an ignored demo
+directory can make a broken reader route appear to work. A default
+`git status --porcelain` can report nothing in that situation.
+
+In a trusted, ordinary disposable checkout (not an untrusted repository or
+Git configuration), run this POSIX shell function before either audit.
+Replace the example paths and expected full commit IDs. Check the auditor
+checkout as well as both target snapshots, before running tools that might
+generate local files.
+
+~~~bash
+check_snapshot() (
+  snapshot=$1
+  expected=$2
+  export GIT_NO_REPLACE_OBJECTS=1
+  inside=$(git -C "$snapshot" rev-parse --is-inside-work-tree) || exit 2
+  prefix=$(git -C "$snapshot" rev-parse --show-prefix) || exit 2
+  actual=$(git -C "$snapshot" rev-parse --verify HEAD) || exit 2
+  if [ "$inside" != true ] || [ -n "$prefix" ] || [ "$actual" != "$expected" ]; then
+    printf '%s\n' 'INCONCLUSIVE: wrong checkout root or revision.' >&2
+    exit 2
+  fi
+  state=$(git --no-optional-locks -C "$snapshot" status --porcelain=v1 \
+    --untracked-files=all --ignored=matching --ignore-submodules=none) || exit 2
+  if [ -n "$state" ]; then
+    printf '%s\n' 'REVIEW: Git reports local entries.'
+    exit 1
+  fi
+  printf '%s\n' 'CLEAR: Git reports no local entries.'
+)
+
+check_snapshot '/absolute/path/to/target-snapshot' 'EXPECTED_FULL_COMMIT_SHA'
+~~~
+
+Exit 0 means Git reported no local entries at the expected checkout root
+and revision; exit 1 means inspect the local entries privately, and exit 2
+means the preflight could not establish the requested comparison. Do not
+continue after 1 or 2 as if the snapshot were clean. Prefer a new disposable
+checkout over deleting or resetting a user's local files. The function does
+not print the status listing; Git errors on stderr may still contain paths.
+`--no-optional-locks` avoids the optional index refresh performed by status.
+See [Git status](https://git-scm.com/docs/git-status) (reviewed 2026-12-14).
+
+A synthetic Git 2.47.3 trial observed a clear status with the committed
+fixture alone, a default status with no output after adding an ignored
+`cache/hidden.txt`, and exit 1 from this preflight for that same checkout.
+Separate trials detected an untracked file, an unstaged edit and a staged
+edit; an incorrect revision, nested directory or nonrepository returned 2.
+Removing the synthetic changes restored exit 0.
+
+This is a screening check, not a byte-for-byte inventory, a sandbox or proof
+of a complete checkout. Sparse checkout, skip-worktree and assume-unchanged
+index flags, checkout filters, ignored contents inside submodules, missing
+submodule material and concurrent edits can limit what Git reports. Do not
+use those checkout modes for this simple comparison; verify required
+submodules, LFS objects and other setup separately. Git can use configured
+filters or helpers; run it only in a reviewed local Git environment. This
+does not run a target's demo or establish first-user success.
+
+### Capture the audit results
+
 For a POSIX shell, run this from the trusted auditor checkout. Replace both
 paths and the audit audience: the target must be an already prepared snapshot, and the evidence directory
 must be new, outside both checkouts, with an existing trusted private parent.
