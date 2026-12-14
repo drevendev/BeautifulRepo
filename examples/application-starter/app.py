@@ -57,8 +57,13 @@ def reject_duplicate_json_keys(pairs: list[tuple[str, object]]) -> dict[str, obj
 
 
 def read_sample() -> list[dict[str, object]]:
-    return validate_tasks(json.loads(FIXTURE.read_text(encoding="utf-8"),
-                                     object_pairs_hook=reject_duplicate_json_keys))
+    try:
+        raw = json.loads(FIXTURE.read_text(encoding="utf-8"),
+                         object_pairs_hook=reject_duplicate_json_keys)
+    except RecursionError:
+        # Keep decoder depth failures on the existing invalid-fixture path.
+        raise ValueError("Sample JSON nesting exceeds the decoder limit") from None
+    return validate_tasks(raw)
 
 
 def render_page(tasks: list[dict[str, object]], status_filter: str = "all") -> bytes:
