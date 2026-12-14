@@ -5,6 +5,8 @@ run an MCP client or certify SDK/host compatibility.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 import re
 import shutil
@@ -220,6 +222,88 @@ codex() {
             self.assertNotEqual(repeat.returncode, 0)
             self.assertEqual(snapshot(trial), expected)
             self.assertEqual(snapshot(source), before)
+
+    def test_documented_fixture_snapshot_compares_inventory_and_bytes(self):
+        section = GUIDE.read_text(encoding="utf-8").split(
+            "#### Capture a repeatable fixture snapshot", 1
+        )[1]
+        fence = chr(96) * 3
+        block = section.split(fence + "python\n", 1)[1].split("\n" + fence, 1)[0]
+        with tempfile.TemporaryDirectory() as temp:
+            parent = Path(temp).resolve()
+            root = parent / "fixture"
+            root.mkdir()
+            (root / "empty").mkdir()
+            (root / "docs").mkdir()
+            target = root / "docs" / "note.md"
+            target.write_bytes(b"hello\n")
+            script = parent / "snapshot_trial.py"
+            script.write_text(block, encoding="utf-8")
+
+            def run(output):
+                return subprocess.run(
+                    [sys.executable, "-I", "-B", str(script), str(root), str(output)],
+                    capture_output=True, text=True, timeout=15, check=False,
+                )
+
+            before = parent / "before.json"
+            first = run(before)
+            self.assertEqual(first.returncode, 0, first.stderr)
+            expected = {
+                "docs": {"kind": "directory"},
+                "docs/note.md": {
+                    "kind": "file",
+                    "sha256": hashlib.sha256(b"hello\n").hexdigest(),
+                },
+                "empty": {"kind": "directory"},
+            }
+            self.assertEqual(json.loads(before.read_bytes()), expected)
+            again = parent / "again.json"
+            self.assertEqual(run(again).returncode, 0)
+            self.assertEqual(again.read_bytes(), before.read_bytes())
+
+            previous = before.read_bytes()
+            self.assertNotEqual(run(before).returncode, 0)
+            self.assertEqual(before.read_bytes(), previous)
+            inside = root / "snapshot.json"
+            self.assertNotEqual(run(inside).returncode, 0)
+            self.assertFalse(inside.exists())
+
+            target.write_bytes(b"jello\n")
+            after = parent / "after.json"
+            self.assertEqual(run(after).returncode, 0)
+            self.assertNotEqual(after.read_bytes(), previous)
+            self.assertEqual(target.read_bytes(), b"jello\n")
+            target.unlink()
+            removed = parent / "removed.json"
+            self.assertEqual(run(removed).returncode, 0)
+            self.assertNotIn("docs/note.md", json.loads(removed.read_bytes()))
+
+    def test_documented_fixture_snapshot_refuses_directory_alias(self):
+        section = GUIDE.read_text(encoding="utf-8").split(
+            "#### Capture a repeatable fixture snapshot", 1
+        )[1]
+        fence = chr(96) * 3
+        block = section.split(fence + "python\n", 1)[1].split("\n" + fence, 1)[0]
+        with tempfile.TemporaryDirectory() as temp:
+            parent = Path(temp).resolve()
+            root = parent / "fixture"
+            root.mkdir()
+            outside = parent / "outside"
+            outside.mkdir()
+            try:
+                (root / "alias").symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("directory symlinks unavailable")
+            script = parent / "snapshot_trial.py"
+            script.write_text(block, encoding="utf-8")
+            output = parent / "snapshot.json"
+            result = subprocess.run(
+                [sys.executable, "-I", "-B", str(script), str(root), str(output)],
+                capture_output=True, text=True, timeout=15, check=False,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(output.exists())
 
     def test_host_outcomes_remain_explicitly_unverified(self):
         text = GUIDE.read_text(encoding="utf-8")

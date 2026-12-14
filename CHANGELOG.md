@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a repeatable SHA-256 fixture-inventory recipe for MCP host trials,
+  with controlled output, endpoint comparison and executable documentation
+  regressions; no continuous write-monitoring or host PASS claim (#255).
+
 - Prepare separate healthy and broken MCP host-trial fixture copies without
   modifying the source checkout; document pinned direct checker receipts and
   the required per-root host lifecycle, with a preparation regression (#255).
