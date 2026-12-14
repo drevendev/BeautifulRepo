@@ -1586,6 +1586,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Make the optional Lantern Row browser smoke detect unchanged computed page
+  colors across light and dark preferences and restore the requested preference
+  before play; this is not a contrast-ratio check.
+
 - Reject invalid UTF-8 Pocket Board stylesheets at startup, on the CSS route
   and on readiness checks; preserve valid stylesheet bytes unchanged.
 
