@@ -66,6 +66,13 @@ def read_sample() -> list[dict[str, object]]:
     return validate_tasks(raw)
 
 
+def read_stylesheet() -> bytes:
+    """Read the UTF-8 teaching asset without changing its original bytes."""
+    css = STYLE.read_bytes()
+    css.decode("utf-8")
+    return css
+
+
 def render_page(tasks: list[dict[str, object]], status_filter: str = "all") -> bytes:
     """Build an HTML page using native form controls and escaped data."""
     if status_filter not in {"all", *VALID_STATES}:
@@ -132,8 +139,8 @@ def application(environ: dict, start_response):
         path = environ.get("PATH_INFO", "/")
         if path == "/style.css":
             try:
-                css = STYLE.read_bytes()
-            except OSError:
+                css = read_stylesheet()
+            except (OSError, ValueError):
                 # Broken teaching checkout: use the same generic error shape as
                 # a missing data fixture, without exposing an absolute path.
                 status, kind, body = (
@@ -146,7 +153,7 @@ def application(environ: dict, start_response):
             # guarantee. A page that cannot read its fixture or CSS is not ready.
             try:
                 read_sample()
-                STYLE.read_bytes()
+                read_stylesheet()
             except (OSError, ValueError, UnicodeError, json.JSONDecodeError):
                 status, kind, body = (
                     "503 Service Unavailable", "text/plain", b"Sample unavailable\n"
@@ -192,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("port must be between 1 and 65535")
     try:
         read_sample()
-        STYLE.read_bytes()
+        read_stylesheet()
     except (OSError, ValueError):
         print("Pocket Board: sample data or stylesheet unavailable; restore the example files.",
               file=sys.stderr)
