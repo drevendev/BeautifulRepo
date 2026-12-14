@@ -129,6 +129,58 @@ After integration, confirm the PR really merged and the intended file or
 behavior appears in the target branch. Do not claim that a merge establishes a
 release or an external-user installation.
 
+### Compare the tested and integrated committed trees
+
+After a squash or rebase merge, the integrated commit may have a different
+identity from the revision that CI checked. To distinguish changed history
+from changed tracked source, compare the two complete Git tree IDs.
+
+In a trusted local repository containing both objects, substitute the full
+commit SHAs from the actual test checkout and the provider's recorded merge
+result (not a moving branch name). If CI checked a temporary merge commit,
+use that commit rather than the PR head. This POSIX shell recipe does not
+switch the working tree or run repository code:
+
+```sh
+tested='TESTED_COMMIT_SHA'
+merged='INTEGRATED_COMMIT_SHA'
+sh -s "$tested" "$merged" <<'SH'
+set -eu
+a=$(git rev-parse --verify --end-of-options "$1^{commit}")
+b=$(git rev-parse --verify --end-of-options "$2^{commit}")
+a_tree=$(git rev-parse --verify "$a^{tree}")
+b_tree=$(git rev-parse --verify "$b^{tree}")
+printf 'TESTED %s tree %s\nMERGED %s tree %s\n' "$a" "$a_tree" "$b" "$b_tree"
+if [ "$a_tree" = "$b_tree" ]; then
+  printf '%s\n' 'MATCH: committed trees are identical'
+else
+  printf '%s\n' 'DIFFER: investigate committed changes'
+  git diff-tree --no-commit-id --name-status -r "$a_tree" "$b_tree"
+  exit 1
+fi
+SH
+```
+
+A match covers tracked paths, blob identities and recorded modes, including
+submodule pointers. It does not cover untracked/generated files, checked-out
+submodule contents, Git LFS downloads, external dependencies or runtime
+behavior. Commit metadata and ancestry can differ even when trees match;
+history-sensitive tests and version generation may still behave differently.
+A mismatch identifies a source difference to investigate, not necessarily
+a defective merge. An unavailable or invalid commit is inconclusive; the
+recipe stops without printing a match. Keep private filenames and raw
+evidence out of public reports.
+
+Synthetic checks on Git 2.47.3 (2026-12-14): distinct commits with identical
+trees matched; a mode-only change and a content change differed; missing
+revision and blob-as-commit inputs failed without a match. This is a
+local source comparison, not a substitute for provider gates, fresh
+post-merge CI or confirmation of a release.
+
+References: Git's [`rev-parse`](https://git-scm.com/docs/git-rev-parse) and
+[`diff-tree`](https://git-scm.com/docs/git-diff-tree) manuals, reviewed
+2026-12-14.
+
 ## Worked example: a source-input guard, not a security certification
 
 [BeautifulRepo PR #408](https://github.com/drevendev/BeautifulRepo/pull/408)
