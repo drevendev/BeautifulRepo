@@ -183,6 +183,8 @@ Reads are capped at 500 KiB per document. A larger document is reported and not 
 parsing time grows roughly linearly with document size up to that cap.
 Each of the three entry-point directories is capped at 4,096 entries; exceeding the bound
 stops with an input error rather than silently reporting an incomplete inventory.
+A missing optional location is normal, but permission and other directory status
+errors stop the audit with exit 2, including on Python 3.14 and later.
 Selected symlinks and special files are not read. Directory symlinks and NTFS junctions
 in `.github` or `docs` are not traversed. These protections assume a stable checkout: the
 tool is not a sandbox against another process concurrently replacing filesystem entries.
