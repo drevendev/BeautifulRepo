@@ -151,6 +151,69 @@ have different coverage; do not imply that changing a search flag expands
 BeautifulRepo's own audit scope. This is a documentation pattern and a
 tested synthetic comparison, not a complete coverage or security certificate.
 
+
+## GitHub README precedence: improve the page the visitor actually receives
+
+Observed in [GitHub's README documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)
+on **2026-12-15**: the platform prefers a README in `.github`, then one in
+the repository root, then one in `docs`. An improved root README may therefore
+leave the repository's visitor-facing introduction unchanged.
+
+**Reproduce on a disposable synthetic checkout.** In a new empty directory
+with Git and a POSIX shell, run the following. The files are invented, not
+copied from another project. Do not run these mutation commands in an existing
+repository.
+
+~~~bash
+(
+set -eu
+git init -q
+git config user.name 'Synthetic example'
+git config user.email 'example@example.invalid'
+mkdir -p .github docs
+printf '# Old front page\n' > .github/README.md
+printf '# Root draft\n' > README.md
+printf '# Documentation index\n' > docs/README.md
+git add .github/README.md README.md docs/README.md
+git commit -qm 'Synthetic starting files'
+before=$(git rev-parse HEAD)
+
+printf '# Improved root README\n' > README.md
+git add README.md
+git commit -qm 'Improve root README'
+after=$(git rev-parse HEAD)
+
+git ls-tree -r --full-tree --name-only "$after" -- .github/README.md README.md docs/README.md
+git diff --name-only "$before" "$after"
+test "$(git rev-parse "$before:.github/README.md")" = "$(git rev-parse "$after:.github/README.md")"
+test "$(git rev-parse "$before:README.md")" != "$(git rev-parse "$after:README.md")"
+printf 'Both blob comparisons passed.\n'
+)
+~~~
+
+**Observed locally:** Git 2.47.3 on Linux listed all three paths; the diff
+listed only `README.md`. Both blob comparisons succeeded. The root
+introduction changed while the higher-priority file remained byte-identical.
+Retiring the obsolete `.github/README.md` in a third synthetic commit
+left only the root and documentation README paths in the tree. No GitHub
+repository was created or rendered for this experiment.
+
+**Adopt:** before reviewing a front-page redesign, inventory the candidate
+README files at the proposed revision, identify the intended entry point, and
+review the file that the hosting service selects. In an actual project, first
+check why each README exists; update the intended entry point or retire an
+obsolete duplicate through an ordinary reviewed change. Do not delete files
+just because more than one exists. Recheck the rendered repository landing page
+after integration.
+
+BeautifulRepo's [entry-point audit](../guides/repository-audit.md#scope-and-reading-boundaries)
+can also report its selected README in the JSON `documents.readme` field.
+That is an offline heuristic, not a hosting-service preview. The exact-path
+Git example above inventories only the three spelled `README.md` names;
+inspect alternate names and formats separately. The experiment establishes
+committed source identity, not rendered GitHub behavior, an accessibility
+result, or Windows/macOS compatibility.
+
 ## Selection rule for future studies
 
 Choose varied project types, not just large star counts. Each study must name its source,
