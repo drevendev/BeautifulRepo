@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Demonstrate how a higher-priority `.github/README.md` can hide a root README
+  improvement, with a synthetic Git tree and blob comparison and explicit
+  limits on hosted rendering evidence.
+
 - Add a ripgrep-inspired search-coverage pattern study with a tested synthetic
   hidden/ignored-file comparison and an accurate entry-point audit scope statement.
   The optional local experiment adds no BeautifulRepo dependency.
