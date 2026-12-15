@@ -150,6 +150,69 @@ submodules, LFS objects and other setup separately. Git can use configured
 filters or helpers; run it only in a reviewed local Git environment. This
 does not run a target's demo or establish first-user success.
 
+#### A clean sparse checkout can hide the actual entry point
+
+A concrete reason to require a full checkout: Git's [sparse-checkout command](https://git-scm.com/docs/git-sparse-checkout)
+can omit tracked files without reporting them as deletions. GitHub's
+[README precedence](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)
+prefers a README in `.github` over the root README (both sources reviewed
+2026-12-15). A sparse worktree can therefore hide the higher-priority
+introduction even when the preflight above prints CLEAR.
+
+Reproduce this with Git and a POSIX shell in a **new empty disposable
+directory** only. The sparse-checkout commands change the working tree;
+never apply this experiment to an existing project or a user's checkout.
+
+~~~bash
+(
+  set -eu
+  git init -q
+  git config user.name 'Synthetic example'
+  git config user.email 'example@example.invalid'
+  mkdir -p .github src
+  printf '# Visitor-facing README\n' > .github/README.md
+  printf '# Root fallback\n' > README.md
+  printf 'Synthetic source\n' > src/example.txt
+  git add .github/README.md README.md src/example.txt
+  git commit -qm 'Synthetic repository'
+  revision=$(git rev-parse HEAD)
+  status() {
+    git --no-optional-locks status --porcelain=v1 \
+      --untracked-files=all --ignored=matching --ignore-submodules=none
+  }
+
+  test -f .github/README.md && test -z "$(status)" || exit 1
+  git sparse-checkout set --cone src
+  test ! -e .github/README.md && test -f README.md || exit 1
+  test -z "$(status)" && test "$(git rev-parse HEAD)" = "$revision" || exit 1
+  test "$(git ls-tree -r --name-only HEAD -- .github/README.md)" = .github/README.md
+
+  git sparse-checkout disable
+  test -f .github/README.md && test "$(git rev-parse HEAD)" = "$revision" || exit 1
+  test -z "$(status)"
+  printf 'Sparse-checkout comparison passed.\n'
+)
+~~~
+
+**Observed on Linux with Git 2.47.3:** all five stages matched expectations.
+The initial checkout contained both README files. The sparse checkout omitted
+`.github/README.md`, retained `README.md`, and reported no local entries
+at the same HEAD. The committed tree still contained both files. Disabling
+sparse checkout restored the omitted file without changing HEAD or status.
+
+**Apply this before a real audit:** when a reader-facing file appears missing,
+compare the working-tree inventory with the pinned Git tree. Check whether
+sparse checkout is active (for example with `git sparse-checkout list` in
+a trusted checkout). If active, use a separate full disposable checkout for
+the audit instead of changing the user's existing working tree. Verify required
+submodules, LFS objects and other setup separately. Do not invent a missing-file
+fix when the actual problem is incomplete local coverage.
+
+This experiment tested Git only, not the BeautifulRepo audit executable or
+hosted GitHub rendering. Windows, macOS, manual index flags and partial-clone
+object availability were not tested. See the [front-page selection pattern](first-patterns.md#github-readme-precedence-improve-the-page-the-visitor-actually-receives)
+for the related committed-file comparison.
+
 #### Portable snapshot preflight (no POSIX shell required)
 
 If you use the portable capture procedure below, you can also screen the
