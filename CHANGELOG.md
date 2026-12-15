@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a ripgrep-inspired search-coverage pattern study with a tested synthetic
+  hidden/ignored-file comparison and an accurate entry-point audit scope statement.
+  The optional local experiment adds no BeautifulRepo dependency.
+
 - Compare complete starting fixture inventories against the pinned source before
   paired agent trials, with executable documentation regressions for nested
   file changes, equally incomplete copies and missing evidence; no model run.
