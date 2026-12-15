@@ -316,6 +316,24 @@ class SkillTests(unittest.TestCase):
                 if name != "audit-repo":
                     self.assertIn("same profile when re-running the audit", body)
 
+    def test_audit_using_skills_identify_selected_documents(self):
+        for name in ("audit-repo", "improve-readme", "trust-surfaces"):
+            body = (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+            with self.subTest(skill=name):
+                self.assertIn(
+                    '<py> -I "R/tools/repo_audit.py" "T" --format json --fail-on never --document-candidates',
+                    body,
+                )
+                self.assertIn("document_candidates", body)
+                self.assertIn("read_files", body)
+        readme = (ROOT / "skills" / "improve-readme" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("selected path is not `README.md`, do not use either helper", readme)
+        self.assertIn("Never silently substitute a lower-priority root README", readme)
+        self.assertIn("Re-run the read-only entry-point inventory before any write.", readme)
+        self.assertIn("request fresh approval", readme)
+
     def test_release_skill_explains_both_root_inventory_boundaries(self):
         """Static consumer contract, not an installed-model evaluation."""
         body = (ROOT / "skills" / "draft-release-notes" / "SKILL.md").read_text(
