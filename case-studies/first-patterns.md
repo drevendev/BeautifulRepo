@@ -165,6 +165,8 @@ copied from another project. Do not run these mutation commands in an existing
 repository.
 
 ~~~bash
+(
+set -eu
 git init -q
 git config user.name 'Synthetic example'
 git config user.email 'example@example.invalid'
@@ -185,6 +187,8 @@ git ls-tree -r --full-tree --name-only "$after" -- .github/README.md README.md d
 git diff --name-only "$before" "$after"
 test "$(git rev-parse "$before:.github/README.md")" = "$(git rev-parse "$after:.github/README.md")"
 test "$(git rev-parse "$before:README.md")" != "$(git rev-parse "$after:README.md")"
+printf 'Both blob comparisons passed.\n'
+)
 ~~~
 
 **Observed locally:** Git 2.47.3 on Linux listed all three paths; the diff
