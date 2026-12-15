@@ -649,7 +649,8 @@ def _inspect_markdown(text: str, path: str, *,
 
 
 def audit_repository(target: str | Path, *, profile: str = "public",
-                     source_spans: bool = False) -> dict[str, Any]:
+                     source_spans: bool = False,
+                     document_candidates: bool = False) -> dict[str, Any]:
     if profile not in PROFILES:
         raise AuditInputError("profile must be public, internal or private.")
     try:
@@ -710,7 +711,13 @@ def audit_repository(target: str | Path, *, profile: str = "public",
     report = {"schema_version": 1, "documents": documents, "read_files": sorted(read_files),
               "summary": {level: sum(f["severity"] == level for f in findings) for level in LEVELS},
               "findings": findings}
-    # An opt-in key keeps the default public JSON and text contracts unchanged.
+    if document_candidates:
+        report["document_candidates"] = {
+            kind: [path.relative_to(root).as_posix() for path in paths]
+            for kind, paths in (("readme", readmes), ("license", licenses),
+                                ("contributing", contributing))
+        }
+    # Opt-in keys keep the default public JSON and text contracts unchanged.
     if profile != "public":
         report["profile"] = profile
     return report
@@ -742,6 +749,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--format", choices=("text", "json"), default="text")
     parser.add_argument("--source-spans", action="store_true",
                         help="opt in to JSON source locations when the scanner can determine them")
+    parser.add_argument("--document-candidates", action="store_true",
+                        help="include ordered local entry-point candidate paths in JSON")
     parser.add_argument("--profile", choices=PROFILES, default="public",
                         help="locally selected guidance profile; no remote visibility is inspected")
     parser.add_argument("--fail-on", choices=("error", "warning", "never"), default="error",
@@ -749,9 +758,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.source_spans and args.format != "json":
         parser.error("--source-spans requires --format json")
+    if args.document_candidates and args.format != "json":
+        parser.error("--document-candidates requires --format json")
     try:
         report = audit_repository(args.root, profile=args.profile,
-                                  source_spans=args.source_spans)
+                                  source_spans=args.source_spans,
+                                  document_candidates=args.document_candidates)
     except AuditInputError as exc:
         print(f"repo_audit: {exc}", file=sys.stderr)
         return 2
