@@ -689,6 +689,47 @@ class AuditTests(unittest.TestCase):
         self.assertIn("document.unreadable", self.codes(report))
         self.assertNotIn(str(self.root), json.dumps(report))
 
+    def test_directory_stat_failure_is_not_an_absent_location(self):
+        original_lstat = Path.lstat
+        original_is_dir = Path.is_dir
+        for location in (".github", "docs"):
+            (self.root / location).mkdir()
+            for error in (PermissionError, OSError):
+                with self.subTest(location=location, error=error):
+                    def denied(path, *args, **kwargs):
+                        if path == self.root / location:
+                            raise error(f"private path {self.root}")
+                        return original_lstat(path, *args, **kwargs)
+
+                    def suppressed(path, *args, **kwargs):
+                        # Model Python 3.14's is_dir() error suppression
+                        # even on older supported Python versions.
+                        if path == self.root / location:
+                            return False
+                        return original_is_dir(path, *args, **kwargs)
+
+                    with patch.object(Path, "lstat", denied), patch.object(Path, "is_dir", suppressed):
+                        with self.assertRaisesRegex(audit.AuditInputError, "Cannot inspect the target") as caught:
+                            self.report()
+                    self.assertNotIn(str(self.root), str(caught.exception))
+
+    def test_directory_disappearing_after_stat_is_not_silently_skipped(self):
+        (self.root / "docs").mkdir()
+        original_scandir = os.scandir
+
+        def disappeared(path):
+            if path == self.root / "docs":
+                raise FileNotFoundError("private path")
+            return original_scandir(path)
+
+        with patch.object(audit.os, "scandir", disappeared):
+            with self.assertRaisesRegex(audit.AuditInputError, "Cannot inspect the target"):
+                self.report()
+
+    def test_optional_location_that_is_a_regular_file_is_not_traversed(self):
+        self.write("docs", "not a directory")
+        self.assertEqual(self.report()["summary"], {"error": 0, "warning": 0, "info": 0})
+
     def test_directory_inventory_limit_is_not_silent_truncation(self):
         with patch.object(audit, "MAX_DIRECTORY_ENTRIES", 2):
             with self.assertRaises(audit.AuditInputError):
