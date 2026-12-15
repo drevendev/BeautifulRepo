@@ -207,17 +207,25 @@ def _mask_code_spans(source: str) -> str:
     runs = list(re.finditer(r"`+", source))
     by_width: dict[int, list[int]] = {}
     for i, run in enumerate(runs):
-        by_width.setdefault(len(run.group()), []).append(i)
+        by_width.setdefault(run.end() - run.start(), []).append(i)
     chars = list(source)
     i = 0
     while i < len(runs):
-        candidates = by_width[len(runs[i].group())]
+        start = runs[i].start()
+        # Outside a code span, an odd backslash run escapes the first backtick.
+        # A closing run, however, always uses its full raw width.
+        preceding = start
+        while preceding and source[preceding - 1] == "\\":
+            preceding -= 1
+        start += (start - preceding) % 2
+        width = runs[i].end() - start
+        candidates = by_width.get(width, [])
         j = bisect.bisect_right(candidates, i)
         if j == len(candidates):
             i += 1
             continue
         end = candidates[j]
-        for pos in range(runs[i].start(), runs[end].end()):
+        for pos in range(start, runs[end].end()):
             if chars[pos] not in "\r\n":
                 chars[pos] = " "
         i = end + 1
