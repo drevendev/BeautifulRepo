@@ -209,6 +209,32 @@ class AuditTests(unittest.TestCase):
             [("link.vague_text", 7)],
         )
 
+    def test_quote_prefix_offsets_preserve_marker_grammar(self):
+        for source, expected in (
+            ("plain", ("plain", 0)),
+            ("   >\t > >~~~md\r\n", ("~~~md\r\n", 3)),
+            (">    > code", ("code", 2)),
+            ("    > code", ("    > code", 0)),
+            (">     > code", ("    > code", 1)),
+            (">>", ("", 2)),
+        ):
+            with self.subTest(source=source):
+                self.assertEqual(audit._fence_content(source), expected)
+
+    def test_deep_quote_prefix_only_slices_once(self):
+        slices = []
+
+        class TrackedLine(str):
+            def __getitem__(self, key):
+                if isinstance(key, slice):
+                    slices.append(key)
+                return super().__getitem__(key)
+
+        depth = 500_000
+        source = TrackedLine(">" * depth + "~~~\n")
+        self.assertEqual(audit._fence_content(source), ("~~~\n", depth))
+        self.assertEqual(slices, [slice(depth, None)])
+
     def test_unclosed_quote_fence_stops_at_container_boundary(self):
         self.write("README.md", "# Example\n\n> ```md\n> TODO\nOutside: TBD\n")
         self.assertEqual(
