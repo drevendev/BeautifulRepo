@@ -210,6 +210,25 @@ finding contains `rule_id`, `severity`, `path`, `line` (integer or null), `messa
 `remediation`. Output contains no timestamps or machine-specific absolute root path, and
 findings are sorted by severity, relative path, line and rule identifier.
 
+To inspect **competing entry-point candidates** without reading their contents:
+
+```bash
+python tools/repo_audit.py ../your-repository --format json --document-candidates
+```
+
+This opt-in adds `document_candidates` under schema 1: a mapping from
+`readme`, `license` and `contributing` to ordered lists of relative candidate
+paths, with an empty list when no candidate exists. The first path is the
+selected document under the local tool's precedence; a lower-priority path
+might explain why editing a root README did not change the audited entrance.
+Candidate names are inventory evidence, not proof of readable regular files.
+Only the original selected documents are read; findings, thresholds and
+`read_files` are unchanged. The lists do not establish hosted rendering,
+inherited community files or completeness of a sparse checkout. Review
+candidate paths before sharing reports; the default report is unchanged.
+The flag requires JSON and describes the development CLI, not a released
+Action or MCP input.
+
 To opt in to **precise source positions** for supported diagnostics, request
 JSON explicitly:
 
