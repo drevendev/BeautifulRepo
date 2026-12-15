@@ -229,11 +229,14 @@ def _fence_content(line: str) -> tuple[str, int]:
 
     A bounded source heuristic, not a complete CommonMark container parser.
     """
-    depth = 0
-    while match := re.match(r"^ {0,3}>[ \t]?", line):
-        line = line[match.end():]
+    marker = re.compile(r" {0,3}>[ \t]?")
+    depth = pos = 0
+    # Match at successive offsets instead of copying the shrinking suffix at
+    # every nesting level. Even a very deep quote needs only one final slice.
+    while match := marker.match(line, pos):
+        pos = match.end()
         depth += 1
-    return line, depth
+    return line[pos:], depth
 
 
 def visible_source(text: str, *, mask_inline: bool = True) -> str:
