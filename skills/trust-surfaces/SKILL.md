@@ -67,7 +67,7 @@ and local evidence. Follow `guides/community-safety.md` and the repository
 checklist. The installed local checker may be run with an explicit target:
 
 ```text
-<py> -I "R/tools/repo_audit.py" "T" --format json --fail-on never
+<py> -I "R/tools/repo_audit.py" "T" --format json --fail-on never --document-candidates
 ```
 
 Choose the local audit guidance profile from the audience the user establishes:
@@ -77,6 +77,13 @@ audience use the default public guidance; do not infer actual GitHub visibility.
 Report the selected profile and say when visibility is unverified. Profile
 selection is not authorization to send confidential content to a model provider.
 Use the same profile when re-running the audit after an approved edit.
+
+Use `documents` and `document_candidates` to identify the locally selected
+README, license and contribution document and their ordered alternatives.
+Consult `read_files` before claiming the selected document was read. Report
+competing policy copies and do not silently substitute a lower-priority file.
+The local inventory does not establish inherited GitHub defaults or live
+settings. If the inventory is unavailable, record that evidence gap.
 
 Record actual exit status and findings. An audit report checks *files*,
 not whether a GitHub reporting setting is enabled or someone reads reports.
