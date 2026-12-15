@@ -278,7 +278,8 @@ def valid_entry_report(report: Any, profile: str) -> bool:
                for level, count in counts.items())
 
 
-def run_check(root: Path, tool_name: str, profile: str = "public") -> dict[str, Any]:
+def run_check(root: Path, tool_name: str, profile: str = "public", *,
+              document_candidates: bool = False) -> dict[str, Any]:
     """Run only our fixed checker with a fixed argument vector; never target code."""
     check = CHECKS[tool_name]
     if profile not in PROFILES:
@@ -288,6 +289,8 @@ def run_check(root: Path, tool_name: str, profile: str = "public") -> dict[str, 
         result = incomplete(check, reason)
         if check == "entry_points" and profile != "public":
             result["requested_profile"] = profile
+        if check == "entry_points" and document_candidates:
+            result["requested_document_candidates"] = True
         return result
 
     try:
@@ -308,6 +311,8 @@ def run_check(root: Path, tool_name: str, profile: str = "public") -> dict[str, 
            "--format", "json", "--fail-on", "never", "--only", check]
     if check == "entry_points" and profile != "public":
         cmd.extend(["--profile", profile])
+    if check == "entry_points" and document_candidates:
+        cmd.append("--document-candidates")
     try:
         return_code, output, capture_error = _bounded_run(cmd)
         if capture_error:
@@ -348,6 +353,17 @@ def run_check(root: Path, tool_name: str, profile: str = "public") -> dict[str, 
         if check == "entry_points":
             if not valid_entry_report(record.get("report"), profile):
                 raise ValueError("inconsistent entry-point report")
+            report = record["report"]
+            if document_candidates:
+                inventory = report.get("document_candidates")
+                if (not isinstance(inventory, dict)
+                        or set(inventory) != {"readme", "license", "contributing"}
+                        or any(not isinstance(paths, list)
+                               or any(not isinstance(path, str) or not path for path in paths)
+                               for paths in inventory.values())):
+                    raise ValueError("invalid document candidate inventory")
+            elif "document_candidates" in report:
+                raise ValueError("unexpected document candidate inventory")
         elif not valid_link_record(record):
             raise ValueError("inconsistent link diagnostics or coverage")
     except (UnicodeError, ValueError, KeyError, TypeError):
@@ -359,7 +375,7 @@ def run_check(root: Path, tool_name: str, profile: str = "public") -> dict[str, 
     }
 
 
-def make_server(root: Path, profile: str = "public"):
+def make_server(root: Path, profile: str = "public", *, document_candidates: bool = False):
     """Create fixed-root tools, a bundled resource and a user-selected prompt."""
     from mcp.server import MCPServer  # Optional dependency, v2.
     server = MCPServer("BeautifulRepo local read-only audit")
@@ -367,7 +383,8 @@ def make_server(root: Path, profile: str = "public"):
     @server.tool()
     def audit_repository() -> dict[str, Any]:
         """Inspect local README, license, contribution and trust entry points."""
-        return run_check(root, "audit_repository", profile)
+        return run_check(root, "audit_repository", profile,
+                         document_candidates=document_candidates)
 
     @server.tool()
     def check_documentation_links() -> dict[str, Any]:
@@ -414,6 +431,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", required=True, help="absolute path to one stable repository")
     parser.add_argument("--profile", choices=PROFILES, default="public",
                         help="maintainer-selected entry-point audience; fixed for this server")
+    parser.add_argument("--document-candidates", action="store_true",
+                        help="include local entry-point candidate paths; fixed for this server")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--preflight-only", action="store_true",
                       help="check root and source metadata, then exit without starting MCP")
@@ -422,11 +441,15 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--check-all", action="store_true",
                       help="print all three MCP tool results as JSON without starting MCP")
     args = parser.parse_args(argv)
+    if args.document_candidates and (args.preflight_only or args.check_only in (
+            "check_documentation_links", "check_html_navigation")):
+        parser.error("--document-candidates requires the entry-point audit")
     if args.check_all:
         # Keep each tool's independent scope and limits. Do not stop at the
         # first diagnostic or incomplete result.
         results = {
-            name: run_check(Path(args.root), name, args.profile)
+            name: run_check(Path(args.root), name, args.profile,
+                            document_candidates=args.document_candidates)
             for name in CHECKS
         }
         code = max(result["exit_code"] for result in results.values())
@@ -438,7 +461,8 @@ def main(argv: list[str] | None = None) -> int:
         }, ensure_ascii=True, indent=2))
         return code
     if args.check_only:
-        report = run_check(Path(args.root), args.check_only, args.profile)
+        report = run_check(Path(args.root), args.check_only, args.profile,
+                           document_candidates=args.document_candidates)
         print(json.dumps(report, ensure_ascii=True, indent=2))
         return report["exit_code"]
     try:
@@ -454,7 +478,7 @@ def main(argv: list[str] | None = None) -> int:
         print("BeautifulRepo MCP preflight passed (metadata only; SDK and host not tested).")
         return 0
     try:
-        server = make_server(root, args.profile)
+        server = make_server(root, args.profile, document_candidates=args.document_candidates)
     except ImportError:
         print("BeautifulRepo MCP requires optional mcp==2.3.0 (SDK v2).", file=sys.stderr)
         return 2

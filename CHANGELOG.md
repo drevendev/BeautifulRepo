@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Opt into the local document candidate inventory at MCP server startup or
+  in SDK-free previews, without changing tool arguments or link-check evidence.
+
 - Expose the optional entry-point candidate inventory in combined JSON audits
   without altering the default report or either link checker.
 

@@ -248,6 +248,47 @@ class CheckerWrapperTests(unittest.TestCase):
                                  None if profile == "public" else "warning")
         self.assertEqual(readme.read_bytes(), before)
 
+    def test_document_candidates_are_opt_in_and_match_real_bundle(self):
+        (self.root / ".github").mkdir()
+        for path in (".github/README.md", "README.md"):
+            (self.root / path).write_text("# Example\n", encoding="utf-8")
+        baseline = adapter.run_check(self.root, "audit_repository", "private")
+        result = adapter.run_check(self.root, "audit_repository", "private",
+                                   document_candidates=True)
+        self.assertEqual(result["state"], "complete", result)
+        report = result["evidence"]["report"]
+        inventory = report.pop("document_candidates")
+        self.assertEqual(inventory, {"readme": [".github/README.md", "README.md"],
+                                     "license": [], "contributing": []})
+        self.assertEqual(result, baseline)
+        for tool in ("check_documentation_links", "check_html_navigation"):
+            self.assertEqual(adapter.run_check(self.root, tool, document_candidates=True),
+                             adapter.run_check(self.root, tool))
+
+    def test_missing_or_unexpected_candidate_inventory_is_incomplete(self):
+        payload = json.loads(self.response("entry_points", 0).stdout)
+        report = payload["checks"]["entry_points"]["report"]
+        for inventory in (None, {}, {"readme": [False], "license": [], "contributing": []}):
+            with self.subTest(inventory=inventory):
+                report["document_candidates"] = inventory
+                with mock.patch.object(adapter, "_bounded_run", return_value=(
+                        0, json.dumps(payload).encode(), None)) as run:
+                    result = adapter.run_check(self.root, "audit_repository",
+                                               document_candidates=True)
+                self.assertEqual(run.call_args.args[0][-1], "--document-candidates")
+                self.assertEqual(result["state"], "incomplete")
+                self.assertTrue(result["requested_document_candidates"])
+                self.assertNotIn("evidence", result)
+        with mock.patch.object(adapter, "_bounded_run", return_value=(
+                0, self.response("entry_points", 0).stdout, None)):
+            result = adapter.run_check(self.root, "audit_repository", document_candidates=True)
+        self.assertEqual(result["state"], "incomplete")
+        report["document_candidates"] = {"readme": [], "license": [], "contributing": []}
+        with mock.patch.object(adapter, "_bounded_run", return_value=(
+                0, json.dumps(payload).encode(), None)):
+            result = adapter.run_check(self.root, "audit_repository")
+        self.assertEqual(result["state"], "incomplete")
+
     def test_timeout_is_incomplete_not_success(self):
         with mock.patch.object(adapter, "_bounded_run",
                                side_effect=subprocess.TimeoutExpired("audit", 1)):
@@ -846,6 +887,26 @@ class OfflineToolPreviewTests(unittest.TestCase):
                 self.assertNotIn(str(root), json.dumps(report))
                 checker.assert_not_called()
 
+    def test_candidate_preview_and_suite_match_and_reject_irrelevant_modes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root / "README.md").write_text("# Example\n", encoding="utf-8")
+            for mode in (["--check-only", "audit_repository"], ["--check-all"]):
+                stdout = io.StringIO()
+                with contextlib.redirect_stdout(stdout):
+                    code = adapter.main(["--root", str(root), "--document-candidates", *mode])
+                self.assertEqual(code, 0)
+                report = json.loads(stdout.getvalue())
+                if mode == ["--check-all"]:
+                    report = report["results"]["audit_repository"]
+                self.assertEqual(report, adapter.run_check(root, "audit_repository",
+                                                           document_candidates=True))
+            for mode in (["--preflight-only"], ["--check-only", "check_documentation_links"],
+                         ["--check-only", "check_html_navigation"]):
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                    adapter.main(["--root", str(root), "--document-candidates", *mode])
+                self.assertEqual(exc.exception.code, 2)
+
     def test_preview_and_metadata_only_are_mutually_exclusive(self):
         with (contextlib.redirect_stderr(io.StringIO()),
               mock.patch.object(adapter, "make_server") as server,
@@ -902,7 +963,8 @@ class OfflineToolSuiteTests(unittest.TestCase):
         self.assertEqual(report["exit_code"], 2)
         self.assertEqual(report["results"], dict(zip(names, results, strict=True)))
         self.assertEqual(checker.call_args_list, [
-            mock.call(Path("unused"), name, "private") for name in names
+            mock.call(Path("unused"), name, "private", document_candidates=False)
+            for name in names
         ])
 
     def test_refused_root_keeps_all_three_incomplete_results(self):
@@ -968,7 +1030,15 @@ class ToolSurfaceTests(unittest.TestCase):
                 server = adapter.make_server(target, "internal")
                 with mock.patch.object(adapter, "run_check") as checker:
                     registrations["audit_repository"]()
-                    checker.assert_called_once_with(target, "audit_repository", "internal")
+                    checker.assert_called_once_with(target, "audit_repository", "internal",
+                                                    document_candidates=False)
+                adapter.make_server(target, "internal", document_candidates=True)
+                with mock.patch.object(adapter, "run_check") as checker:
+                    registrations["audit_repository"]()
+                    checker.assert_called_once_with(target, "audit_repository", "internal",
+                                                    document_candidates=True)
+                    registrations["check_documentation_links"]()
+                    self.assertEqual(checker.call_args, mock.call(target, "check_documentation_links"))
                 self.assertEqual(set(resources), {"beautifulrepo://checklists/first-success"})
                 mime_type, reader = resources["beautifulrepo://checklists/first-success"]
                 self.assertEqual(mime_type, "text/markdown")

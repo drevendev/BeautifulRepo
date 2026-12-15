@@ -255,6 +255,25 @@ the [confidentiality checklist](../checklists/confidentiality.md)
 before sharing any report. Real host compatibility is not established by this
 development option.
 
+**Competing documents (Unreleased development checkout only):** add the
+startup option `--document-candidates` to include ordered relative README,
+license and contribution candidate paths in `audit_repository` evidence.
+The model still calls the same argument-free tool. The other two checkers
+are unchanged; candidate paths are omitted by default. This is local inventory,
+not confirmation of the document rendered by a hosting provider. The audit
+reads only selected documents, not every candidate. Review paths before sharing.
+Preview the same setting without a host:
+
+```bash
+python -I integrations/mcp_server.py --root /absolute/path/to/repository --document-candidates --check-all
+```
+
+The option also works with `--check-only audit_repository`. Incomplete audit
+results record `requested_document_candidates: true`, not an inventory. It
+is not supported with `--preflight-only` or a link-only preview. Do not add
+it to the older immutable host-trial pin below, which does not support it.
+See [the combined audit](combined-audit.md) for the corresponding offline option.
+
 Only use a trusted, stable local checkout containing synthetic or otherwise
 approved documentation. The adapter rejects relative, missing, redirected,
 home and filesystem root directories; it rechecks the bound path on each tool
