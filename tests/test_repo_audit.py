@@ -696,15 +696,15 @@ class AuditTests(unittest.TestCase):
             (self.root / location).mkdir()
             for error in (PermissionError, OSError):
                 with self.subTest(location=location, error=error):
-                    def denied(path, *args, **kwargs):
-                        if path == self.root / location:
-                            raise error(f"private path {self.root}")
+                    def denied(path, *args, _location=location, _error=error, **kwargs):
+                        if path == self.root / _location:
+                            raise _error(f"private path {self.root}")
                         return original_lstat(path, *args, **kwargs)
 
-                    def suppressed(path, *args, **kwargs):
+                    def suppressed(path, *args, _location=location, **kwargs):
                         # Model Python 3.14's is_dir() error suppression
                         # even on older supported Python versions.
-                        if path == self.root / location:
+                        if path == self.root / _location:
                             return False
                         return original_is_dir(path, *args, **kwargs)
 
