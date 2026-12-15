@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Expose the optional entry-point candidate inventory in combined JSON audits
+  without altering the default report or either link checker.
+
 - Opt into ordered local entry-point candidate paths in JSON to distinguish a
   selected README, license or contribution document from lower-priority names.
   The audit still reads only the selected documents; default reports are unchanged.

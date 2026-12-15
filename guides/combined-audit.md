@@ -156,6 +156,26 @@ full invocation: retain the exact command, tool revision and any exclusions
 alongside the report. Local-link findings still fail independently of the
 entry-point threshold.
 
+## Diagnose competing entry-point documents
+
+In **Unreleased** source, use the same opt-in candidate inventory as the
+[standalone audit](repository-audit.md) while retaining both link-check results:
+
+```bash
+python -I tools/audit_bundle.py ../your-repository --format json --document-candidates
+```
+
+Use a reviewed checkout containing the option; the older first-run pin above
+does not support it. The nested `checks.entry_points.report.document_candidates`
+mapping lists local README, license and contribution candidate paths in selection
+order. It does not read alternative documents for the entry-point audit,
+establish hosted rendering, or expand the link checkers' independent scope.
+Both link checkers still inspect their normal Markdown sources. The default
+report, thresholds and exit codes remain unchanged. The inventory is included
+in the existing per-checker output cap; excess evidence is incomplete, not
+truncated. The option requires JSON and cannot be combined with a link-only
+`--only` selection. It is not a new Action or MCP server option.
+
 ## Audit a private or internal repository
 
 The combined CLI in **Unreleased** source now accepts the same audience

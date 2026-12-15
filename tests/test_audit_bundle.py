@@ -227,6 +227,55 @@ class AuditBundleTests(unittest.TestCase):
                         self.assertIn(f"Audit profile: {profile}", result.stdout)
                 self.assertEqual(1, self.invoke("--fail-on", "warning").returncode)
 
+    def test_document_candidates_match_direct_audit_without_changing_links(self):
+        self.write(".github/README.md", "# Front page\n")
+        self.write("README.txt", "Alternative README\n")
+        self.write("docs/CONTRIBUTING.md", "# Alternative\n")
+        self.write("COPYING", "Alternative license\n")
+        self.write("docs/broken.md", "# Broken\n\n[Missing](missing.md)\n")
+        for profile in ("public", "private", "internal"):
+            with self.subTest(profile=profile):
+                options = ("--format", "json", "--profile", profile, "--fail-on", "never")
+                baseline = self.invoke(*options)
+                enhanced = self.invoke(*options, "--document-candidates")
+                self.assertEqual(1, baseline.returncode, baseline.stderr)
+                self.assertEqual(baseline.returncode, enhanced.returncode, enhanced.stderr)
+                before = json.loads(baseline.stdout)
+                after = json.loads(enhanced.stdout)
+                report = after["checks"]["entry_points"]["report"]
+                direct = subprocess.run(
+                    [sys.executable, "-I", str(ROOT / "tools" / "repo_audit.py"),
+                     str(self.repo), *options, "--document-candidates"],
+                    cwd=self.repo, capture_output=True, text=True, encoding="utf-8",
+                    check=False, timeout=75,
+                )
+                self.assertEqual(0, direct.returncode, direct.stderr)
+                self.assertEqual(json.loads(direct.stdout), report)
+                self.assertEqual(
+                    [".github/README.md", "README.md", "README.txt"],
+                    report.pop("document_candidates")["readme"],
+                )
+                self.assertEqual(before, after)
+
+    def test_document_candidates_require_json_and_entry_point_checker(self):
+        for options in (("--format", "text"), ("--format", "html"),
+                        ("--format", "json", "--only", "markdown_links"),
+                        ("--format", "json", "--only", "html_navigation")):
+            with self.subTest(options=options):
+                result = self.invoke(*options, "--document-candidates")
+                self.assertEqual(2, result.returncode)
+                self.assertEqual("", result.stdout)
+                self.assertIn("--document-candidates requires", result.stderr)
+        with self.assertRaisesRegex(ValueError, "require the entry-point checker"):
+            bundle.run_bundle(self.repo, only="html_navigation", document_candidates=True)
+        result = self.invoke("--format", "json", "--only", "entry_points",
+                             "--document-candidates")
+        self.assertEqual(0, result.returncode, result.stderr)
+        checks = json.loads(result.stdout)["checks"]
+        self.assertEqual({"entry_points"}, set(checks))
+        self.assertEqual(["README.md"], checks["entry_points"]["report"]
+                         ["document_candidates"]["readme"])
+
     def test_profile_cannot_be_silently_ignored(self):
         for options in (("--profile", "unknown"),
                         ("--profile", "private", "--only", "markdown_links"),
