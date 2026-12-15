@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Demonstrate how a clean sparse checkout can hide a committed reader-facing
+  README at an unchanged revision; include a tested synthetic Git comparison
+  and guidance to audit a separate full checkout.
+
 - Demonstrate how a higher-priority `.github/README.md` can hide a root README
   improvement, with a synthetic Git tree and blob comparison and explicit
   limits on hosted rendering evidence.
