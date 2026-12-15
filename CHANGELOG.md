@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Compare complete starting fixture inventories against the pinned source before
+  paired agent trials, with executable documentation regressions for nested
+  file changes, equally incomplete copies and missing evidence; no model run.
+
 - Give the browser game starter responsive native-theme controls and visible
   keyboard focus; document measured narrow-layout before/after evidence and
   extend the optional browser smoke to check both color preferences.
