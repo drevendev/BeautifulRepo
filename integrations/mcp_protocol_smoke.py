@@ -38,7 +38,8 @@ COVERAGE = (
 
 
 def direct_cli_receipt(root: Path, tool_name: str, *,
-                       profile: str = "public") -> tuple[dict, int]:
+                       profile: str = "public",
+                       document_candidates: bool = False) -> tuple[dict, int]:
     """Get independent source evidence from the real CLI, not run_check again."""
     check = CHECKS[tool_name]
     completed = subprocess.run(
@@ -46,6 +47,7 @@ def direct_cli_receipt(root: Path, tool_name: str, *,
             sys.executable, "-I", "-B", str(BUNDLE), str(root),
             "--format", "json", "--fail-on", "never", "--only", check,
             *(["--profile", profile] if check == "entry_points" and profile != "public" else []),
+            *(["--document-candidates"] if check == "entry_points" and document_candidates else []),
         ],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
@@ -473,6 +475,103 @@ async def probe_profile(root: Path, *, mode: str, profile: str) -> None:
         "sdk_mode": mode, "protocol_version": version, "profile": profile,
         "fixture": "broken-markdown-link", "direct_cli_evidence_equal": True,
         "profile_override": "rejected" if override.is_error else "fixed_profile",
+        "incomplete_context_and_recovery_verified": True,
+        "fixture_files_unchanged": True,
+    }, sort_keys=True))
+
+
+async def probe_document_candidates(root: Path, *, mode: str, enabled: bool) -> None:
+    """Check opt-in inventory, argument isolation and recovery on real stdio."""
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-I", "-B", str(SERVER), "--root", str(root), "--profile", "internal",
+              *(["--document-candidates"] if enabled else [])],
+    )
+    before = snapshot(root)
+    expected_results = {}
+    inventory = {
+        "readme": [".github/README.md", "README.md", "docs/README.md"],
+        "license": ["LICENSE", "COPYING"],
+        "contributing": [".github/CONTRIBUTING.md", "CONTRIBUTING.md"],
+    }
+    for name, check in CHECKS.items():
+        record, code = direct_cli_receipt(
+            root, name, profile="internal", document_candidates=enabled,
+        )
+        expected_results[name] = {
+            "checker": check, "state": "complete", "exit_code": code,
+            "evidence": record, "bundle_exit_code": code, "coverage": COVERAGE,
+        }
+        if name == "audit_repository":
+            report = record["report"]
+            if report["documents"] != {kind: paths[0] for kind, paths in inventory.items()}:
+                raise AssertionError("candidate fixture does not distinguish document precedence")
+            if enabled:
+                if report.get("document_candidates") != inventory:
+                    raise AssertionError("candidate fixture has incorrect inventory or order")
+            elif "document_candidates" in report:
+                raise AssertionError("default CLI unexpectedly includes candidate inventory")
+
+    async with Client(params, mode=mode) as client:
+        version = str(client.protocol_version)
+        if version != {"auto": "2026-07-28", "legacy": "2025-11-25"}[mode]:
+            raise AssertionError(f"{mode}: unexpected candidate probe protocol {version}")
+        listed = {tool.name: tool for tool in (await client.list_tools()).tools}
+        if set(listed) != set(CHECKS) or any(
+            tool.input_schema.get("properties") for tool in listed.values()
+        ):
+            raise AssertionError("candidate configuration changed the argument-free tool contract")
+
+        for name, expected in expected_results.items():
+            reply = await client.call_tool(name, {})
+            if reply.is_error or reply.structured_content != expected:
+                raise AssertionError(f"{mode} {name}: candidate evidence differs from direct CLI")
+
+        # Unknown arguments may be rejected or ignored, but neither result
+        # may change the server operator's opt-in in either direction.
+        override = await client.call_tool(
+            "audit_repository", {"document_candidates": not enabled},
+        )
+        if override.is_error:
+            if override.structured_content is not None:
+                raise AssertionError("rejected candidate override returned structured data")
+        elif override.structured_content != expected_results["audit_repository"]:
+            raise AssertionError("tool argument changed the startup candidate setting")
+
+        recovered = await client.call_tool("audit_repository", {})
+        if recovered.is_error or recovered.structured_content != expected_results["audit_repository"]:
+            raise AssertionError("candidate probe did not recover after argument override")
+
+        parked = root.parent / "temporarily-absent-candidate-root"
+        root.rename(parked)
+        try:
+            for name, check in CHECKS.items():
+                expected = {
+                    "checker": check, "state": "incomplete", "exit_code": 2,
+                    "reason": "configured repository root is no longer safe or available",
+                    "coverage": COVERAGE,
+                }
+                if name == "audit_repository":
+                    expected["requested_profile"] = "internal"
+                    if enabled:
+                        expected["requested_document_candidates"] = True
+                reply = await client.call_tool(name, {})
+                if reply.is_error or reply.structured_content != expected:
+                    raise AssertionError(f"{mode} {name}: missing-root candidate context differs")
+        finally:
+            parked.rename(root)
+
+        for name, expected in expected_results.items():
+            reply = await client.call_tool(name, {})
+            if reply.is_error or reply.structured_content != expected:
+                raise AssertionError(f"{mode} {name}: candidate probe did not recover after root restoration")
+
+    if before != snapshot(root):
+        raise AssertionError("candidate probe changed synthetic fixture files")
+    print("MCP synthetic candidate receipt " + json.dumps({
+        "sdk_mode": mode, "protocol_version": version, "document_candidates": enabled,
+        "direct_cli_evidence_equal": True,
+        "candidate_override": "rejected" if override.is_error else "fixed_setting",
         "incomplete_context_and_recovery_verified": True,
         "fixture_files_unchanged": True,
     }, sort_keys=True))
@@ -920,6 +1019,16 @@ async def main() -> None:
         if (modern_healthy != modern_broken or modern_healthy != modern_html
                 or legacy_healthy != legacy_broken or legacy_healthy != legacy_html):
             raise AssertionError("protocol version changed within an MCP lifecycle")
+        candidates = workspace / "candidate-fixture"
+        candidates.mkdir()
+        (candidates / ".github").mkdir()
+        (candidates / "docs").mkdir()
+        for path in (".github/README.md", "README.md", "docs/README.md",
+                     "LICENSE", "COPYING", ".github/CONTRIBUTING.md", "CONTRIBUTING.md"):
+            (candidates / path).write_text("# Synthetic document\n", encoding="utf-8")
+        for mode in ("auto", "legacy"):
+            for enabled in (False, True):
+                await probe_document_candidates(candidates, mode=mode, enabled=enabled)
         redirected_modes = [
             mode for mode in ("auto", "legacy")
             if await probe_redirected_root(root, mode=mode)
@@ -946,6 +1055,8 @@ async def main() -> None:
             f"(untested: {', '.join(mode for mode in ('auto', 'legacy') if mode not in redirected_modes) or 'none'}). "
             "Private/internal startup profiles matched direct CLI and retained incomplete "
             "audit context in both SDK lifecycles; "
+            "Candidate inventory opt-in, fixed argument scope and missing-root recovery "
+            "verified in both SDK lifecycles; "
             "Not a Claude Code/Codex host test."
         )
 
