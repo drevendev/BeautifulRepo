@@ -102,7 +102,7 @@ Before drafting, inspect `documents.readme`, `document_candidates.readme` and
 `read_files`. Name the selected README path and explain any competing candidates.
 GitHub prefers `.github`, then the repository root, then `docs` (see
 [GitHub README guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes),
-reviewed 2026-12-16). The local report cannot verify hosted rendering or files
+reviewed 2026-12-15). The local report cannot verify hosted rendering or files
 absent from a sparse checkout. If the selected path is missing, unreadable or
 unknown, stop the edit workflow and report the evidence gap.
 
@@ -152,9 +152,14 @@ metrics, screenshots, security routes and compatibility claims.
 
 Re-read each approved target file and compare it with the pre-preview content.
 If anything changed, **stop and show a refreshed diff** for a new approval.
-Re-run the read-only entry-point inventory before any write. If the selected
-README or its candidate list changed since the approved preview, stop and
-request fresh approval. Apply only the approved content to the approved paths. Never create other
+Re-run the read-only entry-point inventory before any write, using the same
+profile as before. Stop without edits if the audit fails, the inventory is
+missing or invalid, or the selected README is absent from `read_files`, even
+if the path and candidate list are unchanged. Report the evidence gap; an exit
+code of 0 with `--fail-on never` alone does not establish a successful read.
+If the selected README or its candidate list changed since the approved
+preview, stop and request fresh approval. Apply only the approved content to
+the approved paths. Never create other
 files, run the target's code, invoke network tools or commit/push by inference.
 If approval is partial, apply only the explicitly approved subset with a
 matching diff; otherwise stop.
