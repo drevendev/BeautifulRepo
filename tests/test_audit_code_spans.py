@@ -41,5 +41,22 @@ class AuditCodeSpanTests(unittest.TestCase):
         self.assertEqual([], self.findings(readme))
 
 
+    def test_escaped_openers_and_literal_backslashes_in_code_spans(self):
+        for source, expected in (
+            (r"\`TODO`", [("readme.placeholder", 3)]),
+            (r"\\`TODO`", []),
+            (r"\``TODO`", []),
+            (r"\``TODO``", [("readme.placeholder", 3)]),
+            (r"`TODO\`", []),
+        ):
+            with self.subTest(source=source):
+                self.assertEqual(expected, self.findings("# Title\n\n" + source + "\n"))
+
+    def test_escaped_opener_preserves_source_offsets(self):
+        source = r"\``TODO`" + "\r\n"
+        self.assertEqual(repo_audit._mask_code_spans(source), r"\`" + " " * 6 + "\r\n")
+        self.assertEqual(repo_audit._mask_code_spans(r"\`TODO`"), r"\`TODO`")
+
+
 if __name__ == "__main__":
     unittest.main()

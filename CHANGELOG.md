@@ -1602,6 +1602,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Respect escaped opening backticks in inline code masking so visible prose is
+  not hidden by an escaped delimiter; retain full-width closing runs and offsets.
+
 - Scan deeply nested Markdown blockquote prefixes without repeatedly copying
   the remaining line; preserve fence detection and original source offsets.
 
