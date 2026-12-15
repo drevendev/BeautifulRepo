@@ -1612,6 +1612,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Have audit, README and trust skills distinguish selected entry points from
+  competing paths and successful reads; stop README edits when fresh evidence
+  is missing or selection changes, and keep root-only helpers scoped to the root.
+
 - Respect escaped opening backticks in inline code masking so visible prose is
   not hidden by an escaped delimiter; retain full-width closing runs and offsets.
 
