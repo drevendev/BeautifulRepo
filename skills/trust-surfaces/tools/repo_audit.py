@@ -99,14 +99,26 @@ def _inventory(root: Path, findings: list[dict[str, Any]]) -> dict[str, list[Pat
     inventory: dict[str, list[Path]] = {}
     for location in LOCATIONS:
         directory = root / location
-        if _is_redirect(directory):
-            findings.append(finding("path.symlink", "warning", location, None,
-                                    "Directory symlink or junction was not followed.",
-                                    "Audit a stable checkout with ordinary directories."))
-            inventory[location] = []
-            continue
         try:
-            if not directory.is_dir():
+            # Unlike is_dir(), lstat preserves permission and other I/O errors
+            # on Python 3.14+; only a missing optional location is absent.
+            try:
+                info = directory.lstat()
+            except FileNotFoundError:
+                if not location:
+                    raise
+                inventory[location] = []
+                continue
+            if (stat.S_ISLNK(info.st_mode)
+                    or getattr(info, "st_reparse_tag", 0) == JUNCTION_REPARSE_TAG):
+                findings.append(finding("path.symlink", "warning", location, None,
+                                        "Directory symlink or junction was not followed.",
+                                        "Audit a stable checkout with ordinary directories."))
+                inventory[location] = []
+                continue
+            if not stat.S_ISDIR(info.st_mode):
+                if not location:
+                    raise AuditInputError("Cannot inspect the target's entry-point directories.")
                 inventory[location] = []
                 continue
             with os.scandir(directory) as entries:
