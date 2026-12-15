@@ -60,8 +60,9 @@ outside the authorized `T`.
 
 ## 2. Establish current evidence (no target writes)
 
-Read the target README, relevant local files and the appropriate BeautifulRepo
-guide or template. Select exactly one dominant repository type: CLI
+Read the appropriate BeautifulRepo guide or template and relevant local files.
+Do not assume the root README is the reader-facing entry point; establish the
+selected document with the audit below before reading or proposing README edits. Select exactly one dominant repository type: CLI
 (`templates/README.template.md` plus `guides/cli-repositories.md`), library
 (`templates/LIBRARY_README.template.md`), application
 (`templates/APPLICATION_README.template.md`), research/data
@@ -84,7 +85,7 @@ independent evidence; a plausible command is not a successful test.
 Run only the installed read-only audit against the exact target path:
 
 ```text
-<py> -I "R/tools/repo_audit.py" "T" --format json --fail-on never
+<py> -I "R/tools/repo_audit.py" "T" --format json --fail-on never --document-candidates
 <py> -I "R/tools/docs_links.py" --root "T"
 <py> -I "R/tools/html_navigation.py" --root "T"
 ```
@@ -96,6 +97,20 @@ audience use the default public guidance; do not infer actual GitHub visibility.
 Report the selected profile and say when visibility is unverified. Profile
 selection is not authorization to send confidential content to a model provider.
 Use the same profile when re-running the audit after an approved edit.
+
+Before drafting, inspect `documents.readme`, `document_candidates.readme` and
+`read_files`. Name the selected README path and explain any competing candidates.
+GitHub prefers `.github`, then the repository root, then `docs` (see
+[GitHub README guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes),
+reviewed 2026-12-16). The local report cannot verify hosted rendering or files
+absent from a sparse checkout. If the selected path is missing, unreadable or
+unknown, stop the edit workflow and report the evidence gap.
+
+The preview/apply helpers support only the literal root `README.md`. If the
+selected path is not `README.md`, do not use either helper: offer a precise
+manual diff for the selected path, subject to the same explicit approval gate.
+Never silently substitute a lower-priority root README or create a new one to
+make the helpers work.
 
 A nonzero link-check exit code can mean broken links; record it rather than
 inventing a successful run. Do not use `tools/catalog.py` or execute target code.
@@ -137,7 +152,9 @@ metrics, screenshots, security routes and compatibility claims.
 
 Re-read each approved target file and compare it with the pre-preview content.
 If anything changed, **stop and show a refreshed diff** for a new approval.
-Apply only the approved content to the approved paths. Never create other
+Re-run the read-only entry-point inventory before any write. If the selected
+README or its candidate list changed since the approved preview, stop and
+request fresh approval. Apply only the approved content to the approved paths. Never create other
 files, run the target's code, invoke network tools or commit/push by inference.
 If approval is partial, apply only the explicitly approved subset with a
 matching diff; otherwise stop.
