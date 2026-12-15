@@ -333,6 +333,16 @@ class SkillTests(unittest.TestCase):
         self.assertIn("Never silently substitute a lower-priority root README", readme)
         self.assertIn("Re-run the read-only entry-point inventory before any write.", readme)
         self.assertIn("request fresh approval", readme)
+        pre_write = " ".join(readme.split("## 4. After a later explicit approval", 1)[1].split("## 5.", 1)[0].split())
+        for phrase in (
+            "Stop without edits if the audit fails",
+            "inventory is missing or invalid",
+            "selected README is absent from `read_files`",
+            "even if the path and candidate list are unchanged",
+            "`--fail-on never` alone does not establish a successful read",
+        ):
+            with self.subTest(pre_write_contract=phrase):
+                self.assertIn(phrase, pre_write)
 
     def test_release_skill_explains_both_root_inventory_boundaries(self):
         """Static consumer contract, not an installed-model evaluation."""
