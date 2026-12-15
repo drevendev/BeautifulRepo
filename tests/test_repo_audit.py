@@ -84,6 +84,34 @@ class AuditTests(unittest.TestCase):
         (self.root / "README.md").unlink()
         self.assertEqual(self.report()["documents"]["readme"], "docs/README.md")
 
+    def test_document_candidates_expose_selection_without_reading_alternatives(self):
+        self.write(".github/README.md", "# Front page\n")
+        self.write("docs/README.md", b"\xff")
+        self.write("README.txt", "TODO\n")
+        self.write("COPYING", "Alternative license name\n")
+        self.write("docs/CONTRIBUTING.md", "# Alternative\n")
+        baseline = self.report()
+        report = audit.audit_repository(self.root, document_candidates=True)
+        self.assertNotIn("document_candidates", baseline)
+        self.assertEqual(report.pop("document_candidates"), {
+            "readme": [".github/README.md", "README.md", "README.txt", "docs/README.md"],
+            "license": ["LICENSE", "COPYING"],
+            "contributing": ["CONTRIBUTING.md", "docs/CONTRIBUTING.md"],
+        })
+        self.assertEqual(report, baseline)
+        self.assertEqual(report["read_files"], [".github/README.md", "CONTRIBUTING.md", "LICENSE"])
+
+    def test_document_candidates_empty_and_cli_opt_in(self):
+        (self.root / "README.md").unlink()
+        result = self.cli(str(self.root), "--format", "json", "--document-candidates")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["document_candidates"]["readme"], [])
+        self.assertIsNone(report["documents"]["readme"])
+        rejected = self.cli(str(self.root), "--document-candidates")
+        self.assertEqual(rejected.returncode, 2)
+        self.assertIn("requires --format json", rejected.stderr)
+
     def test_case_insensitive_contribution_and_license_candidates(self):
         (self.root / "CONTRIBUTING.md").unlink()
         (self.root / "LICENSE").unlink()
