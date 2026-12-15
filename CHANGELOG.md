@@ -1602,6 +1602,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Scan deeply nested Markdown blockquote prefixes without repeatedly copying
+  the remaining line; preserve fence detection and original source offsets.
+
 - Treat entry-point directory status failures as incomplete evidence on Python
   3.14 and later rather than silently falling back to lower-priority documents;
   preserve normal handling of absent optional locations and directory redirects.
