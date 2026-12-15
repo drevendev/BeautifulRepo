@@ -694,17 +694,19 @@ class AuditTests(unittest.TestCase):
         original_is_dir = Path.is_dir
         for location in (".github", "docs"):
             (self.root / location).mkdir()
+            # The auditor resolves the root, including Windows short path aliases.
+            expected = self.root.resolve(strict=True) / location
             for error in (PermissionError, OSError):
                 with self.subTest(location=location, error=error):
-                    def denied(path, *args, _location=location, _error=error, **kwargs):
-                        if path == self.root / _location:
+                    def denied(path, *args, _expected=expected, _error=error, **kwargs):
+                        if path == _expected:
                             raise _error(f"private path {self.root}")
                         return original_lstat(path, *args, **kwargs)
 
-                    def suppressed(path, *args, _location=location, **kwargs):
+                    def suppressed(path, *args, _expected=expected, **kwargs):
                         # Model Python 3.14's is_dir() error suppression
                         # even on older supported Python versions.
-                        if path == self.root / _location:
+                        if path == _expected:
                             return False
                         return original_is_dir(path, *args, **kwargs)
 
@@ -715,10 +717,11 @@ class AuditTests(unittest.TestCase):
 
     def test_directory_disappearing_after_stat_is_not_silently_skipped(self):
         (self.root / "docs").mkdir()
+        expected = self.root.resolve(strict=True) / "docs"
         original_scandir = os.scandir
 
         def disappeared(path):
-            if path == self.root / "docs":
+            if Path(path) == expected:
                 raise FileNotFoundError("private path")
             return original_scandir(path)
 
