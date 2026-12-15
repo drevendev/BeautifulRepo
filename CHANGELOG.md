@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Opt into ordered local entry-point candidate paths in JSON to distinguish a
+  selected README, license or contribution document from lower-priority names.
+  The audit still reads only the selected documents; default reports are unchanged.
+
 - Demonstrate how a clean sparse checkout can hide a committed reader-facing
   README at an unchanged revision; include a tested synthetic Git comparison
   and guidance to audit a separate full checkout.
