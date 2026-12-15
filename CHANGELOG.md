@@ -1602,6 +1602,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Treat entry-point directory status failures as incomplete evidence on Python
+  3.14 and later rather than silently falling back to lower-priority documents;
+  preserve normal handling of absent optional locations and directory redirects.
+
 - Make the optional Lantern Row browser smoke detect unchanged computed page
   colors across light and dark preferences and restore the requested preference
   before play; this is not a contrast-ratio check.
