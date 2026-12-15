@@ -79,10 +79,11 @@ def load_checker(name: str):
 
 
 def check_once(name: str, root: Path, *, exclude: tuple[str, ...] = (),
-               profile: str = "public") -> dict:
+               profile: str = "public", document_candidates: bool = False) -> dict:
     module = load_checker(name)
     if name == "entry_points":
-        report = module.audit_repository(root, profile=profile)
+        report = module.audit_repository(root, profile=profile,
+                                         document_candidates=document_candidates)
         return {"state": "complete", "exit_code": 0, "report": report}
     errors, destinations, files = module.check_repo(root, exclude)
     return {
@@ -103,20 +104,23 @@ def bounded(record: dict) -> dict:
 
 def run_bundle(root: Path, *, fail_on: str = "error",
                exclude: tuple[str, ...] = (), only: str | None = None,
-               profile: str = "public") -> tuple[dict, int]:
+               profile: str = "public", document_candidates: bool = False) -> tuple[dict, int]:
     if only is not None and only not in CHECKERS:
         raise ValueError("unknown checker")
     if profile not in PROFILES:
         raise ValueError("unknown audit profile")
     if profile != "public" and only not in (None, "entry_points"):
         raise ValueError("non-public profiles require the entry-point checker")
+    if document_candidates and only not in (None, "entry_points"):
+        raise ValueError("document candidates require the entry-point checker")
     names = (only,) if only is not None else CHECKERS
     results: dict = {}
     incomplete = False
     failed = False
     for name in names:
         try:
-            record = bounded(check_once(name, root, exclude=exclude, profile=profile))
+            record = bounded(check_once(name, root, exclude=exclude, profile=profile,
+                                        document_candidates=document_candidates))
             if record["state"] == "complete" and name == "entry_points":
                 report = record["report"]
                 if (not isinstance(report, dict) or report.get("schema_version") != 1
@@ -305,19 +309,26 @@ def main(argv: list[str] | None = None) -> int:
                         help="entry-point threshold; local link errors always fail")
     parser.add_argument("--profile", choices=PROFILES, default="public",
                         help="entry-point audience; does not change local link checks")
+    parser.add_argument("--document-candidates", action="store_true",
+                        help="include ordered local entry-point candidate paths in JSON")
     parser.add_argument("--exclude", action="append", default=[], metavar="GLOB",
                         help="skip matching Markdown sources in both link checkers; "
                              "does not affect the entry-point audit")
     args = parser.parse_args(argv)
     if args.profile != "public" and args.only not in (None, "entry_points"):
         parser.error("non-public profiles require the entry-point checker")
+    if args.document_candidates and args.format != "json":
+        parser.error("--document-candidates requires --format json")
+    if args.document_candidates and args.only not in (None, "entry_points"):
+        parser.error("--document-candidates requires the entry-point checker")
     try:
         root = checked_root(args.root)
     except ValueError as exc:
         print(f"audit_bundle: {exc}", file=sys.stderr)
         return 2
     result, code = run_bundle(root, fail_on=args.fail_on,
-                              exclude=tuple(args.exclude), only=args.only, profile=args.profile)
+                              exclude=tuple(args.exclude), only=args.only, profile=args.profile,
+                              document_candidates=args.document_candidates)
     if args.format == "json":
         print(json.dumps(result, sort_keys=True, indent=2, ensure_ascii=True))
     elif args.format == "html":
