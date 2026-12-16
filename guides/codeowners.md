@@ -43,6 +43,53 @@ negation or `[abc]` ranges; invalid lines can be ignored. GitHub does
 not load a CODEOWNERS file over 3 MB. Make sure the CODEOWNERS file itself
 has a verified owner as well.
 
+### Review coverage, not just syntax
+
+A valid file can still leave an important path without the intended owner.
+For example, `docs/*` covers direct children but not files in nested
+directories. Use `/docs/` if the intended scope is the whole root-level
+documentation tree. A later matching pattern with no owners deliberately
+removes ownership for that scope; it is not the same as an invalid
+negation pattern.
+
+Consider this fictional policy for a project that wants specialist review
+for documentation, except generated reference pages:
+
+```text
+*                      @YOUR-REPO-OWNER
+/docs/                 @YOUR-DOCS-OWNER
+/docs/generated/
+/docs/generated/README.md @YOUR-DOCS-OWNER
+/.github/              @YOUR-REPO-OWNER
+```
+
+Before proposing it, make the expected routing explicit. The following
+matrix describes the intended last-match results, not observed GitHub
+requests. Replace placeholder accounts with verified reviewers.
+
+| Sample changed path | Expected owner | Why |
+| --- | --- | --- |
+| `README.md` | Repository owner | Default |
+| `docs/setup.md` | Documentation owner | Documentation subtree |
+| `docs/advanced/setup.md` | Documentation owner | Nested documentation |
+| `docs/generated/api/index.md` | None | Intentional ownerless exception |
+| `docs/generated/README.md` | Documentation owner | Narrower later override |
+| `.github/CODEOWNERS` | Repository owner | Ownership configuration |
+| `.github/workflows/quality.yml` | Repository owner | Workflow configuration |
+
+Keep exceptions narrow and documented. An ownerless path does not waive
+other required approvals or checks. In particular, do not treat a
+syntax-clean response as evidence that all intended paths have owners.
+
+For an actual adoption, compare sample paths against the effective
+CODEOWNERS on the intended base revision, including nested files and
+exceptions. After integration, use the GitHub file-view ownership
+indicator and a subsequent non-draft PR to check the predicted routing.
+Record the revision, path, expected owner and observed owner/request
+separately. If a sample disagrees, inspect the last matching line and
+the account's eligibility before proposing a correction. Do not change
+branch protection to make the sample pass.
+
 ### Compare the PR base and proposed tree before diagnosing routing
 
 A new `.github/CODEOWNERS` in a feature branch can shadow an older root
@@ -110,7 +157,7 @@ remove the dead rule rather than leaving a misleading badge.
 
 ## Sources and limits
 
-Official material reviewed **2026-11-21**:
+Official material reviewed **2026-12-16**:
 
 - [GitHub: About code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)
 - [GitHub: List CODEOWNERS errors API](https://docs.github.com/en/rest/repos/repos#list-codeowners-errors)
