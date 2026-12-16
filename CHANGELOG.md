@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Explain how to triage competing README candidates and independent broken-link
+  findings using the combined audit's existing synthetic regression; distinguish
+  the released Action from development MCP startup configuration.
+
 - Connect the README to the accessibility statement and make the matching
   problem form explicitly welcome text-only barrier reports and optional
   screenshots. Add a source-contract regression for the reporting route;
