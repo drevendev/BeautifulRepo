@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Bind the saved MCP receipt comparison to the independently recorded audience
+  profile and document-candidate mode, including incomplete audit results.
+  Equal receipts from a different configuration are not accepted as parity.
+
 - Add a CODEOWNERS coverage review matrix for nested paths, intentional ownerless
   exceptions, narrower overrides and ownership of workflow configuration. The
   examples predict routing; they are not hosted review-request evidence.
