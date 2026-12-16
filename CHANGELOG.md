@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a tested committed-tree comparison to the CODEOWNERS guide to distinguish
+  current PR-base routing from a proposed higher-priority ownership file.
+  No hosted reviewer request or enforcement change is claimed.
+
 - Extend the successor README-selection trial with a write-capable stale
   selection scenario and offline checks that distinguish operator-added
   entry points from unapproved edits. No model acceptance is claimed.
