@@ -407,7 +407,10 @@ also supports `--check-all`. It is not a replacement for the older pinned
 host trial below. Do not compare a newer preview with that older server.
 
 1. Record the server source commit, interpreter, absolute target root and
-   startup profile. Use the same values for the local preview and host.
+   startup profile, and whether `--document-candidates` is enabled. Use the
+   same values for the local preview and host. If candidate inventory is
+   enabled, include that flag in both invocations; it is a startup option,
+   not a tool argument.
    Use a disposable synthetic checkout first, and keep it unchanged during
    comparison. Do not execute code from the target.
 2. Run the full preview with the recorded values. For example, from the
@@ -471,11 +474,17 @@ try:
     baseline = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     host = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
     process_exit = int(sys.argv[3])
+    profile, mode = sys.argv[4:6]
+    if profile not in ("public", "private", "internal") or mode not in (
+        "plain", "candidates"
+    ):
+        raise ValueError
     expected = baseline["results"]
     if (type(baseline["schema_version"]) is not int
             or baseline["schema_version"] != 1
             or type(baseline["exit_code"]) is not int
             or baseline["exit_code"] != process_exit
+            or baseline["requested_profile"] != profile
             or not isinstance(expected, dict) or not isinstance(host, dict)
             or set(expected) != set(checks) or set(host) != set(checks)):
         raise ValueError
@@ -488,9 +497,19 @@ try:
                 or record["state"] != ("incomplete" if code == 2 else "complete")
                 or not isinstance(host[name], dict)):
             raise ValueError
+    audit = expected["audit_repository"]
+    if audit["state"] == "complete":
+        report = audit["evidence"]["report"]
+        observed_profile = report.get("profile", "public")
+        has_candidates = "document_candidates" in report
+    else:
+        observed_profile = audit.get("requested_profile", "public")
+        has_candidates = audit.get("requested_document_candidates", False)
+    if observed_profile != profile or has_candidates is not (mode == "candidates"):
+        raise ValueError
     if max(item["exit_code"] for item in expected.values()) != process_exit:
         raise ValueError
-except (OSError, ValueError, KeyError, TypeError, IndexError):
+except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):
     print("Invalid comparison input (no parity decision)", file=sys.stderr)
     sys.exit(2)
 
@@ -506,15 +525,20 @@ print("PARITY: all three tool objects match (not a host acceptance verdict)")
 ```
 
 From that scratch directory, run (replace `1` with the **observed** preview
-process exit, not a value inferred from the JSON):
+process exit, and `public plain` with the profile and inventory mode recorded
+before the trial, not values inferred from either receipt). Use `candidates`
+in place of `plain` if both invocations used `--document-candidates`:
 
 ```text
-python -I compare_receipts.py baseline.json host.json 1
+python -I compare_receipts.py baseline.json host.json 1 public plain
 ```
 
 Comparison exit **0** means identical parsed objects (including matching
 incomplete evidence); **1** names only the mismatching tools; **2** means
-the comparison input was invalid and no parity decision was made. These
+the comparison input was invalid (including a baseline with the wrong recorded
+profile or candidate mode) and no parity decision was made. Matching receipts
+from two incorrectly configured invocations must not establish parity for the
+intended configuration. These
 are comparison exits, not checker exits. A matching pair of incomplete
 results is still incomplete audit evidence. If the host cannot expose
 all three original objects, record INCONCLUSIVE instead of fabricating

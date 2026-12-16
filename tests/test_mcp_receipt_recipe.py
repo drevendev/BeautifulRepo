@@ -33,23 +33,23 @@ class SavedReceiptRecipeTests(unittest.TestCase):
         self.script.write_text(recipe, encoding="utf-8")
         self.target = self.directory / "target"
 
-    def preview(self, *mode):
+    def preview(self, *mode, profile="public"):
         result = subprocess.run(
             [sys.executable, "-I", "-B", str(SERVER), "--root", str(self.target),
-             "--profile", "public", *mode],
+             "--profile", profile, *mode],
             cwd=REPO, capture_output=True, encoding="utf-8", timeout=60,
         )
         self.assertEqual(result.stderr, "")
         return result.returncode, json.loads(result.stdout)
 
-    def compare(self, baseline, host, code):
+    def compare(self, baseline, host, code, profile="public", mode="plain"):
         baseline_path = self.directory / "baseline.json"
         host_path = self.directory / "host.json"
         baseline_path.write_text(json.dumps(baseline, indent=2), encoding="utf-8")
         host_path.write_text(json.dumps(host, sort_keys=True), encoding="utf-8")
         result = subprocess.run(
             [sys.executable, "-I", "-B", str(self.script), str(baseline_path),
-             str(host_path), str(code)],
+             str(host_path), str(code), profile, mode],
             cwd=self.directory, capture_output=True, encoding="utf-8", timeout=20,
         )
         self.assertNotIn(PRIVATE_MARKER, result.stdout + result.stderr)
@@ -120,3 +120,27 @@ class SavedReceiptRecipeTests(unittest.TestCase):
                 self.assertEqual(
                     result.stderr.strip(), "Invalid comparison input (no parity decision)",
                 )
+
+    def test_equal_receipts_must_match_recorded_configuration(self):
+        for available in (False, True):
+            with self.subTest(available=available):
+                if available:
+                    self.target.mkdir()
+                    (self.target / "README.md").write_text("# Example\n", encoding="utf-8")
+                code, baseline = self.preview(
+                    "--check-all", "--document-candidates", profile="private",
+                )
+                self.assertEqual(code, 0 if available else 2)
+                host = copy.deepcopy(baseline["results"])
+                result = self.compare(baseline, host, code, "private", "candidates")
+                self.assertEqual(result.returncode, 0)
+                for profile, mode in (("public", "candidates"), ("private", "plain")):
+                    result = self.compare(baseline, host, code, profile, mode)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, "")
+                contradictory = copy.deepcopy(baseline)
+                contradictory["requested_profile"] = "public"
+                result = self.compare(
+                    contradictory, host, code, "public", "candidates",
+                )
+                self.assertEqual(result.returncode, 2)
