@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Publish an accessibility page with project scope, evidence limitations and a
+  text-friendly barrier reporting route; link it from contribution guidance.
+  No hosted placement or accessibility conformance claim is made.
+
 - Bind the saved MCP receipt comparison to the independently recorded audience
   profile and document-candidate mode, including incomplete audit results.
   Equal receipts from a different configuration are not accepted as parity.
