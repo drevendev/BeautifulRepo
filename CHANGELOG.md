@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a CODEOWNERS coverage review matrix for nested paths, intentional ownerless
+  exceptions, narrower overrides and ownership of workflow configuration. The
+  examples predict routing; they are not hosted review-request evidence.
+
 - Add a tested committed-tree comparison to the CODEOWNERS guide to distinguish
   current PR-base routing from a proposed higher-priority ownership file.
   No hosted reviewer request or enforcement change is claimed.
