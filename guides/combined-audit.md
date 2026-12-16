@@ -174,7 +174,40 @@ Both link checkers still inspect their normal Markdown sources. The default
 report, thresholds and exit codes remain unchanged. The inventory is included
 in the existing per-checker output cap; excess evidence is incomplete, not
 truncated. The option requires JSON and cannot be combined with a link-only
-`--only` selection. It is not a new Action or MCP server option.
+`--only` selection. It is not an input of the released Action. The separate
+[development MCP adapter](local-mcp.md) supports candidate inventory as a
+startup option, not as a model tool argument.
+
+### Worked triage: the wrong README and a broken guide link
+
+Suppose a checkout has `.github/README.md`, `README.md` and `README.txt`.
+The root README links to an existing guide, but `docs/broken.md` links to
+an absent `missing.md`. Inspect the combined JSON in this order:
+
+1. Check the command's exit status and each check's `state`. Exit 2 or an
+   incomplete check is not a clean result. Do not infer missing documents
+   from an absent report.
+2. In `checks.entry_points.report.document_candidates.readme`, expect
+   `[".github/README.md", "README.md", "README.txt"]` for this fixture.
+   The first is selected by the local auditor. The other entries identify
+   possible competing introductions; they are not additional audited READMEs.
+3. Inspect the independent link-check diagnostics. The missing destination
+   in `docs/broken.md` still causes combined exit 1, even with
+   `--fail-on never`. Repair that link separately from the reader-facing
+   README. Do not delete an alternative document just to shorten the inventory.
+4. Review the intended entry point at the same revision and follow its rendered
+   reader routes before claiming a front-page improvement. GitHub's documented
+   precedence is `.github`, repository root, then `docs`; the local inventory
+   is not a rendered-page observation.
+
+The fictional fixture and expected order/exit code are exercised by
+`test_document_candidates_match_direct_audit_without_changing_links` in
+[the combined-audit regressions](../tests/test_audit_bundle.py), for public,
+internal and private profiles. The test also asserts that adding the inventory
+changes no other report field. This is a source-level troubleshooting example,
+not a new host or visitor trial. See [GitHub's README documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)
+(reviewed 2026-12-17) for the hosted selection rule. Keep saved reports private
+until their paths and diagnostics have been reviewed.
 
 ## Audit a private or internal repository
 
