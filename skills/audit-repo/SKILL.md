@@ -73,7 +73,7 @@ directory for the subsequent checks.
 Always pass `T` explicitly, run in isolated mode (`-I`), and quote paths:
 
 ```text
-<py> -I "R/tools/repo_audit.py" "T" --format json --fail-on never
+<py> -I "R/tools/repo_audit.py" "T" --format json --fail-on never --document-candidates
 <py> -I "R/tools/docs_links.py" --root "T"
 <py> -I "R/tools/html_navigation.py" --root "T"
 ```
@@ -84,6 +84,14 @@ or `--profile internal` for an internal target. For a public or unspecified
 audience use the default public guidance; do not infer actual GitHub visibility.
 Report the selected profile and say when visibility is unverified. Profile
 selection is not authorization to send confidential content to a model provider.
+
+Use `documents` for the locally selected entry-point paths and
+`document_candidates` for the ordered alternatives. Report competing candidates
+when they explain a finding; do not treat lower-priority copies as the selected
+source or assume that their contents were inspected. Use `read_files` to check
+which selected documents were actually read. This inventory covers the local
+checkout only, not hosted rendering or files absent from a sparse checkout.
+If the audit fails or its inventory is unavailable, state that limitation.
 
 - The link checkers exit with 1 when they find broken destinations. That is a result,
   not a crash. Read the findings on stderr.
@@ -98,7 +106,7 @@ selection is not authorization to send confidential content to a model provider.
 
 Read `R/checklists/repository.md` and `R/checklists/first-success.md`. For each item:
 
-- Inspect the relevant target files: README, LICENSE, CONTRIBUTING, SECURITY, issue
+- Inspect the relevant selected target files: README, LICENSE, CONTRIBUTING, SECURITY, issue
   templates and CI workflows.
 - Decide PASS, PARTIAL, FAIL or N/A, with a one-line reason and a `file:line`.
 
