@@ -41,6 +41,8 @@ Questions, ideas and stories about using BeautifulRepo belong in
 [Discussions](https://github.com/drevendev/BeautifulRepo/discussions); the **Q&A**
 category lets an answer be marked as accepted. Issues are for reproducible problems and
 concrete improvements. Security vulnerabilities go through [SECURITY.md](SECURITY.md).
+For accessibility barriers, see [ACCESSIBILITY.md](ACCESSIBILITY.md) for what
+we check, known evidence gaps and how to report a problem without screenshots.
 
 ## Find work by label
 
