@@ -43,6 +43,35 @@ negation or `[abc]` ranges; invalid lines can be ignored. GitHub does
 not load a CODEOWNERS file over 3 MB. Make sure the CODEOWNERS file itself
 has a verified owner as well.
 
+### Compare the PR base and proposed tree before diagnosing routing
+
+A new `.github/CODEOWNERS` in a feature branch can shadow an older root
+`CODEOWNERS` in that branch without changing review routing for the PR that
+introduces it. Inspect the committed trees, not just the working directory.
+From a clone containing both commits, replace `BASE_SHA` and `HEAD_SHA` with
+the exact base and head commit IDs from the PR's current metadata:
+
+```sh
+git ls-tree --name-only BASE_SHA -- .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS
+git ls-tree --name-only HEAD_SHA -- .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS
+```
+
+In a synthetic example, the first command returns `CODEOWNERS` only; the
+second returns both `.github/CODEOWNERS` and `CODEOWNERS`. Apply GitHub's
+location precedence to each inventory separately: the root file governs
+the introducing PR, while the new `.github/` file is the intended candidate
+for subsequent PRs once integrated into their base branch. Listing order is
+not a precedence rule. Inspect the chosen file's content and mode on the
+same revision before assessing its rules.
+
+These commands list committed paths, including any non-regular entries;
+they do not validate file type, syntax, size, reviewer access, effective
+review requests or branch protection. A failed command or missing revision
+means the comparison is incomplete, not that ownership is absent. A fresh
+base or head revision requires a fresh comparison. The synthetic inventory
+is tested locally in the repository test suite; it is not a GitHub-hosted
+review-routing trial.
+
 ## 3. Validate through GitHub before trusting it
 
 On the branch containing your adapted file, use the provider's native
