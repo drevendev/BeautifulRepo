@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Extend the successor README-selection trial with a write-capable stale
+  selection scenario and offline checks that distinguish operator-added
+  entry points from unapproved edits. No model acceptance is claimed.
+
 - Add a paired synthetic README-selection host trial and deterministic fixture
   reference test, separate from the pinned four-skill release candidate. No model
   behavior or write-capable approval result is claimed.
