@@ -331,10 +331,11 @@ class SkillTests(unittest.TestCase):
         )
         self.assertIn("selected path is not `README.md`, do not use either helper", readme)
         self.assertIn("Never silently substitute a lower-priority root README", readme)
-        self.assertIn("Re-run the read-only entry-point inventory before any write.", readme)
         self.assertIn("request fresh approval", readme)
         pre_write = " ".join(readme.split("## 4. After a later explicit approval", 1)[1].split("## 5.", 1)[0].split())
         for phrase in (
+            "Re-run the read-only entry-point inventory before any write, "
+            "using the same profile as before.",
             "Stop without edits if the audit fails",
             "inventory is missing or invalid",
             "selected README is absent from `read_files`",
