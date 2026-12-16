@@ -13,6 +13,11 @@ keep their original themed headings.
 
 ### Added
 
+- Connect the README to the accessibility statement and make the matching
+  problem form explicitly welcome text-only barrier reports and optional
+  screenshots. Add a source-contract regression for the reporting route;
+  hosted issue-form and assistive-technology behavior are not verified.
+
 - Add a reusable accessibility statement scaffold with evidence scope, known
   barriers, text-only reporting and maintenance prompts; connect it to community
   guidance and the template chooser. No conformance or hosted UI claim.
