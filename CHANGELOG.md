@@ -1620,6 +1620,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Report captured Node stderr on visual-probe test failures before decoding
+  JSON output, making intermittent harness failures easier to diagnose.
+
 - Have audit, README and trust skills distinguish selected entry points from
   competing paths and successful reads; stop README edits when fresh evidence
   is missing or selection changes, and keep root-only helpers scoped to the root.
