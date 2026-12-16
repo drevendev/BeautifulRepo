@@ -4,6 +4,7 @@ import json
 import shutil
 import subprocess
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 PROBE = ROOT / "examples/readme-visuals/github-readme-probe.js"
@@ -75,8 +76,15 @@ console.log(JSON.stringify(vm.runInNewContext(source, sandbox, {timeout:1000})))
                                  "yes" if pinned else "no", github_mode,
                                  "yes" if system_dark else "no", "yes" if overflowing else "no",
                                  "yes" if large else "no", "yes" if large_images else "no"],
-                                text=True, capture_output=True, check=True)
+                                text=True, capture_output=True, check=False)
+        self.assertEqual(output.returncode, 0, f"Node probe stderr:\n{output.stderr}")
         return json.loads(output.stdout)
+
+    def test_node_failure_reports_stderr(self):
+        failed = subprocess.CompletedProcess([NODE], 1, stdout="", stderr="synthetic Node failure")
+        with patch("subprocess.run", return_value=failed):
+            with self.assertRaisesRegex(AssertionError, "synthetic Node failure"):
+                self.run_probe()
 
     def test_exact_measurements_without_leaking_query_strings(self):
         data = self.run_probe()
