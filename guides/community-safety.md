@@ -123,6 +123,22 @@ Source: [GitHub default community health files](https://docs.github.com/en/commu
 reviewed **2026-12-06 UTC**. The example is illustrative, not an observed
 GitHub configuration or a tested report submission.
 
+## Accessibility statements: describe evidence and the reporting route
+
+A repository accessibility statement is a practical reader-facing explanation, not
+an accessibility certificate. State which surfaces are covered, what was tested,
+known barriers and how a reader can report one in text. Keep untested environments
+explicit; do not make a screenshot or a medical disclosure a condition of reporting.
+
+Use the [editable accessibility statement scaffold](../templates/ACCESSIBILITY.template.md)
+and compare [BeautifulRepo's own statement](../ACCESSIBILITY.md). GitHub documents
+Accessibility tab and About-section discovery, with `.github/`, root and `docs/`
+lookup priority. Check the actual default-branch file and the hosted discovery route
+separately. Do not submit a test issue just to verify that the form is reachable.
+Source: [GitHub accessibility-page guidance](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/adding-an-accessibility-page-to-your-repository),
+reviewed **2026-12-16**. This describes the documented mechanism, not a hosted
+observation for BeautifulRepo.
+
 ## Readiness review
 
 Before marking either policy as complete, verify all of these:

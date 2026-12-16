@@ -41,6 +41,7 @@ sections whose claims you can verify.
 - **Maintainer capacity:** [maintainer capacity template](MAINTAINER_CAPACITY.template.md) — non-binding availability and handoff.
 - **Mentoring proposal:** [mentoring proposal template](GSOC_PROJECT_IDEA.template.md) — deliverable, real mentor capacity and current organizer rules; not an application. See the [dated programs guide](../guides/programs.md) and recheck organizer rules before publishing an ideas page.
 - **File owners:** [file owners template](CODEOWNERS.template) — verified GitHub users and permissions; copying it does not enable required review.
+- **Accessibility statement:** [accessibility statement template](ACCESSIBILITY.template.md) — tested scope, known barriers, optional text-only reporting and honest evidence limits.
 - **Security policy:** [security policy template](SECURITY.template.md) — publish only after confirming an actual confidential reporting route.
 - **Public-source case:** [public-source case template](SOURCE_ONLY_CASE.template.md) — pinned observations and an editorial proposal, not a completed upstream change.
 
