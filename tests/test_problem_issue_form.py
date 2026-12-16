@@ -42,6 +42,19 @@ class ProblemIssueFormContractTests(unittest.TestCase):
         self.assertIn("NOT RUN", fields["reproduction"])
         self.assertIn("Expected and actual result", fields["behavior"])
 
+    def test_accessibility_reporting_route_is_discoverable_and_text_friendly(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        page = (ROOT / "ACCESSIBILITY.md").read_text(encoding="utf-8")
+        source = FORM.read_text(encoding="utf-8")
+        fields = textarea_fields(source)
+        name = source.splitlines()[0].removeprefix("name: ")
+        self.assertIn("](ACCESSIBILITY.md)", readme)
+        self.assertIn(f"**{name}**", page)
+        self.assertIn("https://github.com/drevendev/BeautifulRepo/issues/new/choose", page)
+        self.assertIn("Text-only reports are welcome; screenshots are optional.", fields["behavior"])
+        self.assertIn("medical information", fields["environment"])
+        self.assertNotIn("required: true", fields["environment"])
+
     def test_public_form_warns_against_disclosing_sensitive_material(self):
         source = FORM.read_text(encoding="utf-8")
         self.assertIn("security/advisories/new", source)

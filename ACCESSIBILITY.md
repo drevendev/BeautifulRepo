@@ -37,7 +37,9 @@ interface itself is outside our control.
 ## Report a barrier
 
 Use the repository's [issue forms](https://github.com/drevendev/BeautifulRepo/issues/new/choose)
-for a reproducible problem or the [Discussions page](https://github.com/drevendev/BeautifulRepo/discussions)
+and choose **Bug, broken guidance or accessibility barrier**. If the barrier
+prevents you from reproducing a step, describe what you attempted instead.
+Use the [Discussions page](https://github.com/drevendev/BeautifulRepo/discussions)
 for questions. A useful report can be entirely text based. Include, if known:
 
 - the page or example and the task you were trying to complete;

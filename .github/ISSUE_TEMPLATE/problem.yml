@@ -1,5 +1,5 @@
 name: Bug, broken guidance or accessibility barrier
-description: Report a reproducible problem in the handbook or tools.
+description: Report a problem or accessibility barrier in the handbook or tools.
 title: "[Problem] "
 labels: ["bug"]
 body:
@@ -30,11 +30,11 @@ body:
     id: behavior
     attributes:
       label: Expected and actual result
-      description: Explain what should happen and what actually happened. Include sanitized output and an exit code if observed, not guessed. Keep security details out of public issues.
+      description: Explain what should happen and what actually happened. Include sanitized output and an exit code if observed, not guessed. Text-only reports are welcome; screenshots are optional. Keep security details out of public issues.
     validations:
       required: true
   - type: textarea
     id: environment
     attributes:
       label: Environment and workaround, when relevant
-      description: Optional operating system, browser, Python or assistive-technology version. Do not include identifying information.
+      description: Optional operating system, browser, Python or assistive-technology version. Do not include identifying or medical information.
