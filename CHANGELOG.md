@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a reusable accessibility statement scaffold with evidence scope, known
+  barriers, text-only reporting and maintenance prompts; connect it to community
+  guidance and the template chooser. No conformance or hosted UI claim.
+
 - Publish an accessibility page with project scope, evidence limitations and a
   text-friendly barrier reporting route; link it from contribution guidance.
   No hosted placement or accessibility conformance claim is made.
