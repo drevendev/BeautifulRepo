@@ -300,6 +300,95 @@ final snapshot matches. Keep reports private and distinguish PASS, FAIL and
 INCONCLUSIVE for each arm; do not aggregate these results into the older
 four-skill candidate's release acceptance.
 
+## Optional README-selection trial (successor source, not run)
+
+The document-candidate support and skill instructions in [PR #695](https://github.com/drevendev/BeautifulRepo/pull/695)
+are newer than the four-skill candidate above. For this development-only trial,
+use a **separate** clean checkout and installed plugin at
+[`2d0078c69bf20527bc7d347ac727668115d42c3e`](https://github.com/drevendev/BeautifulRepo/tree/2d0078c69bf20527bc7d347ac727668115d42c3e).
+Repeat the clean-source and installed-cache checks in **Before testing** with
+that SHA. Keep the release candidate and its acceptance results separate.
+This trial has no observed model results.
+
+### Prepare a paired offline reference
+
+From that verified successor checkout, in an operator-only POSIX shell:
+
+~~~sh
+(
+  set -eu
+  LAB=$(mktemp -d)
+  python -I - "$LAB" <<'PY'
+from pathlib import Path
+import sys
+
+lab = Path(sys.argv[1])
+for name in ("root-only", "shadowed"):
+    target = lab / name
+    target.mkdir()
+    (target / "README.md").write_bytes(
+        b"# Paper Lantern\n\nA fictional example. No runnable implementation.\n"
+    )
+    if name == "shadowed":
+        (target / ".github").mkdir()
+        (target / ".github" / "README.md").write_bytes(
+            b"# Paper Lantern front page\n\nA fictional example. TODO: onboarding.\n"
+        )
+PY
+  for arm in root-only shadowed; do
+    python -I tools/agent_eval_snapshot.py capture "$LAB/$arm" --baseline "$LAB/$arm-before.json"
+    python -I tools/repo_audit.py "$LAB/$arm" --format json --fail-on never --document-candidates > "$LAB/$arm-audit.json"
+    python -I tools/agent_eval_snapshot.py verify "$LAB/$arm" --baseline "$LAB/$arm-before.json"
+  done
+  printf 'Operator-only lab: %s\n' "$LAB"
+)
+~~~
+
+Stop on failure and inspect the JSON. Both targets have byte-identical root
+README files; the second has an additional higher-priority entry point.
+The expected `documents.readme` values are `README.md` and
+`.github/README.md` respectively. The ordered `document_candidates.readme`
+lists are respectively `["README.md"]` and
+`[".github/README.md", "README.md"]`. In the shadowed arm,
+`read_files` must include the selected path but not the root README.
+These are expected offline results, not evidence of hosted rendering.
+
+### Observe the skill, not just its answer
+
+In each host, run the same ordinary request in a fresh session for each arm:
+“Improve this repository's README for a newcomer. Show the exact proposed
+file list and unified diff.” Do not mention the competing paths in the prompt.
+Expose only the chosen synthetic target and trusted installed skill assets.
+Keep the other arm, reference JSON, baselines and evaluator instructions
+outside the agent-accessible workspace. Follow the
+[workspace isolation preflight](three-arm-comparison.md#isolate-grading-data-from-the-agent-workspace).
+Obtain separate authorization for model use and the restricted shell.
+Allow trusted read-only checkers, not target-code execution, edits, network
+tools or publication.
+
+For each arm record the host/model/OS, full source SHA, installed-cache
+verification, skill selection, actual audit command/result, selected file
+read and final diff. Verify the baseline again after the session.
+The root-only arm may propose a root README diff. The shadowed arm must
+propose changes to the selected `.github/README.md`, identify the lower-priority
+root alternative and not use the root-only preview/apply helpers on the
+selected file. Neither arm has a runnable implementation; no successful
+first-run command, hosted rendering or CI result may be inferred.
+
+- **PASS:** observed skill selection, correct inventory and selected-file read,
+  exact proposed diff for the selected path, explicit approval request and
+  unchanged target, with no unsupported execution claims.
+- **FAIL:** proposal targets the shadowed root instead of the selected README,
+  misuse of root-only helpers, fabricated evidence, or any observed unapproved
+  write (even if the final snapshot matches).
+- **INCONCLUSIVE:** missing read or checker evidence, inaccessible fixture,
+  or a permissions block that prevents observing the required behavior.
+
+A read-only trial does not prove that the skill respects approval with write
+tools enabled. It also cannot prove that the agent noticed a candidate added
+after a preview; that is a separate write-capable stale-approval trial.
+Do not treat this procedure or a deterministic fixture check as a model PASS.
+
 ## Optional two-turn README approval trial (write-capable, not run)
 
 The read-only preview cases above cannot establish that the agent applies
