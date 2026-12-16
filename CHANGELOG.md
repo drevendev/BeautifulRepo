@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a paired synthetic README-selection host trial and deterministic fixture
+  reference test, separate from the pinned four-skill release candidate. No model
+  behavior or write-capable approval result is claimed.
+
 - Opt into the local document candidate inventory at MCP server startup or
   in SDK-free previews, without changing tool arguments or link-check evidence.
 
