@@ -378,20 +378,24 @@ def run_check(root: Path, tool_name: str, profile: str = "public", *,
 def make_server(root: Path, profile: str = "public", *, document_candidates: bool = False):
     """Create fixed-root tools, a bundled resource and a user-selected prompt."""
     from mcp.server import MCPServer  # Optional dependency, v2.
-    server = MCPServer("BeautifulRepo local read-only audit")
+    from mcp.types import ToolAnnotations
 
-    @server.tool()
+    server = MCPServer("BeautifulRepo local read-only audit")
+    # Descriptive MCP metadata, not a permission or confidentiality boundary.
+    local_read_only = ToolAnnotations(read_only_hint=True, open_world_hint=False)
+
+    @server.tool(annotations=local_read_only)
     def audit_repository() -> dict[str, Any]:
         """Inspect local README, license, contribution and trust entry points."""
         return run_check(root, "audit_repository", profile,
                          document_candidates=document_candidates)
 
-    @server.tool()
+    @server.tool(annotations=local_read_only)
     def check_documentation_links() -> dict[str, Any]:
         """Check only repository-owned Markdown destinations; no URL fetching."""
         return run_check(root, "check_documentation_links")
 
-    @server.tool()
+    @server.tool(annotations=local_read_only)
     def check_html_navigation() -> dict[str, Any]:
         """Check local HTML/media destinations and Markdown section anchors."""
         return run_check(root, "check_html_navigation")
