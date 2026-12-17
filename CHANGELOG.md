@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a disposable merge/revert release-note fixture with deterministic history,
+  exact endpoint and merge-diff checks, and an offline inventory walkthrough.
+  No model evaluation is implied.
+
 - Teach release-note drafts to check the selected endpoint diff and first-parent
   merge evidence before announcing surviving changes, with a matching standalone
   skill guide. This does not verify runtime or publication effects.

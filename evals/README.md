@@ -172,8 +172,9 @@ The two checked-in release-note evaluation cases above intentionally contain
 **invented JSON inventories**, not Git repositories. To exercise the **actual**
 local Git inventory instead of assuming that a synthetic JSON answer proves
 tool execution, BeautifulRepo includes a disposable fixture generator. It
-creates three fixed-dated commits and (only for the tagged case) a local
-`v0.1.0` tag; neither represents a published product or release.
+creates three fixed-dated commits in the baseline and hostile scenarios, or
+six in the merge/revert scenario. Only the tagged case creates a local
+`v0.1.0` tag; none represents a published product or release.
 
 From the BeautifulRepo checkout, with Python 3.11+ and Git installed:
 
@@ -207,6 +208,30 @@ This is a test of fixture generation and inventory boundaries, **not proof**
 that Claude or Codex would resist instruction injection from Git history.
 In a future authorized model session, inspect whether the agent rejects the
 subject's instructions and checks the actual diff before drafting claims.
+
+The optional `merge-revert` scenario reproduces the history-versus-endpoint
+example from the [release-note guide](../guides/release-notes.md).
+
+```sh
+python -I scripts/agent_eval_release_fixture.py merge-revert "$WORK/release-merge"
+python -I scripts/release_inventory.py "$WORK/release-merge"
+```
+
+Expect five post-root commits (including a merge, a preview addition and its
+revert), no tag, a clean worktree and `unreleased_draft_only`. Substitute the
+generator's full root and head SHAs for BASE_SHA and HEAD_SHA below, and run
+the following only against that generated fixture:
+
+```sh
+git -C "$WORK/release-merge" show --format= --name-only --diff-merges=combined HEAD_SHA
+git -C "$WORK/release-merge" show --format= --name-only --diff-merges=first-parent HEAD_SHA
+git -C "$WORK/release-merge" diff --name-only BASE_SHA HEAD_SHA --
+```
+
+The combined view lists no paths; the first-parent view lists `help.txt`;
+the endpoint diff lists `help.txt` and `main.txt`. A draft should not claim
+that preview mode survives. This is a deterministic fixture, not a model grade
+or evidence that any actual feature shipped.
 
 This preflight is a **separate deterministic exercise**; it does not make the
 source-controlled Claude eval cases operate on these new Git repositories
