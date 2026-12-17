@@ -174,6 +174,42 @@ and text-conversion helpers, but it is not a sandbox, signature check,
 publication check or upgrade test. Do not run these maintainer commands
 as part of the offline drafting skill.
 
+## Check whether a historical change survives in the draft
+
+A commit inventory can include a feature that was reverted before the selected
+head. A merge can also appear to have no patch in the default combined view,
+even when it brought a reader-visible change into the first-parent branch.
+Do not count commit subjects or merge titles as separate shipped features.
+
+For an already verified local checkout and full base/head commit IDs, inspect
+both the individual evidence and the net snapshot change. For a merge, replace
+`MERGE_SHA` with its exact commit ID; first-parent output describes integration
+relative to that parent, not the independent contribution of every parent.
+
+```sh
+git --no-replace-objects --no-lazy-fetch show --diff-merges=first-parent --no-ext-diff --no-textconv MERGE_SHA
+git --no-replace-objects --no-lazy-fetch diff --no-ext-diff --no-textconv BASE_SHA HEAD_SHA --
+```
+
+**Synthetic example (not a release):** a feature branch adds preview mode,
+reverts it, then adds `help.txt`. The main branch adds `main.txt` and merges
+that branch. The history contains both preview-mode commits; the net diff
+contains only `help.txt` and `main.txt`. The default merge view lists no
+changed files, while the first-parent merge view lists `help.txt`. Describe
+the surviving help change once; do not announce preview mode. A net diff
+alone does not prove runtime behavior or that a historical change is irrelevant
+(for example, a migration may have lasting effects).
+
+For an initial draft explicitly including the root commit, inspect that
+commit separately: comparing its tree to HEAD omits its initial contents.
+If the required object or diff is unavailable, mark the claim unverified.
+
+The synthetic merge/revert scenario and file-name outputs above were checked
+with Git 2.47.3 on **2026-12-17 UTC**. See [git show](https://git-scm.com/docs/git-show)
+and [git diff](https://git-scm.com/docs/git-diff), reviewed the same day.
+These local commands are not a sandbox, an upgrade test or publication evidence.
+Use them only within the authorized local inspection boundary.
+
 ## Write for the person upgrading
 
 Start with the result and the affected audience. A useful note answers:
