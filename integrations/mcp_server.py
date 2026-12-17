@@ -272,6 +272,15 @@ def valid_entry_report(report: Any, profile: str) -> bool:
         severity = item.get("severity")
         if not isinstance(severity, str) or severity not in counts:
             return False
+        # A severity count alone cannot support an actionable reader finding.
+        if any(not isinstance(item.get(key), str) or not item[key]
+               for key in ("rule_id", "path", "message", "remediation")):
+            return False
+        if "line" not in item:
+            return False
+        line = item["line"]
+        if line is not None and (type(line) is not int or line < 1):
+            return False
         counts[severity] += 1
     summary = report["summary"]
     return all(type(summary.get(level)) is int and summary[level] == count
