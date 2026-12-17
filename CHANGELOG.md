@@ -1673,6 +1673,11 @@ keep their original themed headings.
 
 ### Fixed
 
+- Reject malformed entry-point findings in the development MCP adapter even
+  when severity totals match: require rule, path, message, remediation and a
+  valid nullable source line. Report incomplete evidence rather than success.
+  The immutable host-trial source pin is unchanged.
+
 - Report captured Node stderr on visual-probe test failures before decoding
   JSON output, making intermittent harness failures easier to diagnose.
 

@@ -412,6 +412,41 @@ class CheckerWrapperTests(unittest.TestCase):
                 self.assertEqual(result["exit_code"], 2)
                 self.assertNotIn("evidence", result)
 
+    def test_entry_report_rejects_unusable_findings_even_with_matching_totals(self):
+        finding = {"severity": "warning", "rule_id": "license.missing",
+                   "path": ".", "line": None, "message": "Missing license",
+                   "remediation": "Review rights"}
+        variants = []
+        for field in ("rule_id", "path", "message", "remediation", "line"):
+            missing = dict(finding)
+            del missing[field]
+            variants.append(missing)
+        for field in ("rule_id", "path", "message", "remediation"):
+            for value in ("", None, 1):
+                variants.append({**finding, field: value})
+        for value in (True, 0, -1, "1", 1.0):
+            variants.append({**finding, "line": value})
+        payload = json.loads(self.response("entry_points", 0).stdout)
+        report = payload["checks"]["entry_points"]["report"]
+        report["summary"] = {"error": 0, "warning": 1, "info": 0}
+        for item in variants:
+            with self.subTest(item=item):
+                report["findings"] = [item]
+                with mock.patch.object(adapter, "_bounded_run", return_value=(
+                        0, json.dumps(payload).encode(), None)):
+                    result = adapter.run_check(self.root, "audit_repository")
+                self.assertEqual(result["state"], "incomplete")
+                self.assertEqual(result["exit_code"], 2)
+                self.assertNotIn("evidence", result)
+        for line in (None, 1, 7):
+            with self.subTest(line=line):
+                report["findings"] = [{**finding, "line": line}]
+                with mock.patch.object(adapter, "_bounded_run", return_value=(
+                        0, json.dumps(payload).encode(), None)):
+                    result = adapter.run_check(self.root, "audit_repository")
+                self.assertEqual(result["state"], "complete")
+                self.assertEqual(result["evidence"]["report"], report)
+
     def test_entry_findings_can_be_complete_with_zero_exit(self):
         payload = json.loads(self.response("entry_points", 0).stdout)
         report = payload["checks"]["entry_points"]["report"]
