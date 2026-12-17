@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Advertise local read-only MCP tool discovery hints for all three development
+  tools, with SDK and independent wire assertions. The hints are not access
+  control or permission to disclose findings; the older install pin is unchanged.
+
 - Explain the root-only README preview/apply helpers' selection boundary,
   including rechecking the entry-point inventory before an approved front-page
   edit; matching byte hashes alone cannot detect a new competing README.
