@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a distinct, tagged revert/reapply release-note fixture with an endpoint
+  format change and offline regressions. Clarify that the existing worked
+  example smoke is not a blinded generalization test; no model run is claimed.
+
 - Add a source-pinned, uncued merge/revert release-note host smoke procedure
   with an isolated operator reference, endpoint evidence and explicit grading.
   No host or model result is claimed.
