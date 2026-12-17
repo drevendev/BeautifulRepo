@@ -996,14 +996,16 @@ class OfflineToolSuiteTests(unittest.TestCase):
 class ToolSurfaceTests(unittest.TestCase):
     def test_three_argument_free_read_only_tools_are_registered(self):
         registrations = {}
+        annotations_by_tool = {}
         resources = {}
         prompts = {}
         class FakeServer:
             def __init__(self, name):
                 self.name = name
-            def tool(self):
+            def tool(self, *, annotations):
                 def register(func):
                     registrations[func.__name__] = func
+                    annotations_by_tool[func.__name__] = annotations
                     return func
                 return register
             def prompt(self):
@@ -1020,8 +1022,10 @@ class ToolSurfaceTests(unittest.TestCase):
         with mock.patch.dict(sys.modules, {
             "mcp": types.ModuleType("mcp"),
             "mcp.server": types.ModuleType("mcp.server"),
+            "mcp.types": types.ModuleType("mcp.types"),
         }):
             sys.modules["mcp.server"].MCPServer = FakeServer
+            sys.modules["mcp.types"].ToolAnnotations = types.SimpleNamespace
             with tempfile.TemporaryDirectory() as tmp:
                 target = Path(tmp)
                 (target / "checklists").mkdir()
@@ -1039,6 +1043,12 @@ class ToolSurfaceTests(unittest.TestCase):
                                                     document_candidates=True)
                     registrations["check_documentation_links"]()
                     self.assertEqual(checker.call_args, mock.call(target, "check_documentation_links"))
+                self.assertEqual(set(annotations_by_tool), set(adapter.CHECKS))
+                for name, hints in annotations_by_tool.items():
+                    with self.subTest(tool=name):
+                        self.assertEqual(vars(hints), {
+                            "read_only_hint": True, "open_world_hint": False,
+                        })
                 self.assertEqual(set(resources), {"beautifulrepo://checklists/first-success"})
                 mime_type, reader = resources["beautifulrepo://checklists/first-success"]
                 self.assertEqual(mime_type, "text/markdown")
