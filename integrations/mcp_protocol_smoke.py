@@ -283,6 +283,10 @@ async def probe(root: Path, *, expected_exits: dict[str, int], mode: str,
         for name, tool in actual.items():
             if tool.input_schema.get("properties"):
                 raise AssertionError(f"{name} must accept no arguments")
+            hints = tool.annotations
+            if (hints is None or hints.read_only_hint is not True
+                    or hints.open_world_hint is not False):
+                raise AssertionError(f"{name}: expected local read-only discovery hints")
             response = await client.call_tool(name, {})
             if response.is_error:
                 raise AssertionError(f"MCP tool {name} failed: {response.content!r}")
@@ -659,6 +663,9 @@ async def probe_wire(root: Path, *, expected_exits: dict[str, int],
             name = item["name"]
             if item["inputSchema"].get("properties"):
                 raise AssertionError(f"{name}: unexpected wire arguments")
+            hints = item.get("annotations", {})
+            if hints.get("readOnlyHint") is not True or hints.get("openWorldHint") is not False:
+                raise AssertionError(f"{name}: unexpected wire discovery hints")
             reply = await request("tools/call", {"name": name, "arguments": {}})
             direct_record, direct_exit = direct_cli_receipt(root, name, profile=profile)
             expected = {
