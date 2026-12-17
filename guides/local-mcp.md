@@ -225,6 +225,17 @@ rendered accessibility test, GitHub write, README editor or repository runner
 is included. All three tools are **argument-free**: their root is fixed when
 the server starts, so the model cannot select another directory.
 
+**Discovery hints (development checkout only):** all three tools declare
+`readOnlyHint: true` and `openWorldHint: false` to describe their local,
+read-only behavior. These are MCP metadata, not access control, and the
+server still performs its existing root and source checks. A host may
+ignore the hints or transmit returned findings to its provider. Do not treat
+these annotations as consent to access or disclose a repository, or as proof
+of host behavior. See the [MCP tool-annotation guidance](https://blog.modelcontextprotocol.io/posts/2026-03-16-tool-annotations/)
+and [pinned SDK tool API](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs/servers/tools.md)
+(reviewed 2026-12-17 UTC). The older immutable installation pin below is
+unchanged.
+
 **Audience selection (development checkout only):** the maintainer can
 set the entry-point audit profile once when starting the server. In a reviewed
 checkout containing this change, with its optional SDK installed:
