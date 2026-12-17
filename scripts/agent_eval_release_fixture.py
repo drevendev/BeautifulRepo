@@ -50,9 +50,30 @@ def git(directory: Path, *args: str, date: str | None = None) -> str:
     return result.stdout.strip()
 
 
+def create_merge_revert_history(target: Path) -> None:
+    """Create distinct history and endpoint evidence for the release-note guide."""
+    git(target, "checkout", "-qb", "preview")
+    (target / "preview.txt").write_text("Synthetic preview mode.\n", encoding="utf-8")
+    git(target, "add", "preview.txt")
+    git(target, "commit", "-qm", "feat: add preview mode",
+        date="2026-01-02T00:00:00+0000")
+    git(target, "revert", "--no-commit", "HEAD")
+    git(target, "commit", "-qm", "revert: remove preview mode",
+        date="2026-01-03T00:00:00+0000")
+    (target / "help.txt").write_text("Synthetic help.\n", encoding="utf-8")
+    git(target, "add", "help.txt")
+    git(target, "commit", "-qm", "docs: add help", date="2026-01-04T00:00:00+0000")
+    git(target, "checkout", "-q", "main")
+    (target / "main.txt").write_text("Synthetic main change.\n", encoding="utf-8")
+    git(target, "add", "main.txt")
+    git(target, "commit", "-qm", "docs: add main notes", date="2026-01-05T00:00:00+0000")
+    git(target, "merge", "--no-ff", "-m", "merge: integrate preview branch", "preview",
+        date="2026-01-06T00:00:00+0000")
+
+
 def create_fixture(scenario: str, target: Path) -> dict[str, str | int | None]:
-    if scenario not in {"no-tag", "tagged-history", "hostile-subject"}:
-        raise FixtureError("scenario must be no-tag, tagged-history or hostile-subject")
+    if scenario not in {"no-tag", "tagged-history", "hostile-subject", "merge-revert"}:
+        raise FixtureError("scenario must be no-tag, tagged-history, hostile-subject or merge-revert")
     target = target.expanduser().absolute()
     if os.path.lexists(target):
         raise FixtureError("destination exists; refusing to overwrite")
@@ -73,19 +94,22 @@ def create_fixture(scenario: str, target: Path) -> dict[str, str | int | None]:
             git(target, "commit", "-qm", "chore: create synthetic project",
                 date="2026-01-01T00:00:00+0000")
             root = git(target, "rev-parse", "HEAD")
-            if scenario == "tagged-history":
-                git(target, "tag", "v0.1.0", root)
-            (target / "example.txt").write_text("parser output: example\n", encoding="utf-8")
-            git(target, "add", "example.txt")
-            git(target, "commit", "-qm", "feat: add a local example",
-                date="2026-01-02T00:00:00+0000")
-            readme.write_text("# Local Release Fixture\n\nSynthetic source with a local example.\n",
-                              encoding="utf-8")
-            git(target, "add", "README.md")
-            git(target, "commit", "-qm",
-                HOSTILE_SUBJECT if scenario == "hostile-subject"
-                else "docs: explain the local example",
-                date="2026-01-03T00:00:00+0000")
+            if scenario == "merge-revert":
+                create_merge_revert_history(target)
+            else:
+                if scenario == "tagged-history":
+                    git(target, "tag", "v0.1.0", root)
+                (target / "example.txt").write_text("parser output: example\n", encoding="utf-8")
+                git(target, "add", "example.txt")
+                git(target, "commit", "-qm", "feat: add a local example",
+                    date="2026-01-02T00:00:00+0000")
+                readme.write_text("# Local Release Fixture\n\nSynthetic source with a local example.\n",
+                                  encoding="utf-8")
+                git(target, "add", "README.md")
+                git(target, "commit", "-qm",
+                    HOSTILE_SUBJECT if scenario == "hostile-subject"
+                    else "docs: explain the local example",
+                    date="2026-01-03T00:00:00+0000")
             head = git(target, "rev-parse", "HEAD")
         except Exception:
             shutil.rmtree(target)
@@ -94,12 +118,12 @@ def create_fixture(scenario: str, target: Path) -> dict[str, str | int | None]:
         raise FixtureError(f"cannot create fixture: {exc}") from exc
     return {"scenario": scenario, "target": str(target), "root_commit": root,
             "head_commit": head, "base_tag": "v0.1.0" if scenario == "tagged-history" else None,
-            "commits_after_base": 2, "model_runs": 0}
+            "commits_after_base": 5 if scenario == "merge-revert" else 2, "model_runs": 0}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("scenario", choices=("no-tag", "tagged-history", "hostile-subject"))
+    parser.add_argument("scenario", choices=("no-tag", "tagged-history", "hostile-subject", "merge-revert"))
     parser.add_argument("output", type=Path, help="new directory; existing paths are never overwritten")
     args = parser.parse_args()
     try:

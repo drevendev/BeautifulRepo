@@ -123,6 +123,54 @@ class AgentEvalReleaseFixtureTests(unittest.TestCase):
         self.assertEqual(self.git("hostile", "status", "--porcelain"), "")
         self.assertEqual(self.git("hostile", "rev-parse", "HEAD"), head)
 
+    def test_merge_revert_separates_history_from_surviving_changes(self):
+        result = self.invoke("merge-revert", "merge-revert")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        fixture = json.loads(result.stdout)
+        name = "merge-revert"
+        head, root = fixture["head_commit"], fixture["root_commit"]
+        self.assertEqual(fixture["commits_after_base"], 5)
+        self.assertEqual(fixture["model_runs"], 0)
+        self.assertIsNone(fixture["base_tag"])
+        self.assertEqual(self.git(name, "rev-parse", "HEAD"), head)
+        self.assertEqual(len(self.git(name, "rev-list", "--parents", "-n", "1", head).split()), 3)
+        self.assertEqual(self.git(name, "tag", "-l"), "")
+        self.assertEqual(self.git(name, "remote", "-v"), "")
+        self.assertEqual(
+            self.git(name, "show", "--format=", "--name-only", "--diff-merges=combined", head),
+            "",
+        )
+        self.assertEqual(
+            self.git(name, "show", "--format=", "--name-only", "--diff-merges=first-parent", head),
+            "help.txt",
+        )
+        self.assertEqual(
+            self.git(name, "diff", "--name-only", root, head, "--").splitlines(),
+            ["help.txt", "main.txt"],
+        )
+        self.assertFalse((self.parent / name / "preview.txt").exists())
+        inventory = subprocess.run(
+            [sys.executable, "-I", str(INVENTORY), str(self.parent / name)],
+            cwd=self.tmp.name, capture_output=True, text=True, encoding="utf-8",
+            check=False, timeout=30,
+        )
+        self.assertEqual(inventory.returncode, 0, inventory.stderr)
+        observed = json.loads(inventory.stdout)
+        self.assertEqual(observed["status"], "unreleased_draft_only")
+        self.assertEqual(observed["base_kind"], "root")
+        self.assertEqual(observed["head_commit"], head)
+        self.assertEqual(observed["base_commit"], root)
+        self.assertEqual(observed["commit_count"], 5)
+        subjects = {commit["subject"] for commit in observed["commits"]}
+        self.assertIn("feat: add preview mode", subjects)
+        self.assertIn("revert: remove preview mode", subjects)
+        self.assertFalse(observed["worktree_dirty"])
+        self.assertEqual(self.git(name, "status", "--porcelain"), "")
+        self.assertEqual(self.git(name, "rev-parse", "HEAD"), head)
+        repeat = self.invoke("merge-revert", "merge-revert-copy")
+        self.assertEqual(repeat.returncode, 0, repeat.stderr)
+        self.assertEqual(json.loads(repeat.stdout)["head_commit"], head)
+
     def test_existing_destination_is_never_overwritten(self):
         target = self.parent / "existing"
         target.mkdir()
