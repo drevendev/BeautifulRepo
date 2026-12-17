@@ -231,7 +231,10 @@ git -C "$WORK/release-merge" diff --name-only BASE_SHA HEAD_SHA --
 The combined view lists no paths; the first-parent view lists `help.txt`;
 the endpoint diff lists `help.txt` and `main.txt`. A draft should not claim
 that preview mode survives. This is a deterministic fixture, not a model grade
-or evidence that any actual feature shipped.
+or evidence that any actual feature shipped. For a separately authorized
+host session, use the [successor-source merge/revert trial](manual-smoke.md#optional-mergerevert-release-note-trial-successor-source-not-run),
+which pins the newer source and separates operator evidence from the agent's
+uncued prompt and acceptance criteria.
 
 This preflight is a **separate deterministic exercise**; it does not make the
 source-controlled Claude eval cases operate on these new Git repositories
