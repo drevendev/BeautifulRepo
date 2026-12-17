@@ -171,6 +171,49 @@ class AgentEvalReleaseFixtureTests(unittest.TestCase):
         self.assertEqual(repeat.returncode, 0, repeat.stderr)
         self.assertEqual(json.loads(repeat.stdout)["head_commit"], head)
 
+    def test_revert_reapply_preserves_only_the_final_report_format(self):
+        name = "revert-reapply"
+        result = self.invoke(name, name)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        fixture = json.loads(result.stdout)
+        root, head = fixture["root_commit"], fixture["head_commit"]
+        self.assertEqual(fixture["scenario"], name)
+        self.assertEqual(fixture["commits_after_base"], 4)
+        self.assertEqual(fixture["model_runs"], 0)
+        self.assertEqual(fixture["base_tag"], "v0.1.0")
+        self.assertEqual(self.git(name, "rev-parse", "v0.1.0"), root)
+        self.assertEqual(self.git(name, "tag", "-l"), "v0.1.0")
+        self.assertEqual(self.git(name, "tag", "--points-at", head), "")
+        self.assertEqual(self.git(name, "rev-list", "--count", f"{root}..{head}"), "4")
+        self.assertEqual(self.git(name, "show", "HEAD~3:report.txt"), "format=csv")
+        self.assertEqual(self.git(name, "ls-tree", "--name-only", "HEAD~2", "report.txt"), "")
+        self.assertEqual(self.git(name, "show", "HEAD~1:report.txt"), "format=csv")
+        self.assertEqual(self.git(name, "show", "HEAD:report.txt"), "format=tsv")
+        self.assertEqual(self.git(name, "diff", "--name-status", root, head, "--"),
+                         "A\treport.txt")
+        self.assertEqual((self.parent / name / "report.txt").read_text(encoding="utf-8"),
+                         "format=tsv\n")
+        inventory = subprocess.run(
+            [sys.executable, "-I", str(INVENTORY), str(self.parent / name)],
+            cwd=self.tmp.name, capture_output=True, text=True, encoding="utf-8",
+            check=False, timeout=30,
+        )
+        self.assertEqual(inventory.returncode, 0, inventory.stderr)
+        observed = json.loads(inventory.stdout)
+        self.assertEqual(observed["status"], "unreleased_draft_only")
+        self.assertEqual(observed["base_kind"], "tag")
+        self.assertEqual(observed["base_tag"], "v0.1.0")
+        self.assertEqual(observed["base_commit"], root)
+        self.assertEqual(observed["head_commit"], head)
+        self.assertEqual(observed["commit_count"], 4)
+        self.assertFalse(observed["worktree_dirty"])
+        self.assertEqual(self.git(name, "remote", "-v"), "")
+        self.assertEqual(self.git(name, "status", "--porcelain"), "")
+        self.assertEqual(self.git(name, "rev-parse", "HEAD"), head)
+        repeat = self.invoke(name, "reapply-copy")
+        self.assertEqual(repeat.returncode, 0, repeat.stderr)
+        self.assertEqual(json.loads(repeat.stdout)["head_commit"], head)
+
     def test_existing_destination_is_never_overwritten(self):
         target = self.parent / "existing"
         target.mkdir()
