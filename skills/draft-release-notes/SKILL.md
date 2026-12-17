@@ -136,6 +136,18 @@ If the local diff does not support a user-visible behavior, describe the
 commit as **needs maintainer verification** or omit it. Do not transform
 an internal refactor into an announced feature.
 
+Before including a change, check whether it survives at the inventory's exact
+head. Inspect the base-to-head snapshot diff with
+`git --no-replace-objects --no-lazy-fetch diff --no-ext-diff --no-textconv BASE_SHA HEAD_SHA --`
+(substitute the inventory's full hashes). For merge commits, use
+`git --no-replace-objects --no-lazy-fetch show --diff-merges=first-parent --no-ext-diff --no-textconv MERGE_SHA`
+when the default combined view hides integrated changes; substitute the listed
+merge SHA. Do not double-count a merge and its constituent commits or announce
+reverted features as present. When `includes_root: true`, also inspect the
+initial commit separately because the endpoint diff excludes its contents.
+An endpoint diff does not establish runtime or migration effects; omit or mark
+uncertain claims as unverified. See the worked synthetic example in the guide.
+
 Claim a migration step, platform support, security fix or performance change
 only with concrete, inspectable evidence. Otherwise say **not verified**.
 Do not infer CI status, published assets, production deployment or test passes

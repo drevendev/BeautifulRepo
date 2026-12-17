@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Teach release-note drafts to check the selected endpoint diff and first-parent
+  merge evidence before announcing surviving changes, with a matching standalone
+  skill guide. This does not verify runtime or publication effects.
+
 - Advertise local read-only MCP tool discovery hints for all three development
   tools, with SDK and independent wire assertions. The hints are not access
   control or permission to disclose findings; the older install pin is unchanged.
