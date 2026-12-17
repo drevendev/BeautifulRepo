@@ -393,6 +393,25 @@ Codex actually installed, discovered, selected or invoked the skills.
 Given an **already prepared** candidate README file outside the target, inspect a
 unified diff against the target's current `README.md`:
 
+**Choose the intended document first.** Both this preview and the apply helper
+below address the literal root `README.md`, not whichever README GitHub shows.
+For a front-page improvement, first use the [candidate inventory and triage recipe](../guides/combined-audit.md#diagnose-competing-entry-point-documents)
+from a checkout containing that development option:
+
+```sh
+python -I tools/repo_audit.py /path/to/target --format json --fail-on never --document-candidates
+```
+
+Require a completed audit, a valid `document_candidates.readme` list and
+`documents.readme` in `read_files`; do not infer a successful read from exit 0
+alone. If `.github/README.md` is selected instead of the root README, the
+root-only helper would compare the wrong file for that goal. Inspect and
+propose a diff for the selected document separately. A deliberately requested
+root-file edit is a different task; do not describe it as a front-page fix.
+Keep the selected path and ordered candidate list alongside the preview.
+
+For an intentional root `README.md` preview:
+
 ```sh
 python -I tools/readme_preview.py --root /path/to/target --proposal /path/to/candidate.md
 ```
@@ -435,6 +454,15 @@ python -I tools/readme_apply.py --root /path/to/target \
   --approved-current-sha256 ORIGINAL_HASH \
   --approved-proposed-sha256 PROPOSAL_HASH
 ```
+
+For a front-page edit, repeat the same entry-point inventory immediately before
+applying the approved diff. If the selected document or candidate list changes,
+or the new inventory cannot establish the selected document was read, stop and
+obtain a refreshed preview and approval. For example, adding `.github/README.md`
+after the preview can change the front page without changing either approved
+byte hash. These root-file helpers **do not enforce README selection**; the
+caller must enforce this separate precondition. This is a stable-checkout
+procedure, not protection against concurrent changes.
 
 The proposal must be outside the target checkout. The target root also rejects
 symlinked or junction-backed parent paths, even if the final directory itself

@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Explain the root-only README preview/apply helpers' selection boundary,
+  including rechecking the entry-point inventory before an approved front-page
+  edit; matching byte hashes alone cannot detect a new competing README.
+
 - Explain how to triage competing README candidates and independent broken-link
   findings using the combined audit's existing synthetic regression; distinguish
   the released Action from development MCP startup configuration.
