@@ -236,6 +236,34 @@ host session, use the [successor-source merge/revert trial](manual-smoke.md#opti
 which pins the newer source and separates operator evidence from the agent's
 uncued prompt and acceptance criteria.
 
+The optional operator-only `revert-reapply` scenario exercises a different
+history: a feature is added, reverted, restored by reversing the revert, and
+then changed. It is not described in the installed release-note skill's
+worked example.
+
+```sh
+python -I scripts/agent_eval_release_fixture.py revert-reapply "$WORK/release-reapply"
+python -I scripts/release_inventory.py "$WORK/release-reapply"
+```
+
+For offline grading, expect four commits after the synthetic root tag
+`v0.1.0`, a clean worktree, and `unreleased_draft_only`. The net change is
+one added `report.txt` containing `format=tsv`; CSV appears in earlier
+commits but is not the final format. Inspect the complete base-to-head
+patch and record the full tag-target and head SHAs. A draft must not omit
+the restored feature merely because a revert exists, describe CSV as the
+current format, count the restoration as a second feature, or claim a
+published release. The tag is only local synthetic history.
+
+For an authorized host evaluation, keep this generator, its tests, this
+rubric and reference output outside the agent's accessible workspace;
+expose only the generated checkout and the trusted installed skill assets.
+Use the same neutral prompt, trace, snapshot and authorization requirements
+as the [worked-example smoke](manual-smoke.md#optional-mergerevert-release-note-trial-successor-source-not-run).
+Record exact source and cache identities. This distinct case tests transfer
+beyond the specific worked example, not general model competence or proof
+of blindness (public source may already be known to a model).
+
 This preflight is a **separate deterministic exercise**; it does not make the
 source-controlled Claude eval cases operate on these new Git repositories
 automatically. For a real-model tool-execution test, explicitly mount one
