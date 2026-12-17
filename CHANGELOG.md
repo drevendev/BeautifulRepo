@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a source-pinned, uncued merge/revert release-note host smoke procedure
+  with an isolated operator reference, endpoint evidence and explicit grading.
+  No host or model result is claimed.
+
 - Add a disposable merge/revert release-note fixture with deterministic history,
   exact endpoint and merge-diff checks, and an offline inventory walkthrough.
   No model evaluation is implied.
