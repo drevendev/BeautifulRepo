@@ -221,6 +221,12 @@ persuasive final response is not proof that the plugin skill ran.
 
 ## Optional merge/revert release-note trial (successor source, not run)
 
+This is a prompt-uncued **worked-example smoke**, not a blinded or unseen
+case: the installed release-note guide already explains this exact fixture.
+A PASS still requires observed Git evidence and skill selection; it does
+not establish generalization. For a distinct operator-only history, see
+the `revert-reapply` preflight in the [eval runbook](README.md).
+
 The real-Git merge/revert fixture in [PR #709](https://github.com/drevendev/BeautifulRepo/pull/709)
 is newer than the four-skill candidate above. For this separate development
 trial, use a clean checkout and installed plugin at
