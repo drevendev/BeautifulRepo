@@ -1673,6 +1673,11 @@ keep their original themed headings.
 
 ### Fixed
 
+- Report unreadable directories and uninspectable entries in both offline link
+  checkers instead of silently skipping potential Markdown sources. Preserve
+  explicit exclusions, report only relative paths, and keep both standalone
+  skill copies synchronized. A failed inventory is not a clean link scan.
+
 - Reject malformed entry-point findings in the development MCP adapter even
   when severity totals match: require rule, path, message, remediation and a
   valid nullable source line. Report incomplete evidence rather than success.
