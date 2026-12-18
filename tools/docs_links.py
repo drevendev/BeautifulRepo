@@ -1747,15 +1747,20 @@ def add_exclude_argument(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def check_repo(root: Path, exclude=()):
-    """Return (errors, checked_destinations, markdown_files)."""
+def check_repo(root: Path, exclude=(), *, require_complete_inventory: bool = False):
+    """Return (errors, checked_destinations, markdown_files).
+
+    Strict inventory mode raises on omitted sources rather than returning a
+    partial scan. The standalone CLI keeps its detailed diagnostic behavior.
+    """
     root = root.resolve()
     errors = []
     checked = 0
     markdown_files = 0
     names: dict = {}
 
-    for path in iter_markdown_files(root, exclude, inventory_errors=errors):
+    for path in iter_markdown_files(root, exclude,
+            inventory_errors=None if require_complete_inventory else errors):
         markdown_files += 1
         relative_source = path.relative_to(root).as_posix()
         source_target, error = resolve_markdown_source(root, path, names)

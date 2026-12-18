@@ -1673,6 +1673,11 @@ keep their original themed headings.
 
 ### Fixed
 
+- Treat Markdown source inventory failures as incomplete evidence (exit 2) in
+  the combined audit and its development MCP adapter. Ordinary broken links
+  still produce findings (exit 1), and explicit source exclusions remain valid.
+  Standalone link checkers retain their detailed diagnostics and exit convention.
+
 - Report unreadable directories and uninspectable entries in both offline link
   checkers instead of silently skipping potential Markdown sources. Preserve
   explicit exclusions, report only relative paths, and keep both standalone
