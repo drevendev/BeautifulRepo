@@ -16,7 +16,7 @@ claiming eligibility.
 
 ## Hacktoberfest: use the current year's model
 
-**Organizer recap reviewed 2026-11-29.** Hacktoberfest 2026 ended on
+**Organizer recap reviewed 2026-12-18.** Hacktoberfest 2026 ended on
 October 31. The [official closing recap](https://hacktoberfest.com/) reports
 115,385 participants and more than 500 in-person events. The organizer describes
 the shift from counting PRs to building with open-source AI and open-weight
@@ -25,7 +25,7 @@ models. This is historical event information, not an open participation window.
 The organizer's [FAQ](https://hacktoberfest.com/questions/) and
 [online participation page](https://hacktoberfest.com/online) were readable during
 the October 24 source review; they did not return readable content in the
-November 29 review. The earlier FAQ explicitly ruled out PRs and MRs counting
+November 29 or December 18 recheck. The earlier FAQ explicitly ruled out PRs and MRs counting
 toward 2026 rewards. The closing recap corroborates the change in format, but
 does not revalidate individual reward or contest terms.
 
@@ -47,28 +47,34 @@ award verification, organizer contact or test of any third-party contest rules.
 
 ## Google Summer of Code: prepare for mentorship, not a badge
 
-**Timeline and program homepage rechecked: 2026-12-08.** Use the
+**Timeline and program homepage rechecked: 2026-12-18.** Use the
 [official program](https://summerofcode.withgoogle.com/) and its
-[detailed 2026 timeline](https://developers.google.com/open-source/gsoc/timeline).
-The organization application deadline was **February 3 at 18:00 UTC** and the
-contributor application deadline was **March 31 at 18:00 UTC**. The last extended
-contributor final-work/evaluation deadline was **November 2 at 18:00 UTC**.
-The final scheduled **mentor** evaluation deadline for extended projects was
-**November 9 at 18:00 UTC**. All four deadlines are past as of this review;
-the deadline passing does not establish whether any particular evaluation
-was submitted. November 9 was **not** a new contributor application window.
+[explicit 2027 timeline](https://developers.google.com/open-source/gsoc/timeline).
+The dated section appeared after our December 8, 2026 observation; the page
+now reports an update on December 9, 2026. Its automatic summary and general
+month-by-month outline give different dates: prefer the explicit year section.
 
-The page's automatic summary quotes different dates: use its explicit
-**2026 Timeline**, not the summary. It also gives a general month-by-month
-outline for future programs, but **no confirmed 2027 deadlines**; do not
-reuse 2026's exact dates for applications in another year. The timeline page reports
-an update on December 5, 2026; it still has no dated 2027 section.
+For 2027, these are the published milestones (all application times in UTC):
+
+- January 18 at 18:00 to February 2 at 18:00: organization applications.
+- February 18 at 18:00: accepted organizations announced.
+- February 18 to March 14: prospective contributors discuss ideas with mentors.
+- March 15 at 18:00 to March 30 at 18:00: contributor applications.
+- April 29 at 18:00: accepted projects announced; coding is scheduled to begin May 24.
+
+**Practical planning gates:** before January 18, an interested maintainer can
+review eligibility, draft ideas and check actual mentor capacity. Recheck the
+timeline and rules before relying on any deadline. A prospective contributor
+can use the accepted-organization list in February to find relevant projects,
+then verify their onboarding and AI policies before proposing work. Neither
+preparation nor a scheduled window establishes eligibility, participation or
+selection. The 2026 application and evaluation windows are historical.
 
 The program homepage currently reminds contributors to check the target
 organization's contribution guidelines and AI policy before opening a PR.
 Do this before preparing a contribution, not after submitting it. The homepage
-also reports organization registration closed; this is not a forecast of the
-next application window.
+still reports organization registration closed at this review; the January
+opening above is a scheduled future event, not an open registration.
 
 For mentoring organizations, Google's
 [January 19, 2026 announcement](https://opensource.googleblog.com/2026/01/mentor-org-applications-for-google-summer-of-code-2026-open-through-feb-3.html)
@@ -98,7 +104,9 @@ substantive ideas for organizations considering participation. Its
 [ideas-page checklist](https://google.github.io/gsocguides/mentor/making-your-ideas-page)
 calls for a description, prerequisites, difficulty, prospective mentors and a
 size category. The published guide currently uses approximately **90, 175 or
-350 hours**, but verify those categories again for the intended program year.
+350 hours**. Its current guidance also asks organizations to reassess the
+scope when they permit AI tools; do not assume past effort estimates still fit.
+Verify the size categories and rules again for the intended program year.
 A mentor name is not a commitment: Google also emphasizes
 [real mentor availability](https://google.github.io/gsocguides/mentor/selecting-students-and-mentors)
 and [collaborative expectations](https://google.github.io/gsocguides/mentor/setting-expectations).
@@ -120,7 +128,7 @@ universal permission or ban. This is guidance for writing an honest
 public project idea, not permission to apply, recruit, run an agent or
 submit work on a maintainer's behalf.
 
-**Sources reviewed 2026-11-14.** Recheck the actual program year and current
+**Sources reviewed 2026-12-18.** Recheck the actual program year and current
 official timeline before publishing dates or project sizes.
 
 ## Keep seasonal material honest

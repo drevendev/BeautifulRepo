@@ -1346,6 +1346,10 @@ keep their original themed headings.
 
 ### Changed
 
+- Refresh program guidance and the source catalog for the published GSoC 2027
+  timeline, with practical preparation gates and current project-idea guidance.
+  Recheck the historical Hacktoberfest 2026 recap without implying 2027 rules.
+
 - Update the reviewed `actions/setup-node` pin to v7.2.0 in the three Node-based
   workflows and synchronize the pin manifest and inspection annotations.
 
