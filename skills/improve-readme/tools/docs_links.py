@@ -1747,11 +1747,14 @@ def add_exclude_argument(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def check_repo(root: Path, exclude=(), *, require_complete_inventory: bool = False):
+def check_repo(root: Path, exclude=(), *, require_complete_inventory: bool = False,
+               require_complete_reads: bool = False):
     """Return (errors, checked_destinations, markdown_files).
 
     Strict inventory mode raises on omitted sources rather than returning a
-    partial scan. The standalone CLI keeps its detailed diagnostic behavior.
+    partial scan. Strict read mode raises on read/decoding failures, including
+    required anchor targets where applicable. The standalone CLI keeps its
+    detailed diagnostic behavior.
     """
     root = root.resolve()
     errors = []
@@ -1784,8 +1787,12 @@ def check_repo(root: Path, exclude=(), *, require_complete_inventory: bool = Fal
                         f"{relative_source}:{lineno}: missing relative destination: {destination!r}"
                     )
         except UnicodeDecodeError as exc:
+            if require_complete_reads:
+                raise
             errors.append(f"{relative_source}: invalid UTF-8 Markdown: {exc}")
         except OSError:
+            if require_complete_reads:
+                raise
             errors.append(f"{relative_source}: cannot read Markdown source")
 
     return errors, checked, markdown_files
