@@ -351,8 +351,13 @@ def heading_ids(markdown_without_code: str, explicit_ids: set[str],
     return found
 
 
-def check_repo(root: Path, exclude=()) -> tuple[list[str], int, int]:
-    """Return (errors, checked_local_destinations, Markdown files inspected)."""
+def check_repo(root: Path, exclude=(), *,
+               require_complete_inventory: bool = False) -> tuple[list[str], int, int]:
+    """Return (errors, checked_local_destinations, Markdown files inspected).
+
+    Strict inventory mode raises on omitted sources rather than returning a
+    partial scan. The standalone CLI keeps its detailed diagnostic behavior.
+    """
     root = root.resolve()
     errors: list[str] = []
     checked = 0
@@ -394,7 +399,8 @@ def check_repo(root: Path, exclude=()) -> tuple[list[str], int, int]:
             )
         return parsed_files[path]
 
-    for source in docs_links.iter_markdown_files(root, exclude, inventory_errors=errors):
+    for source in docs_links.iter_markdown_files(root, exclude,
+            inventory_errors=None if require_complete_inventory else errors):
         name = source.relative_to(root).as_posix()
         resolved_source, error = docs_links.resolve_markdown_source(root, source, names)
         if error:
