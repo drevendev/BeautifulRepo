@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 from pathlib import Path
 import subprocess
@@ -129,6 +130,52 @@ class AuditBundleTests(unittest.TestCase):
             self.assertEqual(1, payload["checks"][name]["exit_code"])
             self.assertIn("missing.md", "\n".join(payload["checks"][name]["diagnostics"]))
         self.assertEqual(0, payload["checks"]["entry_points"]["exit_code"])
+
+    def test_link_inventory_failures_are_incomplete_not_findings(self):
+        root = self.repo.resolve()
+        self.write("blocked/hidden.md", "# Hidden\n")
+        self.write("lost.md", "# Lost\n")
+        self.write("README.md", "# Fixture\n\n[Broken](missing.md)\n")
+        scandir, lstat = os.scandir, os.lstat
+
+        def denied(path):
+            if path == root / "blocked":
+                raise PermissionError("private inventory detail")
+            return scandir(path)
+
+        def lost(path, *args, **kwargs):
+            if path == root / "lost.md":
+                raise FileNotFoundError("private inventory detail")
+            return lstat(path, *args, **kwargs)
+
+        for attribute, effect, excluded in (
+            ("scandir", denied, "blocked"),
+            ("lstat", lost, "lost.md"),
+        ):
+            with patch.object(os, attribute, side_effect=effect):
+                for name in ("markdown_links", "html_navigation"):
+                    with self.subTest(failure=attribute, checker=name):
+                        report, code = bundle.run_bundle(
+                            root, only=name, fail_on="never")
+                        self.assertEqual(2, code)
+                        self.assertEqual(2, report["exit_code"])
+                        self.assertEqual({
+                            "state": "incomplete", "exit_code": None,
+                            "reason": "checker failed before producing complete evidence",
+                        }, report["checks"][name])
+                        for render in (bundle.render_text, bundle.render_html):
+                            rendered = render(report)
+                            self.assertIn("Incomplete", rendered)
+                            self.assertNotIn("private inventory detail", rendered)
+
+                        # An explicit exclusion is not an inventory failure.
+                        report, code = bundle.run_bundle(
+                            root, only=name, exclude=(excluded,), fail_on="never")
+                        self.assertEqual(1, code)
+                        record = report["checks"][name]
+                        self.assertEqual("complete", record["state"])
+                        self.assertEqual(1, record["exit_code"])
+                        self.assertIn("missing.md", "\n".join(record["diagnostics"]))
 
     def test_audit_only_warning_obeys_selected_failure_threshold(self):
         self.write("README.md", "# Fixture\n\nTODO: add a usage example.\n")
