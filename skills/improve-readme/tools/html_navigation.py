@@ -394,7 +394,7 @@ def check_repo(root: Path, exclude=()) -> tuple[list[str], int, int]:
             )
         return parsed_files[path]
 
-    for source in docs_links.iter_markdown_files(root, exclude):
+    for source in docs_links.iter_markdown_files(root, exclude, inventory_errors=errors):
         name = source.relative_to(root).as_posix()
         resolved_source, error = docs_links.resolve_markdown_source(root, source, names)
         if error:
