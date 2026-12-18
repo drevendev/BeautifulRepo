@@ -177,6 +177,53 @@ class AuditBundleTests(unittest.TestCase):
                         self.assertEqual(1, record["exit_code"])
                         self.assertIn("missing.md", "\n".join(record["diagnostics"]))
 
+    def test_link_read_and_decode_failures_are_incomplete(self):
+        root = self.repo.resolve()
+        blocked = self.write("blocked.md", "# Blocked\n").resolve()
+        self.write("README.md", "# Fixture\n\n[Broken](missing.md)\n")
+        original_open = os.open
+
+        def denied(path, *args, **kwargs):
+            if path == blocked:
+                raise PermissionError("private read detail")
+            return original_open(path, *args, **kwargs)
+
+        def assert_incomplete(name):
+            report, code = bundle.run_bundle(root, only=name, fail_on="never")
+            self.assertEqual(2, code)
+            self.assertEqual(2, report["exit_code"])
+            self.assertEqual({
+                "state": "incomplete", "exit_code": None,
+                "reason": "checker failed before producing complete evidence",
+            }, report["checks"][name])
+            self.assertNotIn("private read detail", json.dumps(report))
+
+        for name in ("markdown_links", "html_navigation"):
+            with self.subTest(checker=name, failure="read"):
+                with patch.object(os, "open", side_effect=denied):
+                    assert_incomplete(name)
+                    errors, _, _ = bundle.load_checker(name).check_repo(root)
+                    self.assertTrue(any("blocked.md:" in error for error in errors))
+                    self.assertTrue(any("missing.md" in error for error in errors))
+
+        blocked.write_bytes(b"\xff")
+        for name in ("markdown_links", "html_navigation"):
+            with self.subTest(checker=name, failure="decode"):
+                assert_incomplete(name)
+                report, code = bundle.run_bundle(
+                    root, only=name, exclude=("blocked.md",), fail_on="never")
+                self.assertEqual(1, code)
+                self.assertEqual("complete", report["checks"][name]["state"])
+                self.assertTrue(any("missing.md" in error
+                                    for error in report["checks"][name]["diagnostics"]))
+
+        # Excluding a source does not exclude it as a required anchor target.
+        self.write("README.md", "# Fixture\n\n[Anchor](blocked.md#blocked)\n")
+        report, code = bundle.run_bundle(
+            root, only="html_navigation", exclude=("blocked.md",))
+        self.assertEqual(2, code)
+        self.assertEqual("incomplete", report["checks"]["html_navigation"]["state"])
+
     def test_audit_only_warning_obeys_selected_failure_threshold(self):
         self.write("README.md", "# Fixture\n\nTODO: add a usage example.\n")
         default = self.invoke("--format", "json")

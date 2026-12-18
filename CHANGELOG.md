@@ -1673,6 +1673,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Treat Markdown read and UTF-8 decoding failures, including required section
+  anchor targets, as incomplete evidence in the combined audit (exit 2).
+  Keep standalone diagnostics and ordinary broken-link findings unchanged.
+
 - Treat Markdown source inventory failures as incomplete evidence (exit 2) in
   the combined audit and its development MCP adapter. Ordinary broken links
   still produce findings (exit 1), and explicit source exclusions remain valid.

@@ -352,11 +352,14 @@ def heading_ids(markdown_without_code: str, explicit_ids: set[str],
 
 
 def check_repo(root: Path, exclude=(), *,
-               require_complete_inventory: bool = False) -> tuple[list[str], int, int]:
+               require_complete_inventory: bool = False,
+               require_complete_reads: bool = False) -> tuple[list[str], int, int]:
     """Return (errors, checked_local_destinations, Markdown files inspected).
 
     Strict inventory mode raises on omitted sources rather than returning a
-    partial scan. The standalone CLI keeps its detailed diagnostic behavior.
+    partial scan. Strict read mode raises on read/decoding failures, including
+    required anchor targets where applicable. The standalone CLI keeps its
+    detailed diagnostic behavior.
     """
     root = root.resolve()
     errors: list[str] = []
@@ -411,6 +414,8 @@ def check_repo(root: Path, exclude=(), *,
             (_, refs, images_without_alt, duplicate_attributes, empty_urls,
              duplicate_anchors) = parse_document(resolved_source)
         except (OSError, UnicodeError):
+            if require_complete_reads:
+                raise
             errors.append(f"{name}: cannot decode Markdown source")
             continue
 
@@ -476,6 +481,8 @@ def check_repo(root: Path, exclude=(), *,
                 try:
                     anchors, _, _, _, _, _ = parse_document(target)
                 except (OSError, UnicodeError):
+                    if require_complete_reads:
+                        raise
                     errors.append(f"{name}:{line}: cannot read anchor target: {value!r}")
                     continue
                 fragment = unquote(parsed.fragment)
