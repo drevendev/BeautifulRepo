@@ -75,6 +75,35 @@ class CLIStarterTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn("csv_file", result.stdout)
 
+    def test_literal_filename_operands_are_not_help_options(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("sample data.csv", "--help"):
+                (root / name).write_text("name\nfictional\n", encoding="utf-8")
+
+            def invoke(*args):
+                return subprocess.run(
+                    [sys.executable, str(SCRIPT), *args],
+                    cwd=root,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=30,
+                )
+
+            help_result = invoke("--help")
+            self.assertEqual(help_result.returncode, 0)
+            self.assertIn("usage:", help_result.stdout)
+            self.assertNotIn("Data rows:", help_result.stdout)
+            self.assertEqual(help_result.stderr, "")
+
+            for args in (("sample data.csv",), ("--", "--help"), ("./--help",)):
+                with self.subTest(args=args):
+                    result = invoke(*args)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, "Data rows: 1\n")
+                    self.assertEqual(result.stderr, "")
+
     def test_missing_argument_is_usage_error(self):
         result = self.run_cli()
         self.assertEqual(result.returncode, 2)
