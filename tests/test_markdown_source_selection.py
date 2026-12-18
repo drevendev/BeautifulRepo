@@ -1,11 +1,13 @@
 """Which Markdown sources the link checkers scan in someone else's repository."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -29,6 +31,49 @@ class MarkdownSourceSelectionTests(unittest.TestCase):
     def scanned(self, root: Path, *exclude: str) -> list[str]:
         return [path.relative_to(root).as_posix()
                 for path in docs_links.iter_markdown_files(root, exclude)]
+
+    def test_inventory_errors_are_reported_by_both_checkers(self):
+        root = self.make_repo({
+            "README.md": "# Project\n" + BROKEN,
+            "docs/hidden.md": BROKEN,
+            "lost.md": BROKEN,
+        }).resolve()
+        scandir, lstat = os.scandir, os.lstat
+
+        def denied(path):
+            if path == root / "docs":
+                raise PermissionError("synthetic private detail")
+            return scandir(path)
+
+        def lost(path, *args, **kwargs):
+            if path == root / "lost.md":
+                raise FileNotFoundError("synthetic private detail")
+            return lstat(path, *args, **kwargs)
+
+        with (mock.patch.object(os, "scandir", side_effect=denied),
+              mock.patch.object(os, "lstat", side_effect=lost)):
+            for check in (docs_links.check_repo, html_navigation.check_repo):
+                with self.subTest(check=check.__module__):
+                    errors, checked, files = check(root)
+                    self.assertIn("docs: cannot inventory Markdown sources", errors)
+                    self.assertIn("lost.md: cannot inspect entry for Markdown inventory", errors)
+                    self.assertTrue(any("README.md:2:" in error for error in errors))
+                    self.assertNotIn("synthetic private detail", repr(errors))
+                    self.assertEqual((checked, files), (1, 1))
+                    errors, _, files = check(root, ["docs", "lost.md"])
+                    self.assertEqual(len(errors), 1)
+                    self.assertIn("README.md:2:", errors[0])
+                    self.assertEqual(files, 1)
+            with self.assertRaisesRegex(OSError, "inventory incomplete"):
+                docs_links.iter_markdown_files(root)
+
+    def test_unreadable_root_inventory_is_not_a_clean_scan(self):
+        root = self.make_repo({"README.md": "# Project\n"}).resolve()
+        with mock.patch.object(os, "scandir", side_effect=PermissionError):
+            for check in (docs_links.check_repo, html_navigation.check_repo):
+                with self.subTest(check=check.__module__):
+                    self.assertEqual(check(root), (
+                        [".: cannot inventory Markdown sources"], 0, 0))
 
     def test_installed_dependencies_are_never_scanned(self):
         root = self.make_repo({

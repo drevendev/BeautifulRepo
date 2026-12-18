@@ -1682,7 +1682,8 @@ def normalize_exclude(pattern: str) -> str:
     return pattern.rstrip("/")
 
 
-def iter_markdown_files(root: Path, exclude=()) -> list[Path]:
+def iter_markdown_files(root: Path, exclude=(), *,
+                        inventory_errors: list[str] | None = None) -> list[Path]:
     """Sorted Markdown sources under root, without skipped or excluded paths.
 
     Each ``exclude`` glob is matched case-sensitively against root-relative POSIX
@@ -1692,6 +1693,9 @@ def iter_markdown_files(root: Path, exclude=()) -> list[Path]:
     Symbolic links and junctions are never followed here, not even to ask whether
     they point at a directory. A link named ``*.md`` or ``*.markdown`` is listed, and
     ``resolve_markdown_source`` decides where it leads.
+
+    Report directory and entry inspection failures instead of silently omitting
+    sources. Without a diagnostic collector, an incomplete inventory raises.
     """
     patterns = [pattern for pattern in map(normalize_exclude, exclude) if pattern]
 
@@ -1700,6 +1704,7 @@ def iter_markdown_files(root: Path, exclude=()) -> list[Path]:
 
     found = []
     pending = [root]
+    errors = []
     while pending:
         directory = pending.pop()
         relative_dir = directory.relative_to(root).as_posix()
@@ -1708,20 +1713,26 @@ def iter_markdown_files(root: Path, exclude=()) -> list[Path]:
             with os.scandir(directory) as entries:
                 names = [entry.name for entry in entries]
         except OSError:
+            errors.append(f"{relative_dir}: cannot inventory Markdown sources")
             continue
         for name in names:
+            relative = prefix + name
+            if name in SKIPPED_DIRECTORIES or excluded(relative):
+                continue
             try:
                 # os.lstat, unlike DirEntry, reports junction reparse tags on every version.
                 info = os.lstat(directory / name)
             except OSError:
+                errors.append(f"{relative}: cannot inspect entry for Markdown inventory")
                 continue
             if stat.S_ISDIR(info.st_mode) and not _is_redirect(info):
-                if name not in SKIPPED_DIRECTORIES and not excluded(prefix + name):
-                    pending.append(directory / name)
-            elif (not excluded(prefix + name)
-                  and (fnmatch.fnmatch(name, "*.md")
-                       or fnmatch.fnmatch(name, "*.markdown"))):
+                pending.append(directory / name)
+            elif fnmatch.fnmatch(name, "*.md") or fnmatch.fnmatch(name, "*.markdown"):
                 found.append(directory / name)
+    if errors:
+        if inventory_errors is None:
+            raise OSError("Markdown source inventory incomplete")
+        inventory_errors.extend(sorted(errors))
     return sorted(found)
 
 
@@ -1744,7 +1755,7 @@ def check_repo(root: Path, exclude=()):
     markdown_files = 0
     names: dict = {}
 
-    for path in iter_markdown_files(root, exclude):
+    for path in iter_markdown_files(root, exclude, inventory_errors=errors):
         markdown_files += 1
         relative_source = path.relative_to(root).as_posix()
         source_target, error = resolve_markdown_source(root, path, names)
