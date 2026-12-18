@@ -272,6 +272,69 @@ The reusable lesson is to keep the failing matrix cell visible, fix the
 tested cause with a negative-path regression, and compare **new-head** CI
 rather than averaging successful jobs or blindly retrying.
 
+### Real case: when generated documentation drifts
+
+A documentation-only change can break a distributable copy even when its
+new behavioral test passes. In [BeautifulRepo PR #716](https://github.com/drevendev/BeautifulRepo/pull/716),
+the canonical CLI guide gained a tested filename-boundary example, but the
+standalone README skill still contained the previous guide.
+
+On 2026-12-18, the [failed Quality run 50239684590](https://github.com/drevendev/BeautifulRepo/actions/runs/50239684590)
+reported three failed Python jobs and three successful jobs. The
+[Python 3.11 job](https://github.com/drevendev/BeautifulRepo/actions/runs/50239684590/job/154949020716)
+log identifies `test_readme_bundle_and_copied_helpers` and
+`missing/stale bundle: guides/cli-repositories.md`. This was a **REPAIR**
+decision, not a runner retry. The new CLI test alone could not establish
+distribution consistency.
+
+To diagnose this class of failure, identify the canonical input, the
+generated destination and the generator's transformation rules. Here the
+input was `guides/cli-repositories.md` and the destination was
+`skills/improve-readme/guides/cli-repositories.md`. The generator rewrites
+some relative links for standalone use; a raw copy or a simple byte
+comparison against the canonical input is therefore not the general fix.
+
+From a trusted, writable BeautifulRepo development checkout (not an
+installed skill cache or a third-party checkout), use the existing
+[contributor verification procedure](../CONTRIBUTING.md#verify-a-change-locally):
+
+```sh
+python -I scripts/sync_standalone_skills.py
+```
+
+If it reports drift, inspect the reported input and generator before
+regenerating. The following commands modify only the generated skill
+bundles through the existing generators, then check their consistency:
+
+```sh
+python -I scripts/sync_standalone_skills.py --write &&
+python -I scripts/sync_standalone_skills.py &&
+git diff HEAD -- skills/
+```
+
+Inspect the diff before committing, including any rewritten links and
+unexpected changes outside the intended bundle. If the write fails partway
+through, inspect the partial changes rather than assuming rollback.
+Then run `python -I scripts/verify_checkout.py` and obtain current hosted
+checks. For another project, substitute its own documented generator and
+read-only comparison; do not copy these repository-specific commands blindly.
+
+The [repair commit](https://github.com/drevendev/BeautifulRepo/commit/4e32cdc464d3f5d6986e2c8e16fe404805846913)
+changed the generated guide, not the CLI parser. The subsequent
+[Quality run 50251773606](https://github.com/drevendev/BeautifulRepo/actions/runs/50251773606)
+completed all six jobs successfully on the repaired candidate.
+The PR's review record confirms the transformed guide matched the generator.
+The [standalone copy trial](https://github.com/drevendev/BeautifulRepo/actions/runs/50251773581)
+also passed. These checks are distribution-consistency evidence, not proof
+of model discovery or invocation in a real agent host.
+
+Evidence reviewed 2026-12-18: original failing job log, matrix job summaries,
+the repair diff's file inventory, generator source and PR reviews.
+The historical checkout and generator commands were not rerun locally for
+this case. GitHub's [re-run documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
+confirms that a retry uses the original revision; it cannot repair stale
+tracked bytes.
+
 ## 4. Decide whether integration is safe
 
 Before merging, re-read the actual PR head, required checks, review findings,
