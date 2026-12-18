@@ -85,11 +85,11 @@ def check_once(name: str, root: Path, *, exclude: tuple[str, ...] = (),
         report = module.audit_repository(root, profile=profile,
                                          document_candidates=document_candidates)
         return {"state": "complete", "exit_code": 0, "report": report}
-    # Inventory omissions are not ordinary findings. The standalone checkers
-    # retain detailed diagnostics; the bundle uses its existing path-free
-    # incomplete-result contract (also consumed by the MCP adapter).
+    # Inventory omissions and failed reads are not ordinary findings. The
+    # standalone checkers retain detailed diagnostics; the bundle uses its
+    # existing path-free incomplete-result contract (also consumed by MCP).
     errors, destinations, files = module.check_repo(
-        root, exclude, require_complete_inventory=True)
+        root, exclude, require_complete_inventory=True, require_complete_reads=True)
     return {
         "state": "complete", "exit_code": 1 if errors else 0,
         "diagnostics": errors,
