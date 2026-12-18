@@ -97,6 +97,69 @@ and [Python subprocess](https://docs.python.org/3/library/subprocess.html#subpro
 The Bash example was tested locally; PowerShell, other shells and hosted
 CI execution of these exact commands were not tested.
 
+## Test filenames that look like options
+
+A command can exit successfully without doing the work advertised in a README.
+Spaces in paths and leading dashes are two different argument-boundary problems:
+shell quoting preserves one argument, while an option terminator (if supported
+by the CLI) tells its parser to treat the remaining arguments as operands.
+
+From the repository root in Bash, prepare a disposable copy of Rowcount and two
+synthetic inputs. This setup writes only into a new temporary directory:
+
+```bash
+demo=$(mktemp -d) &&
+cp examples/cli-starter/rowcount.py "$demo/" &&
+(cd "$demo" &&
+  printf 'name\nfictional\n' > 'sample data.csv' &&
+  printf 'name\nfictional\n' > ./--help)
+```
+
+Continue only if setup succeeded. In a regular interactive Bash shell (without
+automatic exit on error), compare these invocations from the same directory:
+
+```bash
+(cd "$demo" && python rowcount.py sample data.csv)
+echo "$?"
+(cd "$demo" && python rowcount.py "sample data.csv")
+echo "$?"
+(cd "$demo" && python rowcount.py --help)
+echo "$?"
+(cd "$demo" && python rowcount.py -- --help)
+echo "$?"
+(cd "$demo" && python rowcount.py ./--help)
+echo "$?"
+```
+
+Observed with Bash 5.2.37 and Python 3.13.5 on Linux on **2026-12-18**:
+
+| Input form | Exit | Observable result |
+| --- | --- | --- |
+| `sample data.csv` (unquoted) | 2 | Usage error on stderr; empty stdout |
+| `"sample data.csv"` | 0 | `Data rows: 1` |
+| `--help` | 0 | Help text, not a row count |
+| `-- --help` | 0 | `Data rows: 1` |
+| `./--help` | 0 | `Data rows: 1` |
+
+The three counting successes also had empty stderr. In particular, quoting
+`--help` alone would not turn it into a filename: the shell removes quotes
+before passing arguments. For this parser, an option terminator or an explicit
+relative path distinguishes the actual file from the help option.
+Remove the disposable directory when finished. Do not copy the synthetic
+filenames or the parser's behavior into claims about an unrelated CLI.
+
+Use fixed argument arrays in automated tests, and assert the expected output
+as well as the status. The [Rowcount tests](https://github.com/drevendev/BeautifulRepo/blob/master/tests/test_cli_starter.py)
+cover the literal space-containing operand, help-option collision and both
+ways to pass the filename. These argument-array checks are not shell-quoting
+tests. The local Bash experiment is separate; PowerShell and Windows shell
+behavior were not tested.
+
+Primary reference reviewed **2026-12-18**:
+[Python argparse: arguments containing `-`](https://docs.python.org/3/library/argparse.html#arguments-containing).
+Other parsers can have different option conventions; verify the specific command
+you document rather than treating `--` as universally supported.
+
 ## A reader's decision path
 
 1. **Can it solve my problem?** Say what goes in, what comes out, and a major limitation.
