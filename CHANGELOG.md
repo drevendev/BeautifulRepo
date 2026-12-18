@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a real CI triage case for generated-documentation drift, showing how to
+  identify stale standalone guides, regenerate transformed copies and verify
+  a repaired revision rather than retrying stale bytes.
+
 - Document and test CLI filename argument boundaries, including a help-option
   collision that exits successfully without counting the intended file. Separate
   fixed-argv regression evidence from a local Bash quoting experiment.
