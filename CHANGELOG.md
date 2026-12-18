@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Document and test CLI filename argument boundaries, including a help-option
+  collision that exits successfully without counting the intended file. Separate
+  fixed-argv regression evidence from a local Bash quoting experiment.
+
 - Add a distinct, tagged revert/reapply release-note fixture with an endpoint
   format change and offline regressions. Clarify that the existing worked
   example smoke is not a blinded generalization test; no model run is claimed.
