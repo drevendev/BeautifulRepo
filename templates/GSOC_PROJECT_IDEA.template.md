@@ -18,7 +18,7 @@
 
 ## The problem
 
-Write two to five sentences explaining the user or maintainer problem, why it
+Write two to three sentences explaining the user or maintainer problem, why it
 matters, and what existing behavior demonstrates it. Link to a public issue
 or source example. Do not write a full solution for an applicant to copy.
 
@@ -71,12 +71,13 @@ milestones and adjust them together rather than treating the list as a contract.
 
 - [ ] Confirm the next program year's organization eligibility and exact dates.
 - [ ] Verify size categories, expected hours and proposal requirements are still current.
+- [ ] Reassess effort estimates against the explicitly permitted AI-tool policy.
 - [ ] Confirm mentors and their actual availability, not just their names.
 - [ ] Confirm the public repository, issue, setup commands and test fixtures work.
 - [ ] Confirm AI-tool expectations and communications reflect repository policy.
 - [ ] Confirm the proposed deliverable can be completed independently and reviewed.
 
-**Guidance reviewed 2026-11-14:** Google's
+**Guidance reviewed 2026-12-18:** Google's
 [ideas-list guidance](https://google.github.io/gsocguides/mentor/defining-a-project-ideas-list),
 [ideas-page checklist](https://google.github.io/gsocguides/mentor/making-your-ideas-page),
 [mentor selection](https://google.github.io/gsocguides/mentor/selecting-students-and-mentors),

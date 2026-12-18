@@ -107,21 +107,21 @@ a tool was installed, a workflow was tested or a program accepted this project.
 
 <https://developers.google.com/open-source/gsoc/timeline>
 
-**program · reviewed 2026-12-08 · source-reviewed**
+**program · reviewed 2026-12-18 · source-reviewed**
 
 **Why:** Provides year-specific application and project milestones.
 
 **Apply:** Read the explicit year section rather than the automatic summary before advising an application or mentoring plan.
 
-**Caveat:** All scheduled 2026 deadlines have passed, including the November 9 mentor evaluation deadline; the timeline has no dated 2027 section. No BeautifulRepo eligibility is asserted.
+**Caveat:** The 2027 organization window is January 18 to February 2; the contributor window is March 15 to 30. Registration, eligibility and selection are not established.
 
-**Coverage:** Detailed 2026 timeline and general timing reviewed; the page reports an update on December 5, 2026. No registration or eligibility verification.
+**Coverage:** Explicit 2027 timeline inspected; page updated December 9, 2026. Its automatic summary conflicts with the dated section. No registration or eligibility verification.
 
 ## Hacktoberfest 2026
 
 <https://hacktoberfest.com/>
 
-**program · reviewed 2026-11-29 · source-reviewed**
+**program · reviewed 2026-12-18 · source-reviewed**
 
 **Why:** Documents the concluded 2026 event and its shift away from counting pull requests.
 
@@ -129,7 +129,7 @@ a tool was installed, a workflow was tested or a program accepted this project.
 
 **Caveat:** 2026 ended on October 31; the recap does not establish 2027 dates, rules or individual reward eligibility.
 
-**Coverage:** Official closing recap inspected; earlier FAQ and online activity observations remain historical. No registration or contest validation.
+**Coverage:** Closing recap rechecked; FAQ and online pages still yielded no readable content. Earlier rule observations remain historical. No registration or contest validation.
 
 ## Devostasis
 
