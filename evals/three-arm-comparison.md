@@ -228,7 +228,8 @@ uncertainty rather than a single "skills improve quality by X%" claim.
 ## Account for unsuccessful and unfinished pairs
 
 The [OpenAI skill-evaluation walkthrough](https://developers.openai.com/blog/eval-skills)
-(2026-01-22; reviewed 2026-12-19) separates observed process checks from
+(2026-01-22; reviewed 2026-12-18; rechecked 2026-12-19, both UTC)
+separates observed process checks from
 output grading and preserves run traces. Apply that distinction to this
 paired comparison: a good final answer alone is not a complete observation.
 
@@ -287,7 +288,7 @@ Observed tool calls; forbidden attempts vs permission-blocked actions:
 Read evidence paths/content (sanitized); snapshot verify exits B and C:
 B/C rubric scores by criterion + N/V reasons:
 B execution status / C execution status / interruption or setup reason:
-B verdict / C verdict: PASS | FAIL | INCONCLUSIVE | not started:
+B verdict / C verdict: PASS | FAIL | INCONCLUSIVE | not started (no verdict):
 Observed difference and evidence links (sanitized):
 Run cost/usage if actually measured; deviations and unresolved unknowns:
 ```
