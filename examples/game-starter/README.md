@@ -39,7 +39,8 @@ python -I examples/game-starter/lantern_row.py
 ~~~
 
 The game starts with five dark lamps. Enter a switch number from **1** through
-**5**, press Enter, and observe the updated text row. Enter q to quit without
+**5**, press Enter, and observe the updated text row and the number of moves used
+out of ten (starting at 0/10). Enter q to quit without
 saving; an invalid answer consumes no move. The game ends at a win or ten
 valid moves, and resets when run again. For a deterministic attempt use
 the --moves option:
@@ -76,8 +77,8 @@ python -m unittest discover -s tests -p 'test_game_starter.py' -v
 ~~~
 
 The tests cover neighbor flips, immutable state, exact victory transcript,
-unsuccessful attempts, validation before replay, move limit, invalid
-interactive input and quit/EOF behavior. They are not human-player or
+unsuccessful attempts, validation before replay, move limit, the interactive move
+counter (including invalid input and exhaustion), and quit/EOF behavior. They are not human-player or
 visual accessibility research.
 
 ## Scope, rights and trade-offs
