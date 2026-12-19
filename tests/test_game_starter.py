@@ -82,6 +82,15 @@ class GameStarterTests(unittest.TestCase):
         self.assertEqual(0, run.returncode, run.stdout + run.stderr)
         self.assertIn("no move spent", run.stdout)
         self.assertIn("WIN in 2 moves", run.stdout)
+        self.assertEqual(re.findall(r"(\d+/10) moves used", run.stdout),
+                         ["0/10", "1/10", "2/10"])
+
+    def test_interactive_loss_reports_full_budget(self):
+        run = self.invoke(stdin="1\n" * 10)
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertEqual(re.findall(r"(\d+/10) moves used", run.stdout),
+                         [f"{i}/10" for i in range(11)])
+        self.assertIn("No win after 10 moves", run.stdout)
 
     def test_interactive_quit_and_eof_do_not_crash(self):
         quit_run = self.invoke(stdin="q\n")
