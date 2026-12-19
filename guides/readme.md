@@ -52,6 +52,52 @@ themes. Check heading order and descriptive link text; test keyboard and assisti
 flows where available. A source-code inspection alone is not a completed visual or
 accessibility audit.
 
+## Verify the front page and its source size before splitting a long README
+
+GitHub's [README documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)
+(reviewed 2026-12-19 UTC) describes two independent front-page constraints:
+a README in `.github` takes precedence over one at the root, followed by
+`docs`, and GitHub truncates displayed README content beyond **500 KiB**.
+Do not assume the root file is the one visitors see or that a successful
+Markdown link check proves the entire front page is visible.
+
+From a trusted Git checkout, inspect the committed files, not a possibly
+modified working tree. For conventional `README.md` names:
+
+```sh
+git ls-tree HEAD -- .github/README.md README.md docs/README.md
+git cat-file -s HEAD:README.md
+```
+
+The first command lists tracked candidates at the selected revision. If the
+front page comes from another location, substitute that path in the second
+command (for example, `HEAD:.github/README.md`). Inspect other README filename
+variants separately; this is not an exhaustive GitHub selection emulator.
+A missing object produces a Git error, not a zero-byte result.
+
+The second command prints the uncompressed Git object size in bytes.
+**500 KiB = 512,000 bytes**, not 500,000 characters. In a disposable synthetic
+Git repository, a root README containing 256,001 copies of UTF-8 `é` had a
+committed size of 512,002 bytes; the separate `.github/README.md` had 18 bytes.
+Both were visible in the tree inventory. These observed local measurements
+do not establish how either README actually renders on GitHub.
+
+If the displayed entry point is too long:
+
+1. Keep the promise, first-success command and expected result, essential
+   limitations and contribution route near the start.
+2. Move reference material to task-named pages, link to them from the front
+   page and update their relative image, file and heading destinations.
+3. Recheck the selected file's committed byte count and local links; open
+   the actual repository front page at the intended revision and confirm the
+   reader routes remain visible and usable.
+
+BeautifulRepo's [offline audit](repository-audit.md) independently refuses to
+parse a selected document above its 500 KiB read bound
+(`document.too_large`). That finding means the local inspection is limited;
+it does not report where GitHub truncates a page. An in-budget document is
+not necessarily a good README, and reducing its size is not a usability test.
+
 ## A review question
 
 Can someone who has never met the author identify the purpose, find the first useful
