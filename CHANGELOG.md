@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a committed README size and entry-point inventory recipe, distinguishing
+  GitHub's documented rendering limit from the offline audit read bound and
+  locally measured UTF-8 blob sizes.
+
 - Add a worked accounting example for paired skill evaluations that retains
   unstarted, interrupted and inconclusive arms and keeps retries separate from
   the original observations. No model run is claimed.
