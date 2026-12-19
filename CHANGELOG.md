@@ -1354,6 +1354,10 @@ keep their original themed headings.
 
 ### Changed
 
+- Show the Lantern Row terminal player's move budget at startup and after each
+  valid switch, with regressions for invalid input and exhaustion. Preserve the
+  deterministic demo transcript.
+
 - Refresh program guidance and the source catalog for the published GSoC 2027
   timeline, with practical preparation gates and current project-idea guidance.
   Recheck the historical Hacktoberfest 2026 recap without implying 2027 rules.
