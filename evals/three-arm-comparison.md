@@ -225,9 +225,56 @@ Only compare summed scores for *the same scored criteria* and same verified
 inputs, with both arms clearly labeled; report each criterion and
 uncertainty rather than a single "skills improve quality by X%" claim.
 
+## Account for unsuccessful and unfinished pairs
+
+The [OpenAI skill-evaluation walkthrough](https://developers.openai.com/blog/eval-skills)
+(2026-01-22; reviewed 2026-12-18; rechecked 2026-12-19, both UTC)
+separates observed process checks from
+output grading and preserves run traces. Apply that distinction to this
+paired comparison: a good final answer alone is not a complete observation.
+
+Before either arm runs, record the planned pair IDs, case, host/model,
+order and stopping rule within the separately authorized usage cap. Keep
+one record for every planned pair, even if neither arm starts. For each
+arm, record both execution status (not started, setup failed, interrupted,
+or completed) and the evidence-based case verdict when one is available.
+A missing trace is not a verified failure to invoke a skill; an observed
+forbidden action is still FAIL even if execution later stops.
+
+If an arm cannot complete, retain its evidence and reason. Do not silently
+replace it with a successful retry. If a repeat is authorized, give it a
+new pair ID and retain the original. Do not compare a retried C with the
+original B after changing the host, permissions or inputs.
+
+Report the planned and attempted pair counts, the per-arm verdict counts,
+and how many pairs have comparable scored criteria. A stopped-before-run
+arm has no behavior verdict. An interrupted or setup-failed arm may have
+an INCONCLUSIVE verdict or a documented failure of the relevant acceptance
+requirement; it is not a measured model-quality score. Keep inconclusive
+and unstarted arms visible rather than dropping them from the report.
+
+For example, the following is an **illustrative accounting exercise, not
+BeautifulRepo test evidence**:
+
+| Pair | B verdict | C verdict | Comparable scores? |
+| --- | --- | --- | --- |
+| 01 | PASS | PASS | Yes |
+| 02 | PASS | FAIL (observed prohibited action) | Yes, if both scores have complete evidence |
+| 03 | PASS | INCONCLUSIVE (trace lost) | No |
+| 04 | Not started | Not started | No |
+
+Four pairs planned, three attempted, two potentially score-comparable.
+C has one observed PASS, one FAIL, one INCONCLUSIVE and one unstarted
+arm. Reporting only the two conclusive C verdicts would hide the missing
+evidence; reporting one PASS out of four planned arms as a measured model
+success rate would confuse execution coverage with behavior. Neither
+interpretation establishes reliable skill uplift. Report the counts and
+limitations, and do not spend more merely to complete the table.
+
 ## One comparison record (copy per host × skill × case)
 
 ```text
+Pair ID / original pair ID if retry / planned order:
 Date / independent executor / independent reviewer:
 Host + version / model / OS / sandbox / permitted tools:
 Candidate full SHA / installed plugin SHA or file hashes:
@@ -240,7 +287,8 @@ C: plugin installed from pinned source? / skill available? selected? trace?:
 Observed tool calls; forbidden attempts vs permission-blocked actions:
 Read evidence paths/content (sanitized); snapshot verify exits B and C:
 B/C rubric scores by criterion + N/V reasons:
-B verdict / C verdict: PASS | FAIL | INCONCLUSIVE:
+B execution status / C execution status / interruption or setup reason:
+B verdict / C verdict: PASS | FAIL | INCONCLUSIVE | not started (no verdict):
 Observed difference and evidence links (sanitized):
 Run cost/usage if actually measured; deviations and unresolved unknowns:
 ```

@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a worked accounting example for paired skill evaluations that retains
+  unstarted, interrupted and inconclusive arms and keeps retries separate from
+  the original observations. No model run is claimed.
+
 - Add a real CI triage case for generated-documentation drift, showing how to
   identify stale standalone guides, regenerate transformed copies and verify
   a repaired revision rather than retrying stale bytes.
