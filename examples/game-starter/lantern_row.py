@@ -54,7 +54,7 @@ def interactive() -> int:
     completed = 0
     print("Lantern Row | turn all five lamps on by flipping neighbors")
     print("Switches: 1 2 3 4 5 | # = lit, . = dark | q = quit")
-    print(f"Start: {display(state)}")
+    print(f"Start: {display(state)} | {completed}/{MAX_MOVES} moves used")
     while completed < MAX_MOVES:
         try:
             answer = input("Switch 1-5 (q to quit): ").strip().lower()
@@ -71,7 +71,7 @@ def interactive() -> int:
             continue
         completed += 1
         state = toggle(state, int(answer))
-        print(f"Switch {answer}: {display(state)}")
+        print(f"Switch {answer}: {display(state)} | {completed}/{MAX_MOVES} moves used")
         if all(state):
             print(f"WIN in {completed} moves")
             return 0
