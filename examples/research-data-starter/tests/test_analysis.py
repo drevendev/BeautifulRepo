@@ -134,6 +134,40 @@ class ReproduceTests(unittest.TestCase):
                     self.assertEqual(proc.stderr, "Data validation failed: ValueError\n")
                 self.assertEqual(path.read_bytes(), original)
 
+    def test_input_byte_limit_and_cli_failure(self):
+        prefix = b"date,site,count\n2026-01-01,A,1\n"
+        path = self._temporary("")
+        for size in (1024 * 1024 - 1, 1024 * 1024, 1024 * 1024 + 1):
+            with self.subTest(size=size):
+                raw = prefix + b"\n" * (size - len(prefix))
+                path.write_bytes(raw)
+                proc = subprocess.run(
+                    [sys.executable, str(SCRIPT), "--input", str(path)],
+                    capture_output=True, text=True, check=False, timeout=10,
+                )
+                if size > 1024 * 1024:
+                    self.assertEqual(proc.returncode, 1)
+                    self.assertEqual(proc.stdout, "")
+                    self.assertEqual(proc.stderr, "Data validation failed: ValueError\n")
+                else:
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    self.assertEqual(proc.stderr, "")
+                    self.assertEqual(json.loads(proc.stdout), {
+                        "rows": 1, "totals": {"A": 1}, "grand_total": 1,
+                    })
+                self.assertEqual(path.read_bytes(), raw)
+
+    def test_bom_and_csv_newline_variants_remain_supported(self):
+        path = self._temporary("")
+        for ending in (b"\n", b"\r\n", b"\r"):
+            with self.subTest(ending=ending):
+                path.write_bytes(b"\xef\xbb\xbf" + ending.join((
+                    b"date,site,count", b'"2026-01-01","A","12"', b"",
+                )))
+                self.assertEqual(analysis.summarize(path), {
+                    "rows": 1, "totals": {"A": 12}, "grand_total": 12,
+                })
+
     def test_empty_data_rejected(self):
         with self.assertRaisesRegex(ValueError, "No data"):
             analysis.summarize(self._temporary("date,site,count\n"))

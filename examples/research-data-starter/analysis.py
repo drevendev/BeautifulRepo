@@ -7,10 +7,12 @@ from __future__ import annotations
 import argparse
 import csv
 from datetime import date
+import io
 import json
 from pathlib import Path
 import re
 
+MAX_INPUT_BYTES = 1024 * 1024
 EXPECTED_COLUMNS = ["date", "site", "count"]
 DEFAULT_INPUT = Path(__file__).resolve().parent / "data" / "observations.csv"
 
@@ -20,7 +22,12 @@ def summarize(path: Path) -> dict:
     totals: dict[str, int] = {}
     seen: set[tuple[str, str]] = set()
     rows = 0
-    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+    # Read a bounded byte snapshot before decoding or accumulating keys.
+    with path.open("rb") as source:
+        content = source.read(MAX_INPUT_BYTES + 1)
+    if len(content) > MAX_INPUT_BYTES:
+        raise ValueError("CSV input exceeds the documented read limit")
+    with io.StringIO(content.decode("utf-8-sig"), newline="") as handle:
         reader = csv.DictReader(handle, strict=True)
         if reader.fieldnames != EXPECTED_COLUMNS:
             raise ValueError(f"Expected exact CSV columns: {','.join(EXPECTED_COLUMNS)}")
