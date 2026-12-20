@@ -65,6 +65,14 @@ or their aggregate. If that happens, the command exits 1 with the same generic
 `Data validation failed: ValueError` diagnostic and no partial JSON. The tool
 does not change the interpreter's limit.
 
+The example accepts at most **1 MiB (1,048,576 bytes)** of CSV input, including
+an optional UTF-8 BOM and line endings. Larger input exits 1 with
+`Data validation failed: ValueError` on stderr and no stdout. The cap is checked
+before decoding or aggregating; it is a teaching-tool budget, not a general
+research dataset limit. Blank lines are ignored by the CSV reader but count
+toward the byte budget. This is not a sandbox against hostile special files
+or concurrent modifications.
+
 The result is a toy sum, not research replication, scientific validation,
 privacy certification or evidence that any external data was collected. The
 sample does not have a DOI, public archive deposit or paper citation.
