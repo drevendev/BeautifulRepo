@@ -352,6 +352,33 @@ class CheckerWrapperTests(unittest.TestCase):
                 self.assertEqual(result["exit_code"], 2)
                 self.assertNotIn("evidence", result)
 
+    def test_bundle_envelope_requires_exact_integer_fields_and_one_checker(self):
+        for code in (0, 1):
+            for update in (
+                    {"schema_version": True},
+                    {"schema_version": 1.0},
+                    {"exit_code": bool(code)},
+                    {"exit_code": float(code)},
+                    {"checks": []},
+                    {"checks": {}},
+                    {"checks": {"markdown_links": None}},
+                    {"extra_checker": True}):
+                with self.subTest(code=code, update=update):
+                    payload = json.loads(self.response("markdown_links", code).stdout)
+                    record = payload["checks"]["markdown_links"]
+                    record["exit_code"] = code
+                    record["diagnostics"] = record["diagnostics"] if code else []
+                    if "extra_checker" in update:
+                        payload["checks"]["html_navigation"] = dict(record)
+                    else:
+                        payload.update(update)
+                    with mock.patch.object(adapter, "_bounded_run", return_value=(
+                            code, json.dumps(payload).encode(), None)):
+                        result = adapter.run_check(self.root, "check_documentation_links")
+                    self.assertEqual(result["state"], "incomplete")
+                    self.assertEqual(result["exit_code"], 2)
+                    self.assertNotIn("evidence", result)
+
     def test_link_evidence_requires_consistent_diagnostics_and_coverage(self):
         for tool, key in (
                 ("check_documentation_links", "markdown_links"),
