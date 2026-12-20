@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Bound the synthetic research-data starter to 1 MiB of local CSV input before
+  decoding or aggregation, with byte-boundary and newline/BOM regressions.
+  Oversized inputs produce no partial report.
+
 - Allow Pocket Board to select an available local preview port with `--port 0`.
   Print the bound port instead of the requested port; the default and loopback
   binding remain unchanged.
