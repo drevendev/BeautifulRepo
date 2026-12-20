@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Allow Pocket Board to select an available local preview port with `--port 0`.
+  Print the bound port instead of the requested port; the default and loopback
+  binding remain unchanged.
+
 - Add a committed README size and entry-point inventory recipe, distinguishing
   GitHub's documented rendering limit from the offline audit read bound and
   locally measured UTF-8 blob sizes.
