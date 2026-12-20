@@ -193,10 +193,11 @@ def application(environ: dict, start_response):
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Serve a fictional task board locally for demonstration")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--port", type=int, default=8000,
+                        help="local port (0 selects an available port)")
     options = parser.parse_args(argv)
-    if not 1 <= options.port <= 65535:
-        parser.error("port must be between 1 and 65535")
+    if not 0 <= options.port <= 65535:
+        parser.error("port must be between 0 and 65535")
     try:
         read_sample()
         read_stylesheet()
@@ -211,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
               file=sys.stderr)
         return 1
     with server:
-        print(f"Local preview: http://127.0.0.1:{options.port}/", flush=True)
+        print(f"Local preview: http://127.0.0.1:{server.server_port}/", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
