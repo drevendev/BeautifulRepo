@@ -226,6 +226,7 @@ class ApplicationStarterTests(unittest.TestCase):
         with (patch.object(board, "make_server") as factory,
               redirect_stdout(stdout), redirect_stderr(stderr)):
             server = factory.return_value
+            server.server_port = 8765
             server.serve_forever.side_effect = KeyboardInterrupt
             self.assertEqual(board.main(["--port", "8765"]), 0)
         factory.assert_called_once_with("127.0.0.1", 8765, board.application)
@@ -233,6 +234,34 @@ class ApplicationStarterTests(unittest.TestCase):
         server.__exit__.assert_called_once()
         self.assertEqual(stdout.getvalue(), "Local preview: http://127.0.0.1:8765/\n")
         self.assertEqual(stderr.getvalue(), "")
+
+    def test_startup_reports_actual_os_assigned_port(self):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        assigned = []
+
+        def bind(host, port, application):
+            self.assertEqual((host, port), ("127.0.0.1", 0))
+            server = make_server(host, port, application)
+            assigned.append(server.server_port)
+            server.serve_forever = lambda: None
+            return server
+
+        with (patch.object(board, "make_server", side_effect=bind),
+              redirect_stdout(stdout), redirect_stderr(stderr)):
+            self.assertEqual(board.main(["--port", "0"]), 0)
+        self.assertEqual(len(assigned), 1)
+        self.assertTrue(1 <= assigned[0] <= 65535)
+        self.assertEqual(stdout.getvalue(), f"Local preview: http://127.0.0.1:{assigned[0]}/\n")
+        self.assertEqual(stderr.getvalue(), "")
+
+    def test_startup_rejects_out_of_range_ports_before_listening(self):
+        for port in ("-1", "65536"):
+            with self.subTest(port=port):
+                with (patch.object(board, "make_server") as factory,
+                      redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error):
+                    board.main(["--port", port])
+                self.assertEqual(error.exception.code, 2)
+                factory.assert_not_called()
 
     def test_readiness_rejects_unicode_surrogate_fixture(self):
         # JSON can contain escaped lone surrogates even though UTF-8 HTML cannot.
