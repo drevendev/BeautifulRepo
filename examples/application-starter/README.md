@@ -42,6 +42,10 @@ from `/style.css` and 503 from `/health` during a running preview. Valid CSS byt
 are served unchanged; this checks encoding, not CSS grammar or visual rendering.
 The original fixture and stylesheet are not changed. If the listener cannot be opened, it reports the
 local port and exits 1; check availability or choose another local port.
+If port 8000 is occupied, use `python app.py --port 0` to let the operating
+system select an available port on loopback. Open the **actual URL printed by
+the program**, not port 0 or the default URL. The chosen port may change each
+run; no separate free-port probe is needed.
 The server listens only on `127.0.0.1`; do not expose it on a public interface
 or reverse proxy. These startup checks do not replace the live /health route.
 
