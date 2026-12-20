@@ -335,9 +335,16 @@ def run_check(root: Path, tool_name: str, profile: str = "public", *,
         return failed("checker exited unexpectedly")
     try:
         result = json.loads(output.decode("utf-8"))
-        record = result["checks"][check]
-        if (result["schema_version"] != 1
+        if (not isinstance(result, dict)
+                or type(result.get("schema_version")) is not int
+                or result["schema_version"] != 1
+                or type(result.get("exit_code")) is not int
                 or result["exit_code"] != return_code
+                or not isinstance(result.get("checks"), dict)
+                or set(result["checks"]) != {check}):
+            raise ValueError("unexpected bundle schema")
+        record = result["checks"][check]
+        if (not isinstance(record, dict)
                 or record["state"] not in ("complete", "incomplete")
                 or type(record.get("exit_code")) not in (int, type(None))):
             raise ValueError("unexpected checker schema")
