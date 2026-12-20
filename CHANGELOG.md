@@ -1697,6 +1697,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Reject non-integer schema versions and exit codes, and unexpected checker
+  inventories, in the experimental MCP adapter's single-check responses.
+  Malformed evidence remains incomplete rather than a completed audit.
+
 - Treat Markdown read and UTF-8 decoding failures, including required section
   anchor targets, as incomplete evidence in the combined audit (exit 2).
   Keep standalone diagnostics and ordinary broken-link findings unchanged.
