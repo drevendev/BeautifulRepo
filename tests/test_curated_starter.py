@@ -121,6 +121,30 @@ class CuratedCollectionTests(unittest.TestCase):
         self.assertIn("invalid choice", invalid_arg.stderr)
         self.assertEqual((EXAMPLE / "items.json").read_bytes(), self.original)
 
+    def test_abbreviated_long_options_are_argument_errors(self):
+        for args in (
+            ("--forma", "json"),
+            ("--fail-on-stal",),
+            ("--max-age", "90"),
+            ("--as-o", "2026-10-17"),
+        ):
+            with self.subTest(args=args):
+                result = self.cli(*args)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("unrecognized arguments", result.stderr)
+
+    def test_explicit_custom_data_option_with_space_in_path(self):
+        path = self.fixture(self.sample).with_name("custom collection.json")
+        path.write_text(json.dumps(self.sample), encoding="utf-8")
+        result = self.cli("--data=" + str(path), "--as-of", "2026-10-17",
+                          "--format", "json", "--max-age-days", "90")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        output = json.loads(result.stdout)
+        self.assertEqual(output["max_age_days"], 90)
+        self.assertEqual(len(output["entries"]), 3)
+        self.assertEqual(output["review_due"], 0)
+
     def test_duplicate_url_or_id_is_rejected(self):
         item = self.sample["entries"][0].copy()
         self.sample["entries"].append(item)
