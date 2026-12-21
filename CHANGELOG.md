@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Test the Pocket Board README launch command in a real child process, follow
+  its announced loopback URL, and verify a missing-fixture startup failure.
+  Document the focused test route and the limits of local HTTP evidence.
+
 - Extend case-study snapshot preflights to flag assume-unchanged and skip-worktree
   index entries before comparing audit evidence. Include a synthetic Linux trial
   showing why clean Git status alone is not sufficient.
