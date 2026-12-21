@@ -113,6 +113,13 @@ check_snapshot() (
     printf '%s\n' 'INCONCLUSIVE: wrong checkout root or revision.' >&2
     exit 2
   fi
+  index=$(git --no-optional-locks -C "$snapshot" ls-files -v) || exit 2
+  if printf '%s\n' "$index" | LC_ALL=C grep -q '^[a-zS] '; then
+    printf '%s\n' 'REVIEW: Git reports assume-unchanged or skip-worktree entries.'
+    exit 1
+  else
+    [ "$?" -eq 1 ] || exit 2
+  fi
   state=$(git --no-optional-locks -C "$snapshot" status --porcelain=v1 \
     --untracked-files=all --ignored=matching --ignore-submodules=none) || exit 2
   if [ -n "$state" ]; then
@@ -125,14 +132,20 @@ check_snapshot() (
 check_snapshot '/absolute/path/to/target-snapshot' 'EXPECTED_FULL_COMMIT_SHA'
 ~~~
 
-Exit 0 means Git reported no local entries at the expected checkout root
-and revision; exit 1 means inspect the local entries privately, and exit 2
-means the preflight could not establish the requested comparison. Do not
+Exit 0 means Git reported no local entries or screened index flags at the
+expected checkout root and revision; exit 1 means inspect the local entries
+or flags privately, and exit 2 means the preflight could not establish the
+requested comparison. Do not
 continue after 1 or 2 as if the snapshot were clean. Prefer a new disposable
 checkout over deleting or resetting a user's local files. The function does
 not print the status listing; Git errors on stderr may still contain paths.
 `--no-optional-locks` avoids the optional index refresh performed by status.
-See [Git status](https://git-scm.com/docs/git-status) (reviewed 2026-12-14).
+See [Git status](https://git-scm.com/docs/git-status) (reviewed 2026-12-14)
+and [Git ls-files](https://git-scm.com/docs/git-ls-files) (reviewed 2026-12-21).
+The index screen uses `-v`: lowercase status tags indicate assume-unchanged,
+and `S` or `s` indicates skip-worktree. The shell variant uses Git's default
+quoted filename output (not `-z`), so embedded newlines do not become extra
+status records. Neither variant prints the index listing.
 
 A synthetic Git 2.47.3 trial observed a clear status with the committed
 fixture alone, a default status with no output after adding an ignored
@@ -142,10 +155,12 @@ edit; an incorrect revision, nested directory or nonrepository returned 2.
 Removing the synthetic changes restored exit 0.
 
 This is a screening check, not a byte-for-byte inventory, a sandbox or proof
-of a complete checkout. Sparse checkout, skip-worktree and assume-unchanged
-index flags, checkout filters, ignored contents inside submodules, missing
-submodule material and concurrent edits can limit what Git reports. Do not
-use those checkout modes for this simple comparison; verify required
+of a complete checkout. The index screen detects reported skip-worktree and assume-unchanged flags,
+but does not establish that sparse checkout is disabled, that all bytes match
+Git objects, or that submodules are complete. Checkout filters, ignored
+contents inside submodules, missing submodule material and concurrent edits
+can limit what Git reports. Do not use sparse checkout or manual index flags
+for this simple comparison; verify required
 submodules, LFS objects and other setup separately. Git can use configured
 filters or helpers; run it only in a reviewed local Git environment. This
 does not run a target's demo or establish first-user success.
@@ -157,7 +172,8 @@ can omit tracked files without reporting them as deletions. GitHub's
 [README precedence](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)
 prefers a README in `.github` over the root README (both sources reviewed
 2026-12-15). A sparse worktree can therefore hide the higher-priority
-introduction even when the preflight above prints CLEAR.
+introduction even when the status command alone reports no local entries.
+The updated preflight also screens the index flags.
 
 Reproduce this with Git and a POSIX shell in a **new empty disposable
 directory** only. The sparse-checkout commands change the working tree;
@@ -259,6 +275,10 @@ def main():
         if inside != b'true' or prefix or actual != expected:
             print('INCONCLUSIVE: wrong checkout root or revision.')
             return 2
+        index = git('ls-files', '-v', '-z')
+        if any(entry[:1] == b'S' or entry[:1].islower() for entry in index.split(b'\0')):
+            print('REVIEW: Git reports assume-unchanged or skip-worktree entries.')
+            return 1
         state = git('status', '--porcelain=v1', '--untracked-files=all',
                     '--ignored=matching', '--ignore-submodules=none')
     except (OSError, subprocess.SubprocessError, UnicodeError):
@@ -290,6 +310,29 @@ expected exits matched, and no fixture paths or status filenames appeared in
 the captured diagnostics. The PowerShell invocation and Windows behavior
 have **not** been executed; portability here describes the implementation,
 not an observed Windows PASS.
+
+**Index-flag screening trial, 2026-12-21 (Linux, Git 2.47.3,
+Python 3.13.5):** both updated preflight variants returned the expected
+status in six synthetic scenarios:
+
+| Disposable checkout state | Status alone | Both preflights |
+| --- | --- | --- |
+| Clean, including a tracked filename containing a newline | clean | 0 |
+| Edited README marked assume-unchanged | clean | 1 |
+| Same edit after clearing the flag | dirty | 1 |
+| Missing README marked skip-worktree | clean | 1 |
+| Restored file and cleared flag | clean | 0 |
+| Both index flags on the same restored file | clean | 1 |
+
+The fixture path contained spaces; neither variant printed the checkout
+path or README filename. This trial deliberately changed flags only in a
+disposable synthetic repository, not a real target. Do not clear flags or
+restore files in an existing user checkout to force a CLEAR result; use a
+separate full snapshot. The check is an additional screen, not proof of
+byte equality, recursive submodule coverage, or browser behavior. Windows
+and macOS were not exercised in this trial. See
+[Git update-index](https://git-scm.com/docs/git-update-index) for the
+distinction between the two flags (reviewed 2026-12-21).
 
 ### Capture the audit results
 
