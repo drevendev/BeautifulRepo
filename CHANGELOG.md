@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Extend case-study snapshot preflights to flag assume-unchanged and skip-worktree
+  index entries before comparing audit evidence. Include a synthetic Linux trial
+  showing why clean Git status alone is not sufficient.
+
 - Document the curated starter's custom input and fixed-date report route;
   reject abbreviated long options rather than silently accepting CLI typos,
   with regressions for argument errors and a custom file path.
