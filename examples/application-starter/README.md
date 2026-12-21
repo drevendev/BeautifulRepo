@@ -68,14 +68,45 @@ example files can also be explored without a package installation.
 
 ## What is and isn't checked
 
-Most tests invoke the WSGI handler directly. One additional integration test
-opens an ephemeral `127.0.0.1` listener and verifies real HTTP responses for
-the task board, stylesheet and health endpoint without external network access.
+Most tests invoke the WSGI handler directly. A socket-level integration test
+opens an ephemeral `127.0.0.1` listener, while a separate child-process test
+starts the documented CLI and follows the URL it actually prints. Both check
+real HTTP responses without external network access.
 The suite checks route/filter responses, predictable summaries, unsafe sample-data
 rejection, escaping, generic missing-asset error responses, basic security headers, failure-aware local readiness checks
 and no writes to the input fixture.
 This does **not** validate screen-reader interoperability, visual contrast on every
 display, browser support, WSGI server hardening or real production traffic.
+
+### Reproduce the first-success command without a browser
+
+From the repository root, run the focused
+[CLI integration tests](../../tests/test_application_cli.py):
+
+```bash
+python -m unittest discover -s tests -p test_application_cli.py -v
+```
+
+This starts `python app.py --port 0` from the example directory using the
+current Python interpreter, reads the announced loopback URL and makes
+requests to it. It checks the unfiltered and Open summaries, stylesheet
+bytes, readiness response and a rejected filter (HTTP 400). It also
+checks that the task data and stylesheet bytes have not changed. The
+child process is stopped even on failure. A second test copies the example
+script and stylesheet into a temporary directory without the task data:
+the command must exit 1, with no preview URL and a clear error.
+
+**Observed 2026-12-21:** both focused tests passed on Linux with Python
+3.13.5. The three example files were reconstructed from
+[BeautifulRepo commit `037415d`](https://github.com/drevendev/BeautifulRepo/tree/037415db777e505fdf38b5ecd17dd55d6d112eec/examples/application-starter)
+and their Git blob IDs matched the source. This was an actual local
+process and HTTP test, not a full clean clone, full repository test suite,
+browser interaction, Ctrl+C lifecycle test or Windows/macOS result.
+A successful response is not a measure of visual usability.
+
+For your own application, test the actual documented launch command as
+well as the handler. A mocked bind or an in-process handler test alone
+does not establish that a reader can follow the printed URL.
 
 ### Rendered keyboard, contrast and reflow check (2026-10-23)
 
