@@ -152,7 +152,7 @@ def markdown(result: dict) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Audit a curated collection offline")
+    parser = argparse.ArgumentParser(description="Audit a curated collection offline", allow_abbrev=False)
     parser.add_argument("--data", type=Path, default=SAMPLE)
     parser.add_argument("--as-of", default=date.today().isoformat(), help="YYYY-MM-DD")
     parser.add_argument("--max-age-days", type=int, default=180)

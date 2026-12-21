@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Document the curated starter's custom input and fixed-date report route;
+  reject abbreviated long options rather than silently accepting CLI typos,
+  with regressions for argument errors and a custom file path.
+
 - Bound the synthetic research-data starter to 1 MiB of local CSV input before
   decoding or aggregation, with byte-boundary and newline/BOM regressions.
   Oversized inputs produce no partial report.
