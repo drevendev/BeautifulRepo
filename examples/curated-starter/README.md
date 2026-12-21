@@ -55,6 +55,15 @@ error. Inspect the streams as well as the exit status before acting on a report.
 
 ## Input contract
 
+To check your own collection, copy `items.json` and pass the new file with
+`--data="my collection.json"` (one option value, quoted for a path with spaces).
+Use a fixed `--as-of` date for comparable saved reports; the default is the
+local calendar date. Long options must be spelled in full: for example,
+`--forma json` and `--fail-on-stal` are argument errors (exit 2, no report),
+not aliases. This avoids silently accepting typos or changing their meaning
+when another option is added. See Python's
+[`allow_abbrev` documentation](https://docs.python.org/3.11/library/argparse.html#allow-abbrev).
+
 The root object has exactly `title`, `scope` and `entries`. Each of 1–50 entries
 contains `id`, `title`, `url`, `category`, `why`, `use_when`, `limitation` and
 `verified_on`. The [sample](items.json) is the smallest useful schema reference;
