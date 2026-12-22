@@ -196,9 +196,35 @@ universal merge requirement. Unchanged coverage is only a comparison of
 the recorded document roles and file selection, not proof of equivalent
 content, an identical auditor revision or a valid measurement.
 
+## Optional: require successful reads of selected documents
+
+Two reports can have identical coverage and still omit the same unreadable
+README. A coverage-change check alone cannot catch that situation. The text
+and Markdown reports now identify selected-but-unread roles for each snapshot
+without disclosing paths. JSON adds ordered `unread_document_roles_before`
+and `unread_document_roles_after` lists inside `coverage_details`.
+
+~~~sh
+python -I tools/audit_delta.py before.json after.json --format markdown --fail-on-unread-documents
+~~~
+
+This optional signal exits 1 if either report selected a document but did
+not record a successful read, even when coverage and counts are unchanged.
+A role with no selected document is not an unread document: missing README,
+license and contribution surfaces remain the audit's separate findings.
+For example, two reports selecting README but listing no inspected files
+produce both unread notices and exit 1 with this option; an intentionally
+absent contribution document does not trigger it. An empty role list is not
+proof that every needed document exists.
+
+The flag composes with the two earlier optional signals using OR, leaves
+the full comparison on stdout, and preserves exit 2 for invalid evidence.
+It is an Unreleased CLI option, not a new merge gate or a claim that the
+reported reads were authentic.
+
 ## Preserve the comparison and its exit status in CI
 
-The two optional signals are available in **Unreleased** source, not the
+The optional signals are available in **Unreleased** source, not the
 v0.2.0 Action. Start with report-only runs; inspect typical changes before
 choosing a regression policy. Use the same reviewed, pinned auditor for both
 reports, separate from the target PR checkout. Do not execute a PR-controlled
@@ -261,8 +287,9 @@ not a race-resistant sandbox or a guarantee for unusual filesystem features. It 
 run target code, contact a network, modify inputs, discover repositories or
 include input document paths/messages in its output. Exit code **0** means
 structurally comparable reports with no triggered optional signal,
-not an improvement; **1** means an opted-in rule-count increase or coverage
-change signal was triggered; **2** means invalid or unreadable evidence or arguments. It is not a content or security scanner, visual test,
+not an improvement; **1** means an opted-in rule-count increase, coverage
+change or selected-but-unread document signal was triggered; **2** means
+invalid or unreadable evidence or arguments. It is not a content or security scanner, visual test,
 accessibility certification, release signal or ranking system. Reports
 themselves may contain relative filenames and metadata: review them before
 sharing, especially for private repositories.
