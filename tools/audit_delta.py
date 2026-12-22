@@ -106,6 +106,13 @@ def load_report(filename: str, label: str) -> dict:
     return data
 
 
+def unread_document_roles(report: dict) -> list[str]:
+    """List selected roles without a successful read; absent roles are not unread."""
+    return [role for role in ("readme", "license", "contributing")
+            if report["documents"][role] is not None
+            and report["documents"][role] not in report["read_files"]]
+
+
 def compare(before: dict, after: dict) -> dict:
     first, second = before.get("profile", "public"), after.get("profile", "public")
     if first != second:
@@ -127,6 +134,8 @@ def compare(before: dict, after: dict) -> dict:
         "read_files_changed": files_changed,
         "read_file_count_before": len(before["read_files"]),
         "read_file_count_after": len(after["read_files"]),
+        "unread_document_roles_before": unread_document_roles(before),
+        "unread_document_roles_after": unread_document_roles(after),
     }
     return {"schema_version": 1, "audit_schema_version": 1, "profile": first,
             "coverage_changed": bool(changed_roles or files_changed),
@@ -134,6 +143,11 @@ def compare(before: dict, after: dict) -> dict:
             "before": {level: before["summary"][level] for level in SEVERITIES},
             "after": {level: after["summary"][level] for level in SEVERITIES},
             "changes": changes}
+
+
+def unread_document_lines(details: dict) -> list[str]:
+    return [f"Selected but unread ({side}): " + ", ".join(details[f"unread_document_roles_{side}"])
+            for side in ("before", "after") if details[f"unread_document_roles_{side}"]]
 
 
 def render_text(delta: dict) -> str:
@@ -147,6 +161,7 @@ def render_text(delta: dict) -> str:
         if details["read_files_changed"]:
             lines.append(f"Inspected-file selection changed: {details['read_file_count_before']} -> "
                          f"{details['read_file_count_after']} entries (paths withheld).")
+    lines.extend(unread_document_lines(delta["coverage_details"]))
     for level in SEVERITIES:
         lines.append(f"{level.capitalize()}: {delta['before'][level]} -> {delta['after'][level]}")
     if not delta["changes"]:
@@ -180,6 +195,7 @@ def render_markdown(delta: dict) -> str:
                 f"Inspected-file selection: {details['read_file_count_before']} -> "
                 f"{details['read_file_count_after']} entries (paths withheld)."
             )
+    lines.extend(unread_document_lines(details))
     lines.extend(["", "| Severity | Before | After | Delta |", "| --- | ---: | ---: | ---: |"])
     for level in SEVERITIES:
         before, after = delta["before"][level], delta["after"][level]
@@ -221,6 +237,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="exit 1 for any increased rule count at or above this severity")
     parser.add_argument("--fail-on-coverage-change", action="store_true",
                         help="exit 1 when audited document roles or inspected files change")
+    parser.add_argument("--fail-on-unread-documents", action="store_true",
+                        help="exit 1 for selected but unread documents in either report")
     args = parser.parse_args(argv)
     try:
         result = compare(load_report(args.before, "before"), load_report(args.after, "after"))
@@ -233,8 +251,10 @@ def main(argv: list[str] | None = None) -> int:
         print(render_markdown(result), end="")
     else:
         print(render_text(result), end="")
+    unread = bool(unread_document_lines(result["coverage_details"]))
     return int(has_increase(result, args.fail_on_increase) or
-               (args.fail_on_coverage_change and result["coverage_changed"]))
+               (args.fail_on_coverage_change and result["coverage_changed"]) or
+               (args.fail_on_unread_documents and unread))
 
 
 if __name__ == "__main__":

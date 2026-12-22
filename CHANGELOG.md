@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Report selected-but-unread document roles on both sides of an audit delta,
+  even when coverage is unchanged. Add an opt-in exit-1 signal for incomplete
+  reads, with no change to default exit behavior.
+
 - Reject contradictory document coverage in audit-delta evidence, including
   duplicate or unselected inspected-file entries and invalid selected roles.
   Selected but unread documents remain valid evidence of incomplete coverage.

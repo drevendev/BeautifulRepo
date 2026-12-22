@@ -273,6 +273,74 @@ class AuditDeltaTests(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertTrue(json.loads(result.stdout)["coverage_changed"])
 
+    def test_unread_document_signal_reports_both_sides_even_with_unchanged_coverage(self):
+        partial = report(read_files=[])
+        partial["documents"]["license"] = "private/COPYING.md"
+        partial["read_files"] = ["private/COPYING.md"]
+        complete = report()
+        absent = report(read_files=[])
+        absent["documents"]["readme"] = None
+        for before, after, before_roles, after_roles in (
+            (partial, partial, ["readme"], ["readme"]),
+            (partial, complete, ["readme"], []),
+            (complete, partial, [], ["readme"]),
+            (complete, complete, [], []),
+            (absent, absent, [], []),
+        ):
+            for output_format in ("text", "json", "markdown"):
+                with self.subTest(before=before_roles, after=after_roles, format=output_format):
+                    baseline = self.run_cli(before, after, "--format", output_format)
+                    guarded = self.run_cli(before, after, "--format", output_format,
+                                           "--fail-on-unread-documents")
+                    self.assertEqual(0, baseline.returncode, baseline.stderr)
+                    self.assertEqual(int(bool(before_roles or after_roles)), guarded.returncode,
+                                     guarded.stderr)
+                    self.assertEqual(baseline.stdout, guarded.stdout)
+                    self.assertEqual("", guarded.stderr)
+                    self.assertNotIn("private/COPYING.md", guarded.stdout)
+                    self.assertNotIn("README.md", guarded.stdout)
+                    if output_format == "json":
+                        data = json.loads(guarded.stdout)
+                        self.assertEqual(before_roles,
+                                         data["coverage_details"]["unread_document_roles_before"])
+                        self.assertEqual(after_roles,
+                                         data["coverage_details"]["unread_document_roles_after"])
+                        if before is after:
+                            self.assertFalse(data["coverage_changed"])
+                    else:
+                        for side, roles in (("before", before_roles), ("after", after_roles)):
+                            notice = f"Selected but unread ({side}):"
+                            if roles:
+                                self.assertIn(notice + " " + ", ".join(roles), guarded.stdout)
+                            else:
+                                self.assertNotIn(notice, guarded.stdout)
+
+    def test_unread_document_signal_composes_and_keeps_invalid_exit(self):
+        complete = report()
+        partial = report(read_files=[])
+        multi = report(read_files=[])
+        multi["documents"]["license"] = "LICENSE.md"
+        multi["documents"]["contributing"] = "CONTRIBUTING.md"
+        options = ("--format", "json", "--fail-on-unread-documents",
+                   "--fail-on-coverage-change", "--fail-on-increase", "warning")
+        for before, after, expected in (
+            (complete, complete, 0), (partial, partial, 1),
+            (complete, report(finding("readme.placeholder")), 1),
+            (multi, multi, 1),
+        ):
+            with self.subTest(before=before, after=after):
+                result = self.run_cli(before, after, *options)
+                self.assertEqual(expected, result.returncode, result.stderr)
+                if before is multi:
+                    self.assertEqual(["readme", "license", "contributing"],
+                                     json.loads(result.stdout)["coverage_details"]
+                                     ["unread_document_roles_before"])
+        invalid = report(read_files=["private/unselected.md"])
+        result = self.run_cli(invalid, partial, *options)
+        self.assertEqual(2, result.returncode, result.stderr)
+        self.assertEqual("", result.stdout)
+        self.assertNotIn("private/unselected.md", result.stderr)
+
     def test_duplicate_json_keys_and_oversize_rejected(self):
         self.before.write_text('{"schema_version":1,"schema_version":1}', encoding="utf-8")
         self.after.write_text(json.dumps(report()), encoding="utf-8")
