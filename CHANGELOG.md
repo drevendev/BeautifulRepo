@@ -1725,6 +1725,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Show the UTF-8 BOM state of both README preview inputs even when visible
+  text also changes; keep the exact original byte hashes and read-only behavior.
+
 - Reject non-integer schema versions and exit codes, and unexpected checker
   inventories, in the experimental MCP adapter's single-check responses.
   Malformed evidence remains incomplete rather than a completed audit.

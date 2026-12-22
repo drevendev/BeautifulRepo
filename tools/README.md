@@ -435,7 +435,10 @@ invisible U+200B (zero-width space), U+2060 (word joiner) or embedded
 U+FEFF characters that could conceal a change in a terminal diff. This
 intentionally rejects those characters even when their use was benign;
 U+200C/U+200D script-shaping joiners remain supported. Ordinary CRLF
-and non-ASCII scripts are supported. It reports line-ending differences.
+and non-ASCII scripts are supported. It reports line-ending differences and
+whether a leading UTF-8 byte-order mark (BOM) is present in each input, even
+when the same proposal also changes visible text. Review this byte metadata
+alongside the text diff and hashes before approving the exact proposal.
 Exit code 0 means a
 comparison was produced, **not**
 that the proposed README is correct or authorized. Review the diff for private
