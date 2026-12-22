@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Reject contradictory document coverage in audit-delta evidence, including
+  duplicate or unselected inspected-file entries and invalid selected roles.
+  Selected but unread documents remain valid evidence of incomplete coverage.
+
 - Test the Pocket Board README launch command in a real child process, follow
   its announced loopback URL, and verify a missing-fixture startup failure.
   Document the focused test route and the limits of local HTTP evidence.
