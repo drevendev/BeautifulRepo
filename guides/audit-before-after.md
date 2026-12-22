@@ -251,7 +251,12 @@ reads at most **1 MiB per report** and 4,096 findings, rejects
 symlinked lexical parent paths, detected Windows reparse points, nonregular
 reports, duplicate JSON object keys, non-standard numeric literals (`NaN`,
 `Infinity`, `-Infinity`), contradictory summary counts,
-unsupported profiles and mismatched profiles. This path check is a preflight,
+unsupported profiles and mismatched profiles. Selected document paths must be
+nonempty and distinct; inspected files must be a unique subset of those paths.
+A selected but unreadable document may legitimately be absent from the
+inspected-file list. Contradictory coverage exits 2 without a partial comparison
+or filenames in the diagnostic. This checks internal consistency, not report
+authenticity. This path check is a preflight,
 not a race-resistant sandbox or a guarantee for unusual filesystem features. It does not invoke Git,
 run target code, contact a network, modify inputs, discover repositories or
 include input document paths/messages in its output. Exit code **0** means

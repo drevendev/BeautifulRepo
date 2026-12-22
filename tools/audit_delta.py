@@ -90,10 +90,16 @@ def load_report(filename: str, label: str) -> dict:
         raise ReportError(f"{label}: summary does not match findings.")
     documents, read_files = data.get("documents"), data.get("read_files")
     if (not isinstance(documents, dict) or set(documents) != {"readme", "license", "contributing"}
-            or any(value is not None and not isinstance(value, str) for value in documents.values())
+            or any(value is not None and (not isinstance(value, str) or not value)
+                   for value in documents.values())
             or not isinstance(read_files, list) or len(read_files) > 16
             or any(not isinstance(value, str) or not value for value in read_files)):
         raise ReportError(f"{label}: missing or invalid audited-document coverage.")
+    selected_paths = [value for value in documents.values() if value is not None]
+    if (len(set(selected_paths)) != len(selected_paths)
+            or len(set(read_files)) != len(read_files)
+            or not set(read_files).issubset(selected_paths)):
+        raise ReportError(f"{label}: contradictory audited-document coverage.")
     profile = data.get("profile", "public")
     if profile not in ("public", "internal", "private"):
         raise ReportError(f"{label}: unsupported audit profile.")

@@ -121,18 +121,19 @@ class AuditDeltaTests(unittest.TestCase):
 
     def test_equal_count_file_switch_is_reported_without_names(self):
         before = report(read_files=["README.md"])
-        after = report(read_files=["INDEX.md"])
+        after = report(read_files=["LICENSE.md"])
+        before["documents"]["license"] = after["documents"]["license"] = "LICENSE.md"
         result = self.run_cli(before, after)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn("Coverage changed: YES", result.stdout)
         self.assertIn("Inspected-file selection changed: 1 -> 1 entries", result.stdout)
-        self.assertNotIn("INDEX.md", result.stdout)
+        self.assertNotIn("LICENSE.md", result.stdout)
         self.assertNotIn("README.md", result.stdout)
 
 
     def test_markdown_is_copyable_and_hides_source_paths(self):
         old = report(finding("readme.placeholder"), finding("readme.placeholder"))
-        new = report(finding("readme.placeholder"), read_files=["INDEX.md", "LICENSE.md"])
+        new = report(finding("readme.placeholder"), read_files=["README.md", "LICENSE.md"])
         new["documents"]["license"] = "LICENSE.md"
         result = self.run_cli(old, new, "--format", "markdown")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -145,7 +146,6 @@ class AuditDeltaTests(unittest.TestCase):
         self.assertIn("| readme.placeholder | warning | 2 | 1 | -1 |", result.stdout)
         self.assertIn("does not prove a repaired experience", result.stdout)
         self.assertNotIn("README.md", result.stdout)
-        self.assertNotIn("INDEX.md", result.stdout)
         self.assertNotIn("LICENSE.md", result.stdout)
 
     def test_markdown_unchanged_and_profile_mismatch(self):
@@ -202,8 +202,10 @@ class AuditDeltaTests(unittest.TestCase):
         old = report()
         changed_role = report()
         changed_role["documents"]["license"] = "COPYING.md"
+        changed_readme = report(read_files=["docs/README.md"])
+        changed_readme["documents"]["readme"] = "docs/README.md"
         for new, expected in ((report(), 0), (changed_role, 1),
-                              (report(read_files=["INDEX.md"]), 1),
+                              (changed_readme, 1),
                               (report(read_files=[]), 1)):
             for output_format in ("text", "json", "markdown"):
                 with self.subTest(new=new, output_format=output_format):
@@ -246,6 +248,30 @@ class AuditDeltaTests(unittest.TestCase):
                 result = self.run_cli(case, report())
                 self.assertEqual(2, result.returncode)
                 self.assertEqual("", result.stdout)
+
+    def test_contradictory_coverage_rejected_in_either_report(self):
+        duplicate = report(read_files=["README.md", "README.md"])
+        unselected = report(read_files=["private/unselected.md"])
+        empty_role = report()
+        empty_role["documents"]["license"] = ""
+        duplicate_role = report()
+        duplicate_role["documents"]["contributing"] = "README.md"
+        for case in (duplicate, unselected, empty_role, duplicate_role):
+            for before, after in ((case, report()), (report(), case)):
+                with self.subTest(case=case, before=before):
+                    result = self.run_cli(before, after, "--format", "json")
+                    self.assertEqual(2, result.returncode, result.stderr)
+                    self.assertEqual("", result.stdout)
+                    self.assertIn("audited-document coverage", result.stderr)
+                    self.assertNotIn("private/unselected.md", result.stderr)
+                    self.assertNotIn("README.md", result.stderr)
+
+    def test_selected_but_unread_documents_remain_comparable(self):
+        before = report(read_files=[])
+        after = report(read_files=["README.md"])
+        result = self.run_cli(before, after, "--format", "json")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertTrue(json.loads(result.stdout)["coverage_changed"])
 
     def test_duplicate_json_keys_and_oversize_rejected(self):
         self.before.write_text('{"schema_version":1,"schema_version":1}', encoding="utf-8")
