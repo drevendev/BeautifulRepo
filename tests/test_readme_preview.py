@@ -64,6 +64,29 @@ class ReadmePreviewTests(unittest.TestCase):
         self.assertIn("No differences.", result.stdout)
         self.assertNotIn("--- a/README.md", result.stdout)
 
+    def test_utf8_bom_is_reported_with_or_without_text_changes(self):
+        for old_bom in (b"", b"\xef\xbb\xbf"):
+            for new_bom in (b"", b"\xef\xbb\xbf"):
+                for edited in (False, True):
+                    with self.subTest(old_bom=old_bom, new_bom=new_bom, edited=edited):
+                        before = old_bom + b"# Before\n"
+                        after = new_bom + (b"# After\n" if edited else b"# Before\n")
+                        self.readme.write_bytes(before)
+                        self.proposal.write_bytes(after)
+                        result = self.command()
+                        self.assertEqual(0, result.returncode, result.stderr)
+                        old_state = "present" if old_bom else "absent"
+                        new_state = "present" if new_bom else "absent"
+                        self.assertIn(f"UTF-8 BOM: current={old_state} proposed={new_state}",
+                                      result.stdout)
+                        self.assertEqual(edited, "+# After" in result.stdout)
+                        self.assertEqual(before == after, "No differences." in result.stdout)
+                        self.assertIn(hashlib.sha256(before).hexdigest(), result.stdout)
+                        self.assertIn(hashlib.sha256(after).hexdigest(), result.stdout)
+                        self.assertEqual(before, self.readme.read_bytes())
+                        self.assertEqual(after, self.proposal.read_bytes())
+                        self.assertEqual("", result.stderr)
+
     def test_stale_hash_fails_closed_without_diff(self):
         result = self.command("--expected-sha256", "0" * 64)
         self.assertEqual(2, result.returncode)
