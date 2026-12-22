@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import codecs
 import difflib
 import hashlib
 import os
@@ -128,11 +129,14 @@ def preview(root: Path, proposal: Path, expected: str | None = None) -> str:
     if expected is not None and expected != old_hash:
         raise PreviewError("README.md changed since the recorded SHA-256; prepare a fresh preview.")
     new_hash = hashlib.sha256(after).hexdigest()
+    old_bom = "present" if before.startswith(codecs.BOM_UTF8) else "absent"
+    new_bom = "present" if after.startswith(codecs.BOM_UTF8) else "absent"
     lines = [
         "BeautifulRepo README preview (read-only; no files changed)",
         f"Current README SHA-256:  {old_hash}",
         f"Proposed README SHA-256: {new_hash}",
         f"Line endings: current={_line_endings(before)} proposed={_line_endings(after)}",
+        f"UTF-8 BOM: current={old_bom} proposed={new_bom}",
     ]
     if before == after:
         lines.append("No differences.")
