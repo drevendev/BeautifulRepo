@@ -439,6 +439,10 @@ and non-ASCII scripts are supported. It reports line-ending differences and
 whether a leading UTF-8 byte-order mark (BOM) is present in each input, even
 when the same proposal also changes visible text. Review this byte metadata
 alongside the text diff and hashes before approving the exact proposal.
+Changed CRLF lines carry an explicit `\ CRLF line ending` annotation, so
+mixed LF/CRLF changes remain visible even if a terminal or text-mode consumer
+normalizes line endings. This annotated diff is for human review, not a patch
+file to feed to Git.
 Exit code 0 means a
 comparison was produced, **not**
 that the proposed README is correct or authorized. Review the diff for private

@@ -244,6 +244,34 @@ class ReadmePreviewTests(unittest.TestCase):
         self.assertIn("No newline at end of file", result.stdout)
         self.assertIn("+After", result.stdout)
 
+    def test_mixed_line_ending_changes_survive_text_mode(self):
+        before = b"# Example\r\nSecond\n"
+        after = b"# Example\nSecond\r\n"
+        self.readme.write_bytes(before)
+        self.proposal.write_bytes(after)
+        result = self.command()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("current=CRLF+LF proposed=CRLF+LF", result.stdout)
+        self.assertIn(
+            "-# Example\n\\ CRLF line ending\n-Second\n"
+            "+# Example\n+Second\n\\ CRLF line ending\n",
+            result.stdout,
+        )
+        self.assertIn(hashlib.sha256(before).hexdigest(), result.stdout)
+        self.assertIn(hashlib.sha256(after).hexdigest(), result.stdout)
+        self.assertEqual(before, self.readme.read_bytes())
+        self.assertEqual(after, self.proposal.read_bytes())
+        self.assertEqual("", result.stderr)
+
+    def test_crlf_markers_only_annotate_changed_lines(self):
+        self.readme.write_bytes(b"# Example\r\nBefore\r\n")
+        self.proposal.write_bytes(b"# Example\r\nAfter\r\n")
+        result = self.command()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn(" # Example\n-Before\n\\ CRLF line ending\n"
+                      "+After\n\\ CRLF line ending\n", result.stdout)
+        self.assertEqual(2, result.stdout.count("\\ CRLF line ending\n"))
+
     def test_bare_carriage_return_is_rejected_in_both_inputs(self):
         for path in (self.readme, self.proposal):
             with self.subTest(path=path.name):
