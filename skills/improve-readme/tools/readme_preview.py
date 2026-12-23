@@ -6,6 +6,7 @@ import argparse
 import codecs
 import difflib
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -127,7 +128,9 @@ def validate_root(root: Path) -> None:
         raise PreviewError("root: cannot inspect target directory.") from exc
 
 
-def preview(root: Path, proposal: Path, expected: str | None = None) -> str:
+def preview(
+    root: Path, proposal: Path, expected: str | None = None, *, output_format: str = "text",
+) -> str:
     validate_root(root)
     before, old_text = read_file(root / "README.md", "README.md")
     after, new_text = read_file(proposal, "proposal")
@@ -137,6 +140,19 @@ def preview(root: Path, proposal: Path, expected: str | None = None) -> str:
     new_hash = hashlib.sha256(after).hexdigest()
     old_bom = "present" if before.startswith(codecs.BOM_UTF8) else "absent"
     new_bom = "present" if after.startswith(codecs.BOM_UTF8) else "absent"
+    if output_format == "json":
+        return json.dumps({
+            "schema_version": 1,
+            "path": "README.md",
+            "current_sha256": old_hash,
+            "proposed_sha256": new_hash,
+            "current_line_endings": _line_endings(before),
+            "proposed_line_endings": _line_endings(after),
+            "current_bom": old_bom == "present",
+            "proposed_bom": new_bom == "present",
+            "changed": before != after,
+            "diff": _diff(old_text, new_text) if before != after else "",
+        }, ensure_ascii=False, indent=2) + "\n"
     lines = [
         "BeautifulRepo README preview (read-only; no files changed)",
         f"Current README SHA-256:  {old_hash}",
@@ -161,13 +177,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", required=True, type=Path, help="existing checkout directory")
     parser.add_argument("--proposal", required=True, type=Path, help="pre-existing proposed README text")
     parser.add_argument("--expected-sha256", help="optional current README byte hash to detect stale previews")
+    parser.add_argument("--format", choices=("text", "json"), default="text",
+                        help="output format (default: text)")
     args = parser.parse_args(argv)
     if args.expected_sha256 is not None and not SHA256.fullmatch(args.expected_sha256):
         parser.error("--expected-sha256 must contain 64 lowercase hex characters")
     try:
         # A piped Windows console may default to cp1252; emit valid UTF-8 diffs.
         sys.stdout.reconfigure(encoding="utf-8")
-        print(preview(args.root, args.proposal, args.expected_sha256), end="")
+        print(preview(args.root, args.proposal, args.expected_sha256,
+                      output_format=args.format), end="")
     except PreviewError as exc:
         print(f"readme_preview: {exc}", file=sys.stderr)
         return 2
