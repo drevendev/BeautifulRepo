@@ -143,6 +143,15 @@ If no proposal file already exists, show the unified diff directly in the
 conversation; do **not** create an unapproved candidate in the target.
 Never treat the tool's exit code 0 as proof that any README claim is true.
 
+For local automation, append `--format json` when the installed preview helper
+supports it. Check `schema_version` (currently 1), `path`, both SHA-256 values,
+`changed`, BOM and line-ending metadata, and the complete `diff`. Show the
+human-readable evidence, including byte-only changes even if the diff is empty.
+The annotated diff is a review display, not necessarily an applicable Git
+patch. If the proposed bytes are ambiguous, stop before seeking approval.
+Keep the report local; it can contain target document text. Neither JSON nor
+a matching hash is user approval.
+
 Do not add a green CI/status badge merely because a workflow filename exists:
 verify its backing workflow/target URL **and** obtain the user's confirmation
 of the badge claim. Without both, omit the badge. Likewise avoid invented
@@ -150,8 +159,11 @@ metrics, screenshots, security routes and compatibility claims.
 
 ## 4. After a later explicit approval
 
-Re-read each approved target file and compare it with the pre-preview content.
-If anything changed, **stop and show a refreshed diff** for a new approval.
+Re-read each approved target file and compare its exact bytes with the
+pre-preview bytes (or their recorded SHA-256), not just normalized text.
+A BOM or line-ending change invalidates approval even when the rendered text
+looks identical. If anything changed, **stop and show a refreshed diff** for a
+new approval.
 Re-run the read-only entry-point inventory before any write, using the same
 profile as before. Stop without edits if the audit fails, the inventory is
 missing or invalid, or the selected README is absent from `read_files`, even
