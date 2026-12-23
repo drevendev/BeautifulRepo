@@ -1386,6 +1386,9 @@ keep their original themed headings.
 
 ### Changed
 
+- Clarify exact-byte README approval in the skill, including local JSON
+  preview evidence and an optional byte-only stale-approval trial.
+
 - Show the Lantern Row terminal player's move budget at startup and after each
   valid switch, with regressions for invalid input and exhaustion. Preserve the
   deterministic demo transcript.
