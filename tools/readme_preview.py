@@ -97,7 +97,13 @@ def _diff(original: str, proposed: str) -> str:
     )
     output = []
     for line in result:
-        if line.endswith("\n"):
+        if line.endswith("\r\n"):
+            # Text-mode consumers can hide carriage returns. Mark changed CRLF
+            # lines explicitly while keeping the preview display LF-delimited.
+            output.append(line[:-2] + "\n")
+            if line.startswith(("+", "-")):
+                output.append("\\ CRLF line ending\n")
+        elif line.endswith("\n"):
             output.append(line)
         else:
             output.append(line + "\n\\ No newline at end of file\n")
