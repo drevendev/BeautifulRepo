@@ -1725,6 +1725,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Annotate changed CRLF lines in README previews so mixed line-ending changes
+  remain visible when text-mode consumers normalize the output; preserve byte
+  hashes and the read-only behavior.
+
 - Show the UTF-8 BOM state of both README preview inputs even when visible
   text also changes; keep the exact original byte hashes and read-only behavior.
 
