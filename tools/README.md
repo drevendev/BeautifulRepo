@@ -416,6 +416,22 @@ For an intentional root `README.md` preview:
 python -I tools/readme_preview.py --root /path/to/target --proposal /path/to/candidate.md
 ```
 
+For a local machine-readable review (the default remains text):
+
+```sh
+python -I tools/readme_preview.py --root /path/to/target --proposal /path/to/candidate.md --format json
+```
+
+The version-1 JSON object includes the fixed `path` (`README.md`), `schema_version`,
+`current_sha256`, `proposed_sha256`, `current_line_endings`,
+`proposed_line_endings`, Boolean `current_bom` and `proposed_bom`, Boolean
+`changed` (exact bytes differ), and the annotated review `diff`.
+An empty diff does not imply unchanged bytes: a BOM-only change has
+`changed: true` and an empty diff. Errors return exit 2 with no partial JSON
+on stdout. The diff can contain sensitive README text; keep it local and
+display it with the byte metadata and hashes before requesting approval.
+JSON is neither an applicable Git patch nor evidence of approval.
+
 The [README improvement skill](../skills/improve-readme/SKILL.md) can use this
 optional preview to show the exact candidate before requesting approval.
 For a stale-content guard, repeat with `--expected-sha256` followed by the

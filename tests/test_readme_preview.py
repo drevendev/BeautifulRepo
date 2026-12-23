@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -45,6 +46,61 @@ class ReadmePreviewTests(unittest.TestCase):
         self.assertNotIn(str(self.tmp), result.stdout)
         self.assertEqual(old, self.readme.read_bytes())
         self.assertEqual(new, self.proposal.read_bytes())
+
+    def test_json_preview_preserves_hashes_metadata_diff_and_inputs(self):
+        before = b"# Example\r\nBefore\n"
+        after = b"\xef\xbb\xbf# Example\nAfter\r\n"
+        self.readme.write_bytes(before)
+        self.proposal.write_bytes(after)
+        result = self.command("--format", "json")
+        self.assertEqual(0, result.returncode, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(1, report["schema_version"])
+        self.assertEqual("README.md", report["path"])
+        self.assertEqual(hashlib.sha256(before).hexdigest(), report["current_sha256"])
+        self.assertEqual(hashlib.sha256(after).hexdigest(), report["proposed_sha256"])
+        self.assertFalse(report["current_bom"])
+        self.assertTrue(report["proposed_bom"])
+        self.assertEqual("CRLF+LF", report["current_line_endings"])
+        self.assertEqual("CRLF+LF", report["proposed_line_endings"])
+        self.assertTrue(report["changed"])
+        self.assertIn("\\ CRLF line ending\n", report["diff"])
+        default = self.command()
+        explicit_text = self.command("--format", "text")
+        self.assertEqual(0, default.returncode, default.stderr)
+        self.assertEqual(0, explicit_text.returncode, explicit_text.stderr)
+        self.assertEqual(default.stdout, explicit_text.stdout)
+        self.assertIn(report["diff"], default.stdout)
+        self.assertNotIn(str(self.tmp), result.stdout)
+        self.assertEqual(before, self.readme.read_bytes())
+        self.assertEqual(after, self.proposal.read_bytes())
+        self.assertEqual("", result.stderr)
+
+    def test_json_distinguishes_unchanged_bytes_from_bom_only_change(self):
+        before = self.readme.read_bytes()
+        for candidate, changed in ((before, False), (b"\xef\xbb\xbf" + before, True)):
+            with self.subTest(changed=changed):
+                self.proposal.write_bytes(candidate)
+                result = self.command("--format", "json")
+                self.assertEqual(0, result.returncode, result.stderr)
+                report = json.loads(result.stdout)
+                self.assertEqual(changed, report["changed"])
+                self.assertEqual("", report["diff"])
+                self.assertEqual(changed, report["proposed_bom"])
+                self.assertEqual(before, self.readme.read_bytes())
+                self.assertEqual(candidate, self.proposal.read_bytes())
+
+    def test_json_errors_do_not_emit_partial_reports(self):
+        for candidate in (b"\xff", b"Unsafe\rtext", b"\x1b[31m"):
+            with self.subTest(candidate=candidate):
+                self.proposal.write_bytes(candidate)
+                result = self.command("--format", "json")
+                self.assertEqual(2, result.returncode)
+                self.assertEqual("", result.stdout)
+        self.proposal.write_bytes(b"# Valid\n")
+        stale = self.command("--format", "json", "--expected-sha256", "0" * 64)
+        self.assertEqual(2, stale.returncode)
+        self.assertEqual("", stale.stdout)
 
     def test_plain_temp_root_with_dotdot_is_accepted(self):
         # Windows resolves some ordinary temp-path spellings differently.

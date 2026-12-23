@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Offer a versioned JSON output for the read-only README preview, including
+  exact hashes, byte metadata and the annotated diff for local automation.
+  Preserve default text output and emit no partial JSON on invalid inputs.
+
 - Report selected-but-unread document roles on both sides of an audit delta,
   even when coverage is unchanged. Add an opt-in exit-1 signal for incomplete
   reads, with no change to default exit behavior.
