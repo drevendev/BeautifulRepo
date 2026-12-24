@@ -1737,6 +1737,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Check eval fixture mount manifests in both directions: reject missing or orphaned
+  cases, mismatched names and extra or nonlocal mount declarations, while retaining
+  fixture-free cases. These static regressions do not establish host fixture visibility.
+
 - Annotate changed CRLF lines in README previews so mixed line-ending changes
   remain visible when text-mode consumers normalize the output; preserve byte
   hashes and the read-only behavior.
