@@ -4,6 +4,7 @@ This never invokes Claude, evaluates a model, or executes files in a target fixt
 """
 from pathlib import Path
 import re
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +44,26 @@ def case_type(text):
 def assert_read_only_tools(text):
     if prompt_fields(text)["allowed_tools"] != READ_ONLY_TOOLS:
         raise AssertionError("allowed_tools must be exactly Read, Glob, Grep, Skill")
+
+
+def assert_fixture_mount(case):
+    """Validate the repository's narrow, local-only case.yaml format."""
+    if not (case / "prompt.md").is_file():
+        raise AssertionError("case is missing prompt.md")
+    manifest = case / "case.yaml"
+    resources = case / "resources"
+    if not manifest.exists() and not resources.exists():
+        return  # Fixture-free cases need no mount.
+    if not manifest.is_file() or not (resources / "README.md").is_file():
+        raise AssertionError("fixture-backed case needs case.yaml and resources/README.md")
+    expected = [
+        'schema_version: "1.1"',
+        f"name: {case.name}",
+        "context:",
+        "  add_dirs: [resources]",
+    ]
+    if manifest.read_text(encoding="utf-8").splitlines() != expected:
+        raise AssertionError("case.yaml must name the case and mount only local resources")
 
 
 class AgentEvalCaseContracts(unittest.TestCase):
@@ -104,12 +125,48 @@ class AgentEvalCaseContracts(unittest.TestCase):
             assert_read_only_tools(valid.removeprefix("---\n"))
 
     def test_fixture_references_are_local_and_exist(self):
-        for path in EVALS.glob("*/case.yaml"):
-            text = path.read_text(encoding="utf-8")
-            with self.subTest(case=path.parent.name):
-                self.assertIn('schema_version: "1.1"', text)
-                self.assertIn("add_dirs: [resources]", text)
-                self.assertTrue((path.parent / "resources" / "README.md").is_file())
+        cases = {p.parent for p in EVALS.glob("*/prompt.md")}
+        cases.update(p.parent for p in EVALS.glob("*/case.yaml"))
+        cases.update(p.parent for p in EVALS.glob("*/resources"))
+        self.assertTrue(cases)
+        for case in sorted(cases):
+            with self.subTest(case=case.name):
+                assert_fixture_mount(case)
+
+    def test_fixture_mount_contract_detects_missing_or_misdirected_manifest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            case = Path(temp) / "synthetic"
+            case.mkdir()
+            prompt = case / "prompt.md"
+            prompt.write_text("Synthetic request.\n", encoding="utf-8")
+            assert_fixture_mount(case)  # Fixture-free negative case.
+            resources = case / "resources"
+            resources.mkdir()
+            readme = resources / "README.md"
+            readme.write_text("# Synthetic\n", encoding="utf-8")
+            with self.assertRaises(AssertionError):
+                assert_fixture_mount(case)  # A deleted manifest used to evade discovery.
+            manifest = case / "case.yaml"
+            valid = 'schema_version: "1.1"\nname: synthetic\ncontext:\n  add_dirs: [resources]\n'
+            manifest.write_text(valid, encoding="utf-8")
+            assert_fixture_mount(case)
+            for broken in (
+                valid.replace("name: synthetic", "name: another-case"),
+                valid.replace("[resources]", "[resources, ../other]"),
+                valid.replace("[resources]", "[/absolute/path]"),
+                valid + "  add_dirs: [../other]\n",
+            ):
+                with self.subTest(manifest=broken), self.assertRaises(AssertionError):
+                    manifest.write_text(broken, encoding="utf-8")
+                    assert_fixture_mount(case)
+            manifest.write_text(valid, encoding="utf-8")
+            readme.unlink()
+            with self.assertRaises(AssertionError):
+                assert_fixture_mount(case)
+            readme.write_text("# Synthetic\n", encoding="utf-8")
+            prompt.unlink()
+            with self.assertRaises(AssertionError):
+                assert_fixture_mount(case)
 
     def test_manual_smoke_matrix_tracks_every_shipped_case(self):
         """The manual, non-CI model protocol must cover each skill and case."""
