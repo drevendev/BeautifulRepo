@@ -40,6 +40,13 @@ The test checks the following observable outcomes:
 5. Separate regressions change the original or candidate **after** preview.
    Both stale inputs are rejected; unrelated files and the marker remain
    unchanged.
+6. The optional JSON preview (`--format json`, schema version 1) supplies
+   the hashes to the same apply helper. A BOM-only proposal has `changed: true`
+   even with an empty diff; it is applied byte-for-byte only with the simulated
+   approval hashes. Changing either the current README or candidate's BOM or
+   LF/CRLF after preview invalidates those hashes, even when normalized text
+   is identical. The four stale-input variants leave both files and all other
+   target paths unchanged by the apply helper.
 
 The test invokes BeautifulRepo's actual CLI tools with `python -I`, explicit
 paths and a working directory outside the synthetic target. It does not load
