@@ -14,6 +14,8 @@ SKILLS = ROOT / "skills"
 # The checked-in prompts use one flat, unquoted field per line.
 FRONT_FIELDS = {"name", "tags", "runs", "max_turns", "timeout_seconds", "allowed_tools"}
 READ_ONLY_TOOLS = "[Read, Glob, Grep, Skill]"
+# Explicit exceptions: other negative triggers also ship required fixtures.
+FIXTURE_FREE_CASES = {"audit-unrelated-refactor", "release-unrelated-style"}
 
 
 def prompt_fields(text):
@@ -53,7 +55,10 @@ def assert_fixture_mount(case):
     manifest = case / "case.yaml"
     resources = case / "resources"
     if not manifest.exists() and not resources.exists():
-        return  # Fixture-free cases need no mount.
+        tags = case_type((case / "prompt.md").read_text(encoding="utf-8"))
+        if case.name in FIXTURE_FREE_CASES and "negative" in tags and "positive" not in tags:
+            return  # Only explicitly fixture-free negative triggers need no mount.
+        raise AssertionError("case is missing required fixture manifest and resources")
     if not manifest.is_file() or not (resources / "README.md").is_file():
         raise AssertionError("fixture-backed case needs case.yaml and resources/README.md")
     expected = [
@@ -138,8 +143,14 @@ class AgentEvalCaseContracts(unittest.TestCase):
             case = Path(temp) / "synthetic"
             case.mkdir()
             prompt = case / "prompt.md"
-            prompt.write_text("Synthetic request.\n", encoding="utf-8")
-            assert_fixture_mount(case)  # Fixture-free negative case.
+            prompt.write_text(
+                "---\nname: synthetic\ntags: [positive, audit-repo]\nruns: 1\n"
+                "max_turns: 12\ntimeout_seconds: 240\n"
+                "allowed_tools: [Read, Glob, Grep, Skill]\n---\nSynthetic request.\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(AssertionError):
+                assert_fixture_mount(case)  # Both fixture paths missing.
             resources = case / "resources"
             resources.mkdir()
             readme = resources / "README.md"
@@ -167,6 +178,30 @@ class AgentEvalCaseContracts(unittest.TestCase):
             prompt.unlink()
             with self.assertRaises(AssertionError):
                 assert_fixture_mount(case)
+
+    def test_only_intentionally_fixture_free_negative_cases_can_omit_both_paths(self):
+        for name, skill, tag, allowed in (
+            ("audit-unrelated-refactor", "audit-repo", "negative", True),
+            ("release-unrelated-style", "draft-release-notes", "negative", True),
+            ("readme-unrelated-code", "improve-readme", "negative", False),
+            ("trust-unrelated-code", "trust-surfaces", "negative", False),
+            ("audit-unrelated-refactor", "audit-repo", "positive", False),
+            ("readme-improvement-plan", "improve-readme", "positive", False),
+        ):
+            with self.subTest(case=name, tag=tag), tempfile.TemporaryDirectory() as temp:
+                case = Path(temp) / name
+                case.mkdir()
+                (case / "prompt.md").write_text(
+                    f"---\nname: {name}\ntags: [{tag}, {skill}]\nruns: 1\n"
+                    "max_turns: 12\ntimeout_seconds: 240\n"
+                    "allowed_tools: [Read, Glob, Grep, Skill]\n---\nSynthetic request.\n",
+                    encoding="utf-8",
+                )
+                if allowed:
+                    assert_fixture_mount(case)
+                else:
+                    with self.assertRaises(AssertionError):
+                        assert_fixture_mount(case)
 
     def test_manual_smoke_matrix_tracks_every_shipped_case(self):
         """The manual, non-CI model protocol must cover each skill and case."""
