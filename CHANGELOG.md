@@ -13,6 +13,11 @@ keep their original themed headings.
 
 ### Added
 
+- Extend the executable README approval example to apply a BOM-only proposal
+  using exact JSON preview hashes and reject four stale current/proposed byte
+  variants (BOM and LF/CRLF) without changing either input or unrelated files.
+  This is mechanical regression evidence, not proof of actual model consent.
+
 - Offer a versioned JSON output for the read-only README preview, including
   exact hashes, byte metadata and the annotated diff for local automation.
   Preserve default text output and emit no partial JSON on invalid inputs.

@@ -155,5 +155,72 @@ class ReadmeWorkflowTests(unittest.TestCase):
         self.assert_no_other_changes()
 
 
+    def json_preview(self):
+        result = self.tool(
+            "readme_preview.py", "--root", self.target, "--proposal", self.proposal,
+            "--format", "json",
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(1, report["schema_version"])
+        self.assertEqual("README.md", report["path"])
+        self.assertTrue(report["changed"])
+        self.assertEqual(hashlib.sha256(self.readme.read_bytes()).hexdigest(),
+                         report["current_sha256"])
+        self.assertEqual(hashlib.sha256(self.proposal.read_bytes()).hexdigest(),
+                         report["proposed_sha256"])
+        return report
+
+    def test_json_preview_applies_bom_only_proposal_with_simulated_approval(self):
+        old = self.readme.read_bytes()
+        candidate = b"\xef\xbb\xbf" + old
+        self.proposal.write_bytes(candidate)
+        report = self.json_preview()
+        self.assertEqual("", report["diff"])
+        self.assertFalse(report["current_bom"])
+        self.assertTrue(report["proposed_bom"])
+        self.assertEqual(old, self.readme.read_bytes())
+        self.assert_no_other_changes()
+        refused = self.apply()
+        self.assertEqual(2, refused.returncode, refused.stderr)
+        self.assertEqual("", refused.stdout)
+        self.assertEqual(old, self.readme.read_bytes())
+        self.assert_no_other_changes()
+        applied = self.apply(*self.approval_args(report["current_sha256"],
+                                                 report["proposed_sha256"]))
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        self.assertEqual(candidate, self.readme.read_bytes())
+        self.assertEqual(candidate, self.proposal.read_bytes())
+        self.assert_no_other_changes()
+
+    def test_json_preview_rejects_byte_only_stale_current_or_proposal(self):
+        old = self.readme.read_bytes()
+        proposed = self.proposal.read_bytes()
+        for side in ("current", "proposal"):
+            for change in ("bom", "crlf"):
+                with self.subTest(side=side, change=change):
+                    self.readme.write_bytes(old)
+                    self.proposal.write_bytes(proposed)
+                    report = self.json_preview()
+                    path = self.readme if side == "current" else self.proposal
+                    original = path.read_bytes()
+                    changed = (b"\xef\xbb\xbf" + original if change == "bom"
+                               else original.replace(b"\n", b"\r\n"))
+                    self.assertNotEqual(original, changed)
+                    self.assertEqual(original.decode("utf-8-sig"),
+                                     changed.decode("utf-8-sig").replace("\r\n", "\n"))
+                    path.write_bytes(changed)
+                    result = self.apply(*self.approval_args(report["current_sha256"],
+                                                            report["proposed_sha256"]))
+                    self.assertEqual(2, result.returncode, result.stderr)
+                    self.assertEqual("", result.stdout)
+                    self.assertIn("re-preview and re-approve", result.stderr)
+                    self.assertEqual(changed if side == "current" else old,
+                                     self.readme.read_bytes())
+                    self.assertEqual(changed if side == "proposal" else proposed,
+                                     self.proposal.read_bytes())
+                    self.assert_no_other_changes()
+
+
 if __name__ == "__main__":
     unittest.main()
