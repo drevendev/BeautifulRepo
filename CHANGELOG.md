@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Check all five individual lamp labels in the optional browser-game smoke,
+  including a reproduced shifted-label mutation that preserves aggregate
+  status. Record in-memory Chromium evidence separately from blocked HTTP play.
+
 - Extend the executable README approval example to apply a BOM-only proposal
   using exact JSON preview hashes and reject four stale current/proposed byte
   variants (BOM and LF/CRLF) without changing either input or unrelated files.

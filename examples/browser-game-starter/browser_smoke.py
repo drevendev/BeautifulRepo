@@ -73,6 +73,14 @@ def check_theme(page, requested):
         page.emulate_media(color_scheme=requested)
 
 
+def check_lamp_labels(expect, switches, lit):
+    """Assert individual readable state, not just the aggregate lit count."""
+    expect(switches).to_have_text([
+        f"Switch {index} — {'lit' if index in lit else 'dark'}"
+        for index in range(1, 6)
+    ])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium-executable", help="Use an installed Chromium binary")
@@ -124,6 +132,7 @@ def main():
             switches = page.locator("[data-switch]")
             expect(status).to_have_text("0/5 lit; 0/10 moves.")
             expect(switches).to_have_count(5)
+            check_lamp_labels(expect, switches, set())
             layout = page.evaluate("""() => ({
                 width: document.documentElement.scrollWidth,
                 viewport: innerWidth,
@@ -138,33 +147,38 @@ def main():
             expect(switches.nth(0)).to_have_css("outline-style", "solid")
             page.keyboard.press("Enter")
             expect(status).to_have_text("2/5 lit; 1/10 moves.")
+            check_lamp_labels(expect, switches, {1, 2})
             for _ in range(3):
                 page.keyboard.press("Tab")
             expect(switches.nth(3)).to_be_focused()
             page.keyboard.press("Space")
             expect(status).to_have_text("5/5 lit; 2/10 moves. You win!")
+            check_lamp_labels(expect, switches, {1, 2, 3, 4, 5})
             for switch in switches.all():
                 expect(switch).to_be_disabled()
             restart = page.get_by_role("button", name="Restart")
             expect(restart).to_be_focused()
             page.keyboard.press("Enter")
             expect(status).to_have_text("0/5 lit; 0/10 moves.")
+            check_lamp_labels(expect, switches, set())
             expect(switches.nth(0)).to_be_focused()
             for _ in range(10):
                 page.keyboard.press("Enter")
             expect(status).to_have_text("0/5 lit; 10/10 moves. No moves left. Restart to try again.")
+            check_lamp_labels(expect, switches, set())
             for switch in switches.all():
                 expect(switch).to_be_disabled()
             expect(restart).to_be_focused()
             page.keyboard.press("Space")
             expect(status).to_have_text("0/5 lit; 0/10 moves.")
+            check_lamp_labels(expect, switches, set())
             expect(switches.nth(0)).to_be_focused()
             for switch in switches.all():
                 expect(switch).to_be_enabled()
             if errors:
                 raise RuntimeError(f"JavaScript errors: {errors}")
             mode = "ZIP over HTTP" if url else "in-memory document"
-            print(f"PASS: Chromium {browser.version}; {mode}; theme response, keyboard win, loss, restarts and focus recovery")
+            print(f"PASS: Chromium {browser.version}; {mode}; theme response, lamp labels, keyboard win, loss, restarts and focus recovery")
         finally:
             browser.close()
 
