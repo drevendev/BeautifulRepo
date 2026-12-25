@@ -14,6 +14,7 @@ import sys
 
 SHA_RE = re.compile(r"[0-9a-f]{40}\Z")
 REPOSITORY_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
+HTTP_URL_RE = re.compile(r"https?://[^<>\s)\]]+", re.IGNORECASE)
 SOURCE_URL_RE = re.compile(
     r"https://github[.]com/(?P<owner>[A-Za-z0-9_.-]+)/"
     r"(?P<repo>[A-Za-z0-9_.-]+)/(?P<kind>blob|tree)/"
@@ -110,7 +111,12 @@ def check_case(text: str, repository: str, commit: str) -> tuple[list[str], int]
     checked = 0
     readme = 0
     for line_no, line in active_lines(text):
-        for match in SOURCE_URL_RE.finditer(line):
+        # Inspect the outer HTTP(S) token, not a GitHub URL embedded in its
+        # query, fragment or path. This remains a bounded source scanner.
+        for token in HTTP_URL_RE.finditer(line):
+            match = SOURCE_URL_RE.fullmatch(token.group())
+            if match is None:
+                continue
             if (match.group("owner").casefold(), match.group("repo").casefold()) != (owner, repo):
                 continue
             checked += 1
@@ -118,9 +124,10 @@ def check_case(text: str, repository: str, commit: str) -> tuple[list[str], int]
                 problems.append(f"line {line_no}: source link uses a different or moving revision")
             suffix = match.group("suffix")
             if match.group("kind").casefold() == "blob":
-                if not suffix.startswith("/"):
+                file_path = suffix.split("?", 1)[0].split("#", 1)[0]
+                if not file_path.startswith("/") or not file_path.strip("/"):
                     problems.append(f"line {line_no}: source blob link has no file path")
-                elif suffix.split("?", 1)[0].split("#", 1)[0].casefold() == "/readme.md":
+                elif file_path.casefold() == "/readme.md":
                     readme += 1
     if checked == 0:
         problems.append("no pinned tree/blob links to the specified source repository")
