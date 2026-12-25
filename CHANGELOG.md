@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Exercise every browser-game switch independently during the optional keyboard
+  loss route. Check the lit lamps and move count between each pair of presses,
+  catching label permutations invisible in the original win/loss path.
+
 - Check all five individual lamp labels in the optional browser-game smoke,
   including a reproduced shifted-label mutation that preserves aggregate
   status. Record in-memory Chromium evidence separately from blocked HTTP play.
