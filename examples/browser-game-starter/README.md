@@ -117,6 +117,27 @@ and identical foreground/background. The requested media preference was
 restored after successful and rejected checks. This isolated browser test
 did not execute the full game smoke or navigate over HTTP.
 
+### Individual lamp state evidence
+
+The aggregate lit count alone cannot establish that the text on each switch
+describes the right lamp. The smoke now checks all five ordered labels at
+startup, after switch 1, at victory, after both restarts and at exhaustion.
+
+**Observed 2026-12-25:** Linux, Python 3.13.5, Playwright 1.57.0 and
+Chromium 144.0.7559.96. The HTML, JavaScript and original smoke were
+reconstructed from [source revision](https://github.com/drevendev/BeautifulRepo/tree/60032d72002b55cc50b46de82d398fb7fa8f13c6/examples/browser-game-starter)
+and verified against their Git blob IDs. The enhanced smoke passed in-memory
+at 320 and 375 CSS px, starting in each color preference (four runs).
+In a disposable mutation, the displayed state was shifted one lamp while
+the underlying game and aggregate status remained unchanged. The original
+smoke passed; the enhanced smoke rejected the wrong labels after switch 1.
+The mutation was discarded. This checks visible DOM text, not screen-reader
+announcements or full accessibility conformance.
+
+A separate attempt using the unmodified HTTP-export smoke on the same
+source was blocked at browser navigation by `ERR_BLOCKED_BY_ADMINISTRATOR`.
+No HTTP browser-play result is claimed, and no policy bypass was attempted.
+
 To attempt a browser run of the actual ZIP in an environment that permits
 loopback browser navigation:
 
