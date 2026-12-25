@@ -70,6 +70,42 @@ class SourcePinTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("no pinned tree/blob links", result.stderr)
 
+    def test_nested_url_is_not_a_source_link(self):
+        for outer in ("https://example.invalid/?url=", "http://example.invalid/#",
+                      "https://example.invalid/redirect/"):
+            with self.subTest(outer=outer):
+                result = check(f"[not a source]({outer}{README})\n")
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("no source README.md", result.stderr)
+
+    def test_moving_nested_url_does_not_pollute_real_source(self):
+        for outer in ("https://example.invalid/?url=", "http://example.invalid/#"):
+            with self.subTest(outer=outer):
+                result = check(
+                    f"[outer]({outer}https://github.com/{SOURCE}/blob/main/README.md)"
+                    f" [real]({README})\n"
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("1 source permalinks", result.stdout)
+
+    def test_blob_requires_file_path(self):
+        for suffix in ("", "/", "/?raw=1", "/#L1", "//"):
+            with self.subTest(suffix=suffix):
+                result = check(
+                    f"[README]({README})\n"
+                    f"[missing](https://github.com/{SOURCE}/blob/{SHA}{suffix})\n"
+                )
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("source blob link has no file path", result.stderr)
+
+    def test_direct_and_tree_permalinks_still_pass(self):
+        result = check(
+            f"[tree]({TREE}) [readme]({README})\n"
+            f"<https://github.com/{SOURCE}/blob/{SHA}/docs/guide.md?raw=1>\n"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("3 source permalinks", result.stdout)
+
     def test_fenced_example_is_not_evidence(self):
         result = check(
             f"~~~md\n[tree]({TREE})\n[README]({README})\n~~~\n"
