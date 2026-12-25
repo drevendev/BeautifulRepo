@@ -162,8 +162,19 @@ def main():
             expect(status).to_have_text("0/5 lit; 0/10 moves.")
             check_lamp_labels(expect, switches, set())
             expect(switches.nth(0)).to_be_focused()
-            for _ in range(10):
+            # Exercise each switch twice, returning to darkness between pairs.
+            # The ten moves exhaust the budget without winning.
+            for index, lit in enumerate(({1, 2}, {1, 2, 3}, {2, 3, 4}, {3, 4, 5}, {4, 5})):
+                if index:
+                    page.keyboard.press("Tab")
+                expect(switches.nth(index)).to_be_focused()
                 page.keyboard.press("Enter")
+                expect(status).to_have_text(f"{len(lit)}/5 lit; {2 * index + 1}/10 moves.")
+                check_lamp_labels(expect, switches, lit)
+                page.keyboard.press("Enter")
+                check_lamp_labels(expect, switches, set())
+                if index < 4:
+                    expect(status).to_have_text(f"0/5 lit; {2 * index + 2}/10 moves.")
             expect(status).to_have_text("0/5 lit; 10/10 moves. No moves left. Restart to try again.")
             check_lamp_labels(expect, switches, set())
             for switch in switches.all():
