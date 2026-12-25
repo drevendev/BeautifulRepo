@@ -1745,6 +1745,11 @@ keep their original themed headings.
 
 ### Fixed
 
+- Check the outer HTTP(S) URL token in source-only case preflights so a
+  GitHub permalink embedded in another URL is not counted as direct evidence.
+  Reject blob links with empty or slash-only file paths, even with a query or
+  fragment. This remains a source consistency check, not link resolution.
+
 - Check eval fixture mount manifests in both directions: reject missing or orphaned
   cases, mismatched names and extra or nonlocal mount declarations, while retaining
   fixture-free cases. These static regressions do not establish host fixture visibility.
