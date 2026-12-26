@@ -40,6 +40,23 @@ class GameReadmeDocsTests(unittest.TestCase):
         self.assertIn("(GAME_README.template.md)", index)
         self.assertIn("(guides/game-repositories.md)", roadmap)
 
+    def test_browser_export_is_discoverable_from_game_entry_points(self):
+        routes = (
+            ("README.md", "examples/browser-game-starter/README.md", "no hosted build"),
+            ("ROADMAP.md", "examples/browser-game-starter/README.md", "HTTP browser execution remains unverified"),
+            ("templates/README.md", "../examples/browser-game-starter/README.md", "source-only, not hosted"),
+            ("examples/game-starter/README.md", "../browser-game-starter/README.md", "not a hosted build"),
+        )
+        for path, target, boundary in routes:
+            with self.subTest(path=path):
+                document = ROOT / path
+                text = document.read_text(encoding="utf-8")
+                self.assertIn(f"({target})", text)
+                self.assertIn(boundary, text)
+                self.assertEqual((document.parent / target).resolve(),
+                                 ROOT / "examples/browser-game-starter/README.md")
+                self.assertTrue((document.parent / target).is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
