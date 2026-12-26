@@ -228,6 +228,14 @@ def has_increase(delta: dict, threshold: str) -> bool:
                for item in delta["changes"])
 
 
+def has_remaining(delta: dict, threshold: str) -> bool:
+    """Report findings still present after the change at or above a severity."""
+    if threshold == "never":
+        return False
+    levels = SEVERITIES[:SEVERITIES.index(threshold) + 1]
+    return any(delta["after"][level] > 0 for level in levels)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", help="saved JSON from repo_audit.py --format json")
@@ -235,6 +243,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--format", choices=("text", "json", "markdown"), default="text")
     parser.add_argument("--fail-on-increase", choices=("never", *SEVERITIES), default="never",
                         help="exit 1 for any increased rule count at or above this severity")
+    parser.add_argument("--fail-on-after", choices=("never", *SEVERITIES), default="never",
+                        help="exit 1 for any remaining after-report finding at or above this severity")
     parser.add_argument("--fail-on-coverage-change", action="store_true",
                         help="exit 1 when audited document roles or inspected files change")
     parser.add_argument("--fail-on-unread-documents", action="store_true",
@@ -253,6 +263,7 @@ def main(argv: list[str] | None = None) -> int:
         print(render_text(result), end="")
     unread = bool(unread_document_lines(result["coverage_details"]))
     return int(has_increase(result, args.fail_on_increase) or
+               has_remaining(result, args.fail_on_after) or
                (args.fail_on_coverage_change and result["coverage_changed"]) or
                (args.fail_on_unread_documents and unread))
 
