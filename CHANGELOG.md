@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Report optional black and white foreground alternatives for each declared
+  contrast pair in text, JSON and Markdown, without changing the original
+  pair's selected result or the exit policy.
+
 - Make the local browser export starter discoverable from the root README,
   roadmap, game template chooser and terminal example. Distinguish ZIP/HTTP
   response tests and in-memory Chromium interaction from unverified HTTP
