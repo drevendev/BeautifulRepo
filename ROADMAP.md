@@ -63,6 +63,9 @@ Milestones describe useful outcomes rather than dates or assumed volunteer labor
   [editable game README template](templates/GAME_README.template.md), and
   [runnable Lantern Row terminal example](examples/game-starter/README.md)
   with a deterministic win, failure/quit routes and standard-library tests.
+  The separate [browser export example](examples/browser-game-starter/README.md)
+  demonstrates two-file ZIP packaging, local HTTP response tests and optional
+  in-memory Chromium interaction. HTTP browser execution remains unverified.
   This is source-only, not a hosted or published game; code and asset rights
   remain separate.
 - [Research/data repository starter](guides/research-data-repositories.md), including
