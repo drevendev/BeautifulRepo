@@ -46,6 +46,11 @@ def display_ratio(computed: float, thresholds) -> str:
     return displayed
 
 
+def option_summary(option: dict, minimum: float) -> str:
+    displayed = display_ratio(option["ratio"], (minimum,))
+    return f"{displayed}:1 {'PASS' if option['passes'] else 'FAIL'}"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("foreground", help="opaque #RRGGBB text or graphical element color")
@@ -62,6 +67,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="check the 3:1 numeric threshold of WCAG 2.2 SC 1.4.11")
     parser.add_argument("--all-thresholds", action="store_true",
                         help="show all four numeric text thresholds; keep the selected exit policy")
+    parser.add_argument("--foreground-options", action="store_true",
+                        help="report black and white alternatives without changing the selected result")
     parser.add_argument("--format", choices=("text", "json", "markdown"), default="text")
     args = parser.parse_args(argv)
     if args.non_text and (args.text is not None or args.level is not None or args.all_thresholds):
@@ -79,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
             computed = ratio(foreground, background)
             pair = {"background": background, "ratio": computed,
                     "passes": computed >= required}
-            if args.also_pair or args.all_thresholds:
+            if args.also_pair or args.all_thresholds or args.foreground_options:
                 pair["foreground"] = foreground
             if args.all_thresholds:
                 pair["thresholds"] = [
@@ -87,6 +94,14 @@ def main(argv: list[str] | None = None) -> int:
                      "passes": computed >= minimum}
                     for (text, level), minimum in THRESHOLDS.items()
                 ]
+            if args.foreground_options:
+                pair["foreground_options"] = []
+                for candidate in ("#000000", "#ffffff"):
+                    candidate_ratio = ratio(candidate, background)
+                    pair["foreground_options"].append({
+                        "foreground": candidate, "ratio": candidate_ratio,
+                        "passes": candidate_ratio >= required,
+                    })
             pairs.append(pair)
     except ValueError as error:
         parser.error(str(error))
@@ -97,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.non_text:
             del report["text"]
             report["criterion"] = "1.4.11"
-        if args.all_thresholds:
+        if args.all_thresholds or args.foreground_options:
             report["pairs"] = pairs
         elif len(pairs) == 1:
             report["ratio"] = pairs[0]["ratio"]
@@ -112,9 +127,11 @@ def main(argv: list[str] | None = None) -> int:
               f"(minimum {required:g}:1). Overall: {'PASS' if passed else 'FAIL'}.")
         print()
         print("| Foreground | Background | Ratio | Selected result |"
-              + (" AA normal | AA large | AAA normal | AAA large |" if args.all_thresholds else ""))
+              + (" AA normal | AA large | AAA normal | AAA large |" if args.all_thresholds else "")
+              + (" Black foreground | White foreground |" if args.foreground_options else ""))
         print("| --- | --- | ---: | --- |"
-              + (" --- | --- | --- | --- |" if args.all_thresholds else ""))
+              + (" --- | --- | --- | --- |" if args.all_thresholds else "")
+              + (" --- | --- |" if args.foreground_options else ""))
         shown_thresholds = THRESHOLDS.values() if args.all_thresholds else (required,)
         for pair in pairs:
             foreground = pair.get("foreground", args.foreground)
@@ -125,6 +142,10 @@ def main(argv: list[str] | None = None) -> int:
                 row += " " + " | ".join(
                     "PASS" if check["passes"] else "FAIL" for check in pair["thresholds"]
                 ) + " |"
+            if args.foreground_options:
+                row += " " + " | ".join(
+                    option_summary(option, required) for option in pair["foreground_options"]
+                ) + " |"
             print(row)
         print()
         print("Numeric checks of declared opaque colors only; not rendered accessibility conformance.")
@@ -134,7 +155,7 @@ def main(argv: list[str] | None = None) -> int:
             status = "PASS" if pair["passes"] else "FAIL"
             shown_thresholds = THRESHOLDS.values() if args.all_thresholds else (required,)
             displayed = display_ratio(computed, shown_thresholds)
-            if args.also_pair or args.all_thresholds:
+            if args.also_pair or args.all_thresholds or args.foreground_options:
                 prefix = f"{pair['foreground']} on {pair['background']}: "
             else:
                 prefix = f"On {pair['background']}: " if len(pairs) > 1 else ""
@@ -145,6 +166,9 @@ def main(argv: list[str] | None = None) -> int:
                     outcome = "PASS" if check["passes"] else "FAIL"
                     print(f"  {check['level']} {check['text']} "
                           f"(minimum {check['threshold']:g}:1): {outcome}")
+            if args.foreground_options:
+                for option in pair["foreground_options"]:
+                    print(f"  Candidate {option['foreground']}: {option_summary(option, required)}")
     return 0 if passed else 1
 
 
