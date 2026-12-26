@@ -284,6 +284,27 @@ An invalid color returns exit 2 without producing a partial table. As with
 text and JSON output, the numbers describe declared colors, not observations
 of a rendered page. Review the report before sharing it.
 
+To explore straightforward alternatives for a failing pair, add
+`--foreground-options`:
+
+```sh
+python -I tools/color_contrast.py '#777777' '#ffffff' --foreground-options --format markdown
+# Original pair: FAIL (exit 1). Black: 21:1 PASS; white: 1:1 FAIL.
+```
+
+This reports the black and white foreground alternatives against each
+declared background, using the same selected threshold. Both alternatives
+can fail (for example normal-text AAA on `#777777`). The alternatives are
+informational, not automatic replacements: exit status and overall result
+still describe the original pairs. Different backgrounds may need different
+foregrounds; this is not a shared-palette solver. The option works with both
+batch modes, all output formats, and the non-text policy. With
+`--all-thresholds`, alternative results use only the selected threshold.
+JSON with this option always includes an ordered `pairs` array with explicit
+foreground/background and a `foreground_options` array (black, then white)
+containing raw ratios and pass flags for each pair. The existing JSON
+contract remains unchanged without this option.
+
 For a required graphical cue or control-state indicator, use the separate
 `--non-text` policy to evaluate the **3:1** numeric minimum in
 [WCAG 2.2 SC 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
