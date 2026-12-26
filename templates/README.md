@@ -11,7 +11,7 @@ sections whose claims you can verify.
 - **Private/internal project:** [private/internal project template](INTERNAL_README.template.md) — access, data handling, ownership and support without presuming an open-source licence. See the [filled fictional example](../examples/internal-repository/README.md) and [private-repository adaptation guide](../guides/adopting-the-checks.md#private-and-enterprise-repositories).
 - **Reusable library:** [reusable library template](LIBRARY_README.template.md) — tested installation, import and API.
 - **Application or service:** [application or service template](APPLICATION_README.template.md) — a visible first run and data boundaries.
-- **Game:** [game template](GAME_README.template.md) — play and build routes with separate asset rights; see the [runnable terminal example](../examples/game-starter/README.md).
+- **Game:** [game template](GAME_README.template.md) — play and build routes with separate asset rights; see the [runnable terminal example](../examples/game-starter/README.md) or [browser export example](../examples/browser-game-starter/README.md) (source-only, not hosted).
 - **Research or dataset:** [research or dataset template](RESEARCH_DATA_README.template.md) — source provenance and reproduction.
 - **Curated references:** [curated references template](CURATED_README.template.md) — selection rules and stale-entry retirement.
 - **Multi-page documentation:** [multi-page documentation template](DOCS_INDEX.template.md) — task-first first-run, how-to, reference and help routes; see the [navigation guide](../guides/documentation-navigation.md).
