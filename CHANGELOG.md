@@ -13,6 +13,11 @@ keep their original themed headings.
 
 ### Added
 
+- Make the local browser export starter discoverable from the root README,
+  roadmap, game template chooser and terminal example. Distinguish ZIP/HTTP
+  response tests and in-memory Chromium interaction from unverified HTTP
+  browser execution or hosted play. Guard the four entry routes in tests.
+
 - Exercise every browser-game switch independently during the optional keyboard
   loss route. Check the lit lamps and move count between each pair of presses,
   catching label permutations invisible in the original win/loss path.

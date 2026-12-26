@@ -7,6 +7,9 @@ itself and its immediate neighbors. You have ten moves to light them all.
 browser demo, itch.io build, Steam game or production release. The playable
 artifact here is [the Python source](lantern_row.py), not a hosted URL.
 It requires Python 3.11+ and has no external packages.
+For a browser-oriented README and ZIP packaging rehearsal, choose the separate
+[browser export starter](../browser-game-starter/README.md). It is local
+source, not a hosted build.
 
 ## First success: see a reproducible win
 
