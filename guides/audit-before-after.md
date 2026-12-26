@@ -173,6 +173,29 @@ counts in either direction. Review coverage and source evidence separately,
 even when the command exits 0. Do not use the exit code as proof of repaired
 behavior or to block a contribution without an explicit local policy.
 
+## Optional: require no remaining findings at a selected severity
+
+A count-increase policy lets a team improve a noisy baseline gradually, but
+it also permits unchanged errors. Once the team is ready to require a clean
+result at a chosen severity, add the **Unreleased** after-report signal:
+
+~~~sh
+python -I tools/audit_delta.py before.json after.json --format markdown --fail-on-after error
+~~~
+
+Exit 1 means the after report still contains at least one error. Use
+`warning` for errors and warnings, or `info` for all three severities.
+The default `never` leaves the comparison report-only. Findings that were
+present only before the change do not trigger this signal. For example,
+reducing two warnings to one passes an increase-only policy but still
+fails `--fail-on-after warning`.
+
+This signal is independent of count increases, coverage changes and unread
+documents; combining flags uses OR and still prints the complete report.
+Invalid evidence exits 2. A clean after-report threshold does not establish
+complete inspection, genuine evidence or a better rendered experience.
+Choose the local policy explicitly and review coverage separately.
+
 ## Optional: require unchanged audited-document coverage
 
 For a local regression check that should stop for review when the selected
@@ -287,8 +310,8 @@ not a race-resistant sandbox or a guarantee for unusual filesystem features. It 
 run target code, contact a network, modify inputs, discover repositories or
 include input document paths/messages in its output. Exit code **0** means
 structurally comparable reports with no triggered optional signal,
-not an improvement; **1** means an opted-in rule-count increase, coverage
-change or selected-but-unread document signal was triggered; **2** means
+not an improvement; **1** means an opted-in rule-count increase, remaining after-report finding,
+coverage change or selected-but-unread document signal was triggered; **2** means
 invalid or unreadable evidence or arguments. It is not a content or security scanner, visual test,
 accessibility certification, release signal or ranking system. Reports
 themselves may contain relative filenames and metadata: review them before
