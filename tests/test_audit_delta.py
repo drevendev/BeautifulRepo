@@ -234,6 +234,55 @@ class AuditDeltaTests(unittest.TestCase):
         self.assertEqual("", invalid.stdout)
         self.assertIn("profiles differ", invalid.stderr)
 
+    def test_after_signal_detects_remaining_findings_even_when_counts_decrease(self):
+        old = report(finding("readme.placeholder"), finding("readme.placeholder"))
+        new = report(finding("readme.placeholder"))
+        for output_format in ("text", "json", "markdown"):
+            baseline = self.run_cli(old, new, "--format", output_format)
+            self.assertEqual(0, baseline.returncode, baseline.stderr)
+            for threshold, expected in (("never", 0), ("error", 0),
+                                        ("warning", 1), ("info", 1)):
+                with self.subTest(output_format=output_format, threshold=threshold):
+                    result = self.run_cli(old, new, "--format", output_format,
+                                          "--fail-on-after", threshold,
+                                          "--fail-on-increase", "info")
+                    self.assertEqual(expected, result.returncode, result.stderr)
+                    self.assertEqual(baseline.stdout, result.stdout)
+                    self.assertEqual("", result.stderr)
+
+    def test_after_signal_uses_only_after_report_and_selected_severity(self):
+        old = report(finding("readme.missing", "error"))
+        for severity in delta.SEVERITIES:
+            new = report(finding("readme.example", severity))
+            for threshold in ("never", *delta.SEVERITIES):
+                with self.subTest(severity=severity, threshold=threshold):
+                    expected = int(threshold != "never" and
+                                   delta.SEVERITIES.index(severity) <= delta.SEVERITIES.index(threshold))
+                    result = self.run_cli(old, new, "--fail-on-after", threshold)
+                    self.assertEqual(expected, result.returncode, result.stderr)
+        clean = self.run_cli(old, report(), "--fail-on-after", "info")
+        self.assertEqual(0, clean.returncode, clean.stderr)
+
+    def test_after_signal_composes_with_other_flags_and_invalid_evidence(self):
+        old = report(finding("readme.placeholder"))
+        options = ("--fail-on-after", "error", "--fail-on-increase", "info",
+                   "--fail-on-coverage-change", "--fail-on-unread-documents")
+        for before, after, expected in (
+            (old, old, 0),
+            (old, report(finding("link.vague_text", "info")), 1),
+            (old, report(read_files=[]), 1),
+            (report(read_files=[]), report(read_files=[]), 1),
+            (report(finding("readme.missing", "error")),
+             report(finding("readme.missing", "error")), 1),
+        ):
+            with self.subTest(before=before, after=after):
+                result = self.run_cli(before, after, *options)
+                self.assertEqual(expected, result.returncode, result.stderr)
+                self.assertTrue(result.stdout)
+        invalid = self.run_cli(report(profile="private"), report(), *options)
+        self.assertEqual(2, invalid.returncode)
+        self.assertEqual("", invalid.stdout)
+
     def test_unmatched_profiles_rejected(self):
         text = self.run_cli(report(profile="public"), report(profile="private"))
         self.assertEqual(2, text.returncode)

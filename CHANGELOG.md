@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add an opt-in audit-delta after-report severity signal for teams moving from
+  gradual count-based improvement to an absolute remaining-findings policy.
+  Keep default report-only behavior and complete output unchanged.
+
 - Report optional black and white foreground alternatives for each declared
   contrast pair in text, JSON and Markdown, without changing the original
   pair's selected result or the exit policy.
