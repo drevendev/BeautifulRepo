@@ -265,6 +265,20 @@ def valid_entry_report(report: Any, profile: str) -> bool:
             or not isinstance(report.get("findings"), list)
             or not isinstance(report.get("summary"), dict)):
         return False
+    # Coverage is part of the native report, not inferred from zero findings.
+    documents, read_files = report.get("documents"), report.get("read_files")
+    if (not isinstance(documents, dict)
+            or set(documents) != {"readme", "license", "contributing"}
+            or any(path is not None and (not isinstance(path, str) or not path)
+                   for path in documents.values())
+            or not isinstance(read_files, list)
+            or any(not isinstance(path, str) or not path for path in read_files)):
+        return False
+    selected = [path for path in documents.values() if path is not None]
+    if (len(set(selected)) != len(selected)
+            or len(set(read_files)) != len(read_files)
+            or not set(read_files).issubset(selected)):
+        return False
     counts = {"error": 0, "warning": 0, "info": 0}
     for item in report["findings"]:
         if not isinstance(item, dict):
@@ -433,6 +447,8 @@ def make_server(root: Path, profile: str = "public", *, document_candidates: boo
             "is not a pass, and an entry-point exit code of zero is not a quality score. "
             "For the entry-point audit, report the observed profile when present; "
             "for incomplete evidence, distinguish the requested profile from a result. "
+            "Distinguish selected documents from successfully read files; "
+            "report selected but unread documents, even when the checker completed. "
             "Do not infer repository visibility from the audit profile. "
             "Review findings for confidential details before sharing them outside this review. "
             "Prioritize up to three actionable findings with paths or line references "
