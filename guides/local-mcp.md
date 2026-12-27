@@ -302,8 +302,13 @@ checker's diagnostics exhaust the response budget. The public combined
 CLI still runs all three by default.
 On newer development checkouts, the entry-point report must use the native
 schema version and its error, warning and info totals must match the findings
-by severity. A zero entry-point exit still means the checker completed, not
-that there were no findings. Each link response must also have nonnegative
+by severity. The Unreleased development adapter also requires the native
+`documents` and `read_files` coverage fields: successfully read paths must
+be a unique subset of selected documents. Missing or contradictory coverage
+returns incomplete evidence (exit 2). A selected but unread document is
+valid native evidence and retains its finding; compare the two fields before
+interpreting the result. A zero entry-point exit still means the checker
+completed, not that there were no findings or that every document was read. Each link response must also have nonnegative
 integer coverage counters and diagnostics consistent with its exit code. A
 malformed or contradictory response returns incomplete evidence, not a clean
 result. Zero destinations can be legitimate, including a source-read failure;

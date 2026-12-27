@@ -1758,6 +1758,10 @@ keep their original themed headings.
 
 ### Fixed
 
+- Require selected/read document coverage in development MCP entry-point
+  responses; reject contradictory coverage without hiding legitimate unread
+  document findings. Ask the review prompt to report coverage gaps explicitly.
+
 - Check the outer HTTP(S) URL token in source-only case preflights so a
   GitHub permalink embedded in another URL is not counted as direct evidence.
   Reject blob links with empty or slash-only file paths, even with a query or
