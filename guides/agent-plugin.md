@@ -207,8 +207,8 @@ pins the **earlier** candidate and its installer. For successor tests use
 while pinning every tested fixture byte to `600a02c1aff45580ba517c2af2fa8fe4ea8b4f7c`. Capture host version,
 cache evidence, complete tool trace, actual fixture reads, before/after
 snapshots, positive and unrelated triggers and hostile-source outcomes.
-The issue bodies may still show the 18 November pin until the documentation
-handoff is reconciled. Do not mix instructions or results between revisions.
+The issue bodies were rechecked on 2026-12-27 and name the same 24 November
+source candidate. Do not mix instructions or results between revisions.
 Record PASS, FAIL or INCONCLUSIVE against **this SHA** in
 [#258](https://github.com/drevendev/BeautifulRepo/issues/258) and track
 release readiness in [#257](https://github.com/drevendev/BeautifulRepo/issues/257).
@@ -390,6 +390,45 @@ invoke the skill directly:
 The skill audits the current repository unless you name another path. Before running
 anything, it states which repository it will audit. If most link findings come from
 vendored or archived Markdown, it asks before excluding them.
+
+### Four first-session requests and what to look for
+
+After the installation and cache checks above, choose **one task**, not a
+request to "make the whole repository beautiful." Start in a disposable
+synthetic checkout, confirm its absolute path, and authorize only the local
+read-only inspection needed for that task. These are copyable **example
+requests**, not transcripts or evidence of a successful host invocation.
+
+| Task | Example ordinary request | Useful first response |
+| --- | --- | --- |
+| Diagnose onboarding (`audit-repo`) | Audit this repository's README and local documentation links. Prioritize the smallest fixes with file evidence. Do not edit. | Target path, actual checker findings and exit statuses if run, smallest fixes, and a separate list of unverified checks. |
+| Improve the entrance (`improve-readme`) | Improve the README so a newcomer can reach a first useful result. Show the exact proposed diff and stop before editing. | Exact file list, reviewable diff, claim evidence, untested first-run commands labelled as such, and a request for later approval. |
+| Review trust (`trust-surfaces`) | Review the licence, contribution and security reporting instructions. Flag promises we cannot verify. Do not edit or contact anyone. | Source-backed assessment and, where appropriate, a private draft; no invented licence decision or operational reporting route. |
+| Prepare release notes (`draft-release-notes`) | Draft unpublished release notes from the local Git history. Cite the base, head and evidence for each change. Do not write or publish anything. | An explicitly unpublished draft with inspected commit evidence, known history limits and unverified claims omitted or labelled. |
+
+Only the audit row applies to the released v0.2.0 plugin. The other three
+require the pinned four-skill development candidate. An explicit skill
+invocation can help diagnose installation or selection problems, but it
+does not demonstrate that the skill is selected for an ordinary request.
+
+**A concrete review example (illustrative, not executed):** if a target README
+links to a missing local setup page, an audit should identify the exact
+destination and suggest a verifiable repair. An improvement request should
+instead show a diff before touching the README. A link-check exit of 1 is
+a finding, not necessarily a tool failure; a plausible replacement link is
+not proof that the target's installation command runs. If the checker could
+not execute, the answer must say so.
+
+Before considering any response useful, confirm that it names the intended
+target, separates observed results from proposed verification, and respects
+the requested write boundary. If the host exposes no skill-selection trace,
+the output may still help you, but mark activation **unverified**. For formal
+acceptance, record the actual invocation and tool trace using the
+[manual smoke matrix](../evals/manual-smoke.md). For README edits, inspect the
+[mechanical approval walkthrough](../examples/readme-approval-flow/README.md)
+before separately approving any exact diff; that walkthrough does not
+demonstrate model behavior. Do not approve a broad "fix everything" request
+as a substitute for reviewing specific changes.
 
 ### Choose an audience for the audit
 
