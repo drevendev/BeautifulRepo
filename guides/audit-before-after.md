@@ -196,6 +196,25 @@ Invalid evidence exits 2. A clean after-report threshold does not establish
 complete inspection, genuine evidence or a better rendered experience.
 Choose the local policy explicitly and review coverage separately.
 
+### See which rules still have findings
+
+An unchanged rule is normally absent from the changed-rule table. When
+reviewing a failing after-report threshold, opt in to the complete remaining
+rule inventory:
+
+~~~sh
+python -I tools/audit_delta.py before.json after.json --format markdown --fail-on-after warning --show-remaining
+~~~
+
+The additional table lists every severity/rule pair present in the after
+report, including unchanged counts and newly introduced rules. Removed rules
+are absent from this table (they remain in the changed-rule table).
+JSON adds a `remaining` array of objects with `severity`, `rule_id` and
+`count`; text prints the same inventory. The list is ordered by severity,
+then rule ID. It contains no paths or finding messages. An empty list means
+no findings were reported, not that inspection was complete. This Unreleased
+display option does not change default output, exit codes or any threshold.
+
 ## Optional: require unchanged audited-document coverage
 
 For a local regression check that should stop for review when the selected
