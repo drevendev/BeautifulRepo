@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add an opt-in audit-delta remaining-rule inventory in text, JSON and Markdown,
+  including unchanged findings so an absolute after-report threshold can be
+  diagnosed without disclosing paths or changing default output or exit codes.
+
 - Add an opt-in audit-delta after-report severity signal for teams moving from
   gradual count-based improvement to an absolute remaining-findings policy.
   Keep default report-only behavior and complete output unchanged.
