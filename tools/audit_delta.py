@@ -145,6 +145,15 @@ def compare(before: dict, after: dict) -> dict:
             "changes": changes}
 
 
+def remaining_rule_counts(report: dict) -> list[dict]:
+    """Inventory all after-report rule counts, including unchanged findings."""
+    counts = Counter((item["severity"], item["rule_id"]) for item in report["findings"])
+    return [
+        {"severity": severity, "rule_id": rule, "count": counts[severity, rule]}
+        for severity, rule in sorted(counts, key=lambda x: (SEVERITIES.index(x[0]), x[1]))
+    ]
+
+
 def unread_document_lines(details: dict) -> list[str]:
     return [f"Selected but unread ({side}): " + ", ".join(details[f"unread_document_roles_{side}"])
             for side in ("before", "after") if details[f"unread_document_roles_{side}"]]
@@ -171,6 +180,12 @@ def render_text(delta: dict) -> str:
         for item in delta["changes"]:
             lines.append(f"  {item['severity'].upper()} [{item['rule_id']}]: "
                          f"{item['before']} -> {item['after']} ({item['delta']:+d})")
+    if "remaining" in delta:
+        lines.append("Remaining rule counts (after):")
+        if not delta["remaining"]:
+            lines.append("  None reported.")
+        for item in delta["remaining"]:
+            lines.append(f"  {item['severity'].upper()} [{item['rule_id']}]: {item['count']}")
     lines.append("A decreased count is not proof of a repaired experience; verify changes and coverage manually.")
     return "\n".join(lines) + "\n"
 
@@ -211,6 +226,14 @@ def render_markdown(delta: dict) -> str:
             )
     else:
         lines.append("No rule-count changes.")
+    if "remaining" in delta:
+        lines.extend(["", "### Remaining rule counts (after)", ""])
+        if delta["remaining"]:
+            lines.extend(["| Rule ID | Severity | Count |", "| --- | --- | ---: |"])
+            for item in delta["remaining"]:
+                lines.append(f"| {item['rule_id']} | {item['severity']} | {item['count']} |")
+        else:
+            lines.append("None reported.")
     lines.extend([
         "",
         "> A lower finding count does not prove a repaired experience. "
@@ -241,6 +264,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("before", help="saved JSON from repo_audit.py --format json")
     parser.add_argument("after", help="saved JSON from repo_audit.py --format json")
     parser.add_argument("--format", choices=("text", "json", "markdown"), default="text")
+    parser.add_argument("--show-remaining", action="store_true",
+                        help="include all after-report rule counts, even when unchanged")
     parser.add_argument("--fail-on-increase", choices=("never", *SEVERITIES), default="never",
                         help="exit 1 for any increased rule count at or above this severity")
     parser.add_argument("--fail-on-after", choices=("never", *SEVERITIES), default="never",
@@ -251,7 +276,11 @@ def main(argv: list[str] | None = None) -> int:
                         help="exit 1 for selected but unread documents in either report")
     args = parser.parse_args(argv)
     try:
-        result = compare(load_report(args.before, "before"), load_report(args.after, "after"))
+        before = load_report(args.before, "before")
+        after = load_report(args.after, "after")
+        result = compare(before, after)
+        if args.show_remaining:
+            result["remaining"] = remaining_rule_counts(after)
     except ReportError as exc:
         print(f"audit_delta: {exc}", file=sys.stderr)
         return 2

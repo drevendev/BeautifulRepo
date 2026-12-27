@@ -54,6 +54,53 @@ class AuditDeltaTests(unittest.TestCase):
                                str(self.after), *options], cwd=self.home,
                               capture_output=True, text=True, timeout=20, check=False)
 
+    def test_show_remaining_includes_unchanged_rules_and_excludes_removed(self):
+        old = report(finding("readme.placeholder"), finding("readme.placeholder"),
+                     finding("readme.title", "error"), finding("link.vague_text", "info"))
+        new = report(finding("readme.placeholder"), finding("readme.placeholder"),
+                     finding("link.vague_text", "info"), finding("heading.skipped_level"))
+        expected = [
+            {"severity": "warning", "rule_id": "heading.skipped_level", "count": 1},
+            {"severity": "warning", "rule_id": "readme.placeholder", "count": 2},
+            {"severity": "info", "rule_id": "link.vague_text", "count": 1},
+        ]
+        for output_format in ("text", "json", "markdown"):
+            with self.subTest(output_format=output_format):
+                baseline = self.run_cli(old, new, "--format", output_format,
+                                        "--fail-on-after", "warning")
+                result = self.run_cli(old, new, "--format", output_format,
+                                      "--fail-on-after", "warning", "--show-remaining")
+                self.assertEqual(1, baseline.returncode, baseline.stderr)
+                self.assertEqual(baseline.returncode, result.returncode, result.stderr)
+                self.assertNotIn("README.md", result.stdout)
+                if output_format == "json":
+                    payload = json.loads(result.stdout)
+                    self.assertEqual(expected, payload.pop("remaining"))
+                    self.assertEqual(json.loads(baseline.stdout), payload)
+                else:
+                    self.assertNotIn("Remaining rule counts (after)", baseline.stdout)
+                    remaining = result.stdout.split("Remaining rule counts (after)", 1)[1]
+                    self.assertIn("readme.placeholder", remaining)
+                    self.assertIn("link.vague_text", remaining)
+                    self.assertNotIn("readme.title", remaining)
+                    if output_format == "markdown":
+                        self.assertIn("| readme.placeholder | warning | 2 |", remaining)
+                    else:
+                        self.assertIn("WARNING [readme.placeholder]: 2", remaining)
+
+    def test_show_remaining_empty_is_not_a_certification(self):
+        for output_format in ("text", "json", "markdown"):
+            with self.subTest(output_format=output_format):
+                result = self.run_cli(report(), report(), "--format", output_format,
+                                      "--show-remaining")
+                self.assertEqual(0, result.returncode, result.stderr)
+                if output_format == "json":
+                    self.assertEqual([], json.loads(result.stdout)["remaining"])
+                else:
+                    self.assertIn("None reported.", result.stdout)
+                    self.assertIn("not proof" if output_format == "text" else
+                                  "does not prove", result.stdout)
+
     def test_rule_counts_not_line_numbers_drive_comparison(self):
         old = report(finding("readme.placeholder", line=2),
                      finding("readme.placeholder", line=3), finding("link.vague_text", "info"))
