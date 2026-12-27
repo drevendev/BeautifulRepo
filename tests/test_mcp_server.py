@@ -185,6 +185,8 @@ class CheckerWrapperTests(unittest.TestCase):
         entry = {
             "state": "complete", "exit_code": 0,
             "report": {"schema_version": 1, "findings": [],
+                       "documents": {"readme": None, "license": None, "contributing": None},
+                       "read_files": [],
                        "summary": {"error": 0, "warning": 0, "info": 0}},
         }
         payload = {
@@ -438,6 +440,54 @@ class CheckerWrapperTests(unittest.TestCase):
                 self.assertEqual(result["state"], "incomplete")
                 self.assertEqual(result["exit_code"], 2)
                 self.assertNotIn("evidence", result)
+
+    def test_entry_report_rejects_missing_or_contradictory_coverage(self):
+        selected = {"readme": "README.md", "license": None, "contributing": None}
+        invalid = (
+            {"documents": None}, {"read_files": None},
+            {"documents": {}}, {"documents": {**selected, "extra": None}},
+            {"documents": {**selected, "readme": True}},
+            {"documents": {**selected, "readme": ""}},
+            {"documents": {**selected, "license": "README.md"}},
+            {"read_files": "README.md"}, {"read_files": [False]},
+            {"read_files": [""]}, {"read_files": ["OTHER.md"]},
+            {"read_files": ["README.md", "README.md"]},
+        )
+        for updates in invalid:
+            with self.subTest(updates=updates):
+                payload = json.loads(self.response("entry_points", 0).stdout)
+                report = payload["checks"]["entry_points"]["report"]
+                report.update(documents=selected, read_files=["README.md"])
+                report.update(updates)
+                with mock.patch.object(adapter, "_bounded_run", return_value=(
+                        0, json.dumps(payload).encode(), None)):
+                    result = adapter.run_check(self.root, "audit_repository")
+                self.assertEqual(result["state"], "incomplete")
+                self.assertEqual(result["exit_code"], 2)
+                self.assertNotIn("evidence", result)
+        for missing in ("documents", "read_files"):
+            with self.subTest(missing=missing):
+                payload = json.loads(self.response("entry_points", 0).stdout)
+                del payload["checks"]["entry_points"]["report"][missing]
+                with mock.patch.object(adapter, "_bounded_run", return_value=(
+                        0, json.dumps(payload).encode(), None)):
+                    result = adapter.run_check(self.root, "audit_repository")
+                self.assertEqual(result["state"], "incomplete")
+
+    def test_real_unread_selected_document_preserves_native_finding(self):
+        readme = self.root / "README.md"
+        license_file = self.root / "LICENSE"
+        readme.write_bytes(b"# Example\n")
+        license_file.write_bytes(b"\xff")
+        result = adapter.run_check(self.root, "audit_repository")
+        self.assertEqual(result["state"], "complete", result)
+        self.assertEqual(result["exit_code"], 0)
+        report = result["evidence"]["report"]
+        self.assertEqual(report["documents"]["license"], "LICENSE")
+        self.assertEqual(report["read_files"], ["README.md"])
+        self.assertTrue(any(f["rule_id"] == "document.encoding"
+                            and f["path"] == "LICENSE" for f in report["findings"]))
+        self.assertEqual(license_file.read_bytes(), b"\xff")
 
     def test_entry_report_rejects_unusable_findings_even_with_matching_totals(self):
         finding = {"severity": "warning", "rule_id": "license.missing",
@@ -1134,6 +1184,8 @@ class ToolSurfaceTests(unittest.TestCase):
         self.assertIn("Do not edit files", prompt)
         self.assertIn("observed profile when present", prompt)
         self.assertIn("distinguish the requested profile from a result", prompt)
+        self.assertIn("selected documents from successfully read files", prompt)
+        self.assertIn("report selected but unread documents", prompt)
         self.assertIn("Do not infer repository visibility", prompt)
         self.assertIn("confidential details before sharing", prompt)
         self.assertNotIn(str(target), prompt)
