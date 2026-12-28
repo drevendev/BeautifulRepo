@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a tested submodule-coverage screen to the case-study procedure, showing
+  why a clean parent checkout can omit a reader-facing README and why a matching
+  submodule revision does not prove a clean child worktree.
+
 - Add four ordinary first-session Agent Skills requests with expected evidence,
   explicit edit boundaries and an illustrative broken-link repair. Distinguish
   the released audit skill from the development bundle and unverified activation.
