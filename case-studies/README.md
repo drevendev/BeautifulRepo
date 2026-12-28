@@ -334,6 +334,59 @@ and macOS were not exercised in this trial. See
 [Git update-index](https://git-scm.com/docs/git-update-index) for the
 distinction between the two flags (reviewed 2026-12-21).
 
+#### A clean parent checkout can still lack a submodule's documentation
+
+When a demo or documentation route crosses a Git submodule boundary, screen
+the submodule checkout separately. From each trusted, disposable snapshot
+(including the auditor if it uses submodules), run:
+
+```sh
+git --no-optional-locks submodule status --recursive
+```
+
+Check the command's exit status **and** the first character of each output
+record. A successful command can still report incomplete coverage.
+
+| Prefix | Interpretation | Decision |
+| --- | --- | --- |
+| `-` | Submodule is not initialized. | Coverage incomplete; do not report the missing files as a confirmed broken reader route. |
+| `+` | Checked-out commit differs from the containing index. | Comparison is not pinned to the intended snapshot. |
+| `U` | Merge conflict. | Stop the comparison. |
+| Space | Reported commit matches the containing index. | Continue checking the required files and local changes; this is not a clean-tree result. |
+
+A nonzero exit is inconclusive. An empty successful listing means no
+submodules were reported, not that every required dependency is present.
+Review the recorded gitlinks and required paths if a route depends on them.
+Do not use the `--cached` option for this working-tree check.
+
+**Observed synthetic trial, 2026-12-28 (Linux, Git 2.47.3):** a local parent
+repository recorded a child repository under `examples/demo`. The child
+contained a README and two commits. A fresh parent clone without recursive
+initialization produced the following results at the same parent HEAD:
+
+| Child checkout | Parent porcelain status | Recursive status prefix | README present |
+| --- | --- | --- | --- |
+| Uninitialized | Empty | Minus | No |
+| At recorded commit | Empty | Space | Yes |
+| At another commit | Nonempty | Plus | Yes |
+| At recorded commit, README edited | Nonempty | Space | Yes |
+
+This explains why the earlier local-entry screen is necessary but not
+sufficient for a complete reader-route audit. The trial used only local
+synthetic repositories, no network or target code. Nested submodules,
+conflicted entries, Windows/macOS, LFS, and actual checker or browser
+behavior were not tested.
+
+For a real incomplete checkout, inspect the pinned `.gitmodules` and
+the dependency's provenance before separately authorizing any fetch or
+initialization. Prefer a new disposable snapshot; do not automatically
+update or reset a user's submodules. Keep the output private if paths are
+sensitive. A matching prefix does not verify ignored files, filtered bytes,
+nested worktree cleanliness, or the availability of a published demo.
+
+Source: [Git submodule status](https://git-scm.com/docs/git-submodule)
+(reviewed 2026-12-28).
+
 ### Capture the audit results
 
 For a POSIX shell, run this from the trusted auditor checkout. Replace both
