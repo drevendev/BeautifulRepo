@@ -1,6 +1,15 @@
 # Offline repository tools
 
-`catalog.py` uses Python 3.11+ and the standard library. From the repository root:
+Choose the tool by the result you need. The offline Python tools use Python
+3.11+ and the standard library.
+
+- [Check an existing repository](#all-three-checks-in-one-local-run) — entry points, local Markdown destinations and HTML navigation.
+- [Compare before and after](#compare-two-entry-point-audit-reports) — two saved entry-point audits, not a beauty score.
+- [Preview or apply a README change](#preview-a-proposed-readme-without-writing-it) — separate review and explicit approval.
+- [Validate or regenerate the resource catalog](#catalog-generation-and-validation) — maintain BeautifulRepo's structured source list.
+- [Verify a BeautifulRepo contribution](#verify-this-beautifulrepo-checkout-in-one-command) — run the local Quality Python steps.
+
+From the repository root, common maintenance commands are:
 
 ```bash
 python tools/catalog.py                 # validate and check the generated view
@@ -11,6 +20,41 @@ python tools/html_navigation.py          # verify local HTML/media and Markdown 
 python -I tools/action_pins.py --root .    # check reviewed GitHub Actions SHA annotations
 python -m unittest discover -s tests -v
 ```
+
+## Catalog generation and validation
+
+Use [catalog.py](catalog.py) to validate the structured resource collection and
+check its generated Markdown view. The default paths are
+`catalog/resources.json` and `catalog/README.md`, relative to the BeautifulRepo
+root. Edit the JSON source, not the generated view.
+
+`--data` and `--output` accept alternative paths for a separate collection.
+`--write` prepares UTF-8 bytes and atomically replaces the selected output via a temporary sibling; review the path before using it. Failed encoding/replacement leaves the previous file unchanged (this is not an fsync/crash-durability guarantee).
+
+### Contract
+
+The JSON root has integer `schema_version: 1` and a nonempty `resources` array. Entries
+have exactly the fields shown in `catalog/resources.json`. Categories are guide, checklist,
+program, tool and example. Metadata currently records only `source-reviewed` evidence;
+runtime verification belongs in separate, reproducible trial records before the schema
+claims to represent it.
+
+Errors include ambiguous repeated JSON object keys (including nested/escaped equivalents), missing or blank fields, malformed identifiers, duplicate IDs, duplicate
+source URLs (ignoring fragment, trailing slash, host case and default HTTPS port), malformed
+HTTPS URLs (including raw controls and malformed percent escapes), unsupported categories and invalid/future dates. Query strings remain meaningful; fragments are ignored for duplicate-source normalization rather than banned.
+URL syntax validation does not establish destination safety or availability.
+
+Exit code 0 means the metadata is structurally valid and its generated view is current.
+Exit code 1 means validation, input/output or synchronization failed. Argument-parsing
+errors use argparse's exit code 2. Warnings request rechecking programs after 30 days and
+other entries after 180 days; they do not assert that a source actually changed.
+Current UTC date affects freshness warnings and future-date validation, not rendering.
+`--fail-on-warning` turns a due recheck into exit code 1. Only the scheduled
+workflow uses it, because pull-request checks must not depend on the calendar.
+
+The tool does not fetch links, follow redirects, execute repositories, judge editorial
+quality, decide licenses, verify claims or score beauty. Source review dates must come
+from real inspection, never from regenerating the view. Markdown output order is stable.
 
 ## Verify this BeautifulRepo checkout in one command
 
@@ -384,6 +428,42 @@ The HTML contains no scripts or remote assets; review paths before sharing.
 It preserves native findings and reports incomplete checks instead of silently
 passing them. It imports fixed checked-in checker modules; no child processes are launched. This is a local CLI, **not** an MCP server or a beauty score.
 
+## Compare two entry-point audit reports
+
+Use [audit_delta.py](audit_delta.py) when you have changed a README, license
+or contribution route and want to review the change in rule counts. It reads
+the JSON output of **`repo_audit.py`**, not the combined `audit_bundle.py`
+report above and not the HTML report.
+
+From the same pinned BeautifulRepo checkout, with both target snapshots already
+available, save reports in a trusted directory outside both snapshots. Replace
+the example paths and choose the same audience profile for both. In a POSIX
+shell, the comparison below only runs when both captures succeed:
+
+```sh
+python -I tools/repo_audit.py /path/to/before --profile public --format json --fail-on never > before.json &&
+python -I tools/repo_audit.py /path/to/after --profile public --format json --fail-on never > after.json &&
+python -I tools/audit_delta.py before.json after.json --format markdown
+```
+
+By default, the comparison reports changes without failing for findings.
+To inspect remaining rules, including unchanged ones, add `--show-remaining`.
+The development option `--fail-on-after error` signals remaining errors;
+`--fail-on-increase warning` instead signals increases at warning or higher
+severity. These are separate policies, not interchangeable.
+Invalid, unreadable or structurally contradictory report input returns exit 2.
+Selected-but-unread documents are reported even when coverage is unchanged;
+add `--fail-on-unread-documents` to make either report's unread selections
+return exit 1. Without that policy, unread selections alone do not fail the
+comparison. Record the exact tool and target revisions; fewer findings do not
+establish that the same documents were read or that a reader's first run succeeds.
+
+The [before/after comparison guide](../guides/audit-before-after.md) explains
+coverage changes, input limits, optional policy flags and how to keep a report
+and its exit status in CI. The Markdown summary omits source paths and finding
+messages, but review it before sharing; keep raw JSON private when needed.
+The comparison never executes target code.
+
 ## Verify an installed four-skill plugin cache
 
 [plugin_install_verify.py](../scripts/plugin_install_verify.py) compares the installed
@@ -529,16 +609,8 @@ commit, push or provide a sandbox against a concurrently hostile filesystem.
 An abrupt crash can leave a staging file; atomic replacement is not a
 durability guarantee. See the [improve-readme skill](../skills/improve-readme/SKILL.md).
 
-For an evidence-based change comparison, save two JSON entry-point audits and
-run `python -I tools/audit_delta.py before.json after.json`. For a copyable,
-path-free PR summary, pass `--format markdown` and review it before sharing. The
-[before/after comparison guide](../guides/audit-before-after.md) explains
-coverage changes, immutable revisions, input limits and why fewer warnings
-are not automatically fixes. This offline tool never executes the target.
-
-`--data` and `--output` accept alternative paths for a separate collection.
-`--write` prepares UTF-8 bytes and atomically replaces the selected output via a temporary sibling; review the path before using it. Failed encoding/replacement leaves the previous file unchanged (this is not an fsync/crash-durability guarantee).
-
+For a before/after summary after the approved edit, use the
+[entry-point audit comparison](#compare-two-entry-point-audit-reports).
 
 ## Check asset provenance record structure (optional)
 
@@ -581,32 +653,6 @@ input files are rejected. The tool never fetches GitHub, runs SVG scripts,
 modifies the capture or tests browser/screen-reader behaviour. Only a real
 pinned GitHub page inspection plus separate manual observations can close
 that evidence gap. Its regression suite uses synthetic SVG, not a browser.
-
-## Contract
-
-The JSON root has integer `schema_version: 1` and a nonempty `resources` array. Entries
-have exactly the fields shown in `catalog/resources.json`. Categories are guide, checklist,
-program, tool and example. Metadata currently records only `source-reviewed` evidence;
-runtime verification belongs in separate, reproducible trial records before the schema
-claims to represent it.
-
-Errors include ambiguous repeated JSON object keys (including nested/escaped equivalents), missing or blank fields, malformed identifiers, duplicate IDs, duplicate
-source URLs (ignoring fragment, trailing slash, host case and default HTTPS port), malformed
-HTTPS URLs (including raw controls and malformed percent escapes), unsupported categories and invalid/future dates. Query strings remain meaningful; fragments are ignored for duplicate-source normalization rather than banned.
-URL syntax validation does not establish destination safety or availability.
-
-Exit code 0 means the metadata is structurally valid and its generated view is current.
-Exit code 1 means validation, input/output or synchronization failed. Argument-parsing
-errors use argparse's exit code 2. Warnings request rechecking programs after 30 days and
-other entries after 180 days; they do not assert that a source actually changed.
-Current UTC date affects freshness warnings and future-date validation, not rendering.
-`--fail-on-warning` turns a due recheck into exit code 1. Only the scheduled
-workflow uses it, because pull-request checks must not depend on the calendar.
-
-The tool does not fetch links, follow redirects, execute repositories, judge editorial
-quality, decide licenses, verify claims or score beauty. Source review dates must come
-from real inspection, never from regenerating the view. Markdown output order is stable.
-
 
 ## Manual agent-eval file-integrity check
 

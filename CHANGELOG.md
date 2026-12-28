@@ -1424,6 +1424,10 @@ keep their original themed headings.
 
 ### Changed
 
+- Clarify the offline tool reference with task-based navigation, a dedicated
+  entry-point comparison recipe and the catalog contract next to its command.
+  Distinguish combined audit JSON from the input expected by the delta tool.
+
 - Clarify exact-byte README approval in the skill, including local JSON
   preview evidence and an optional byte-only stale-approval trial.
 
