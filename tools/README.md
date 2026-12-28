@@ -451,9 +451,12 @@ To inspect remaining rules, including unchanged ones, add `--show-remaining`.
 The development option `--fail-on-after error` signals remaining errors;
 `--fail-on-increase warning` instead signals increases at warning or higher
 severity. These are separate policies, not interchangeable.
-Invalid or incomplete comparison input returns exit 2. Record the exact
-tool and target revisions; fewer findings do not establish that the same
-documents were read or that a reader's first run succeeds.
+Invalid, unreadable or structurally contradictory report input returns exit 2.
+Selected-but-unread documents are reported even when coverage is unchanged;
+add `--fail-on-unread-documents` to make either report's unread selections
+return exit 1. Without that policy, unread selections alone do not fail the
+comparison. Record the exact tool and target revisions; fewer findings do not
+establish that the same documents were read or that a reader's first run succeeds.
 
 The [before/after comparison guide](../guides/audit-before-after.md) explains
 coverage changes, input limits, optional policy flags and how to keep a report
