@@ -387,6 +387,48 @@ nested worktree cleanliness, or the availability of a published demo.
 Source: [Git submodule status](https://git-scm.com/docs/git-submodule)
 (reviewed 2026-12-28).
 
+#### A clean checkout can still fail a documented direct invocation
+
+The committed mode and local execution permission are separate evidence.
+Git's [core.fileMode setting](https://git-scm.com/docs/git-config/2.47.0#Documentation/git-config.txt-corefileMode)
+(reviewed 2026-12-29) can make status ignore executable-bit differences.
+A README that promises `./demo.sh` can therefore fail on a checkout that
+passes the status and revision screens above, even if the script was
+correctly committed as executable.
+
+For a reviewed direct POSIX entry point, inspect these three signals from
+the trusted checkout root (replace the literal script name):
+
+~~~sh
+git ls-tree HEAD -- demo.sh
+git --no-optional-locks -c core.filemode=true status --porcelain=v1 -- demo.sh
+test -x demo.sh
+~~~
+
+Require a committed `100755 blob` entry for an ordinary script, no
+unexpected status entry, and an executable local file. Check each command's
+status separately; an empty tree result is not success evidence. The
+per-command override does not persist a configuration change; on filesystems
+that cannot represent POSIX modes, treat a discrepancy as a platform
+limitation to investigate rather than changing the user's configuration.
+
+**Observed in a disposable synthetic repository on Linux, Git 2.47.3 and
+Bash 5.2.37 (2026-12-29):** a committed executable script printed `three`.
+After setting only that test repository's `core.filemode=false` and removing
+the execute bits, HEAD and its `100755` tree entry were unchanged, ordinary
+status was empty, and direct invocation returned 126. The one-command
+override reported ` M demo.sh` without changing the configured value.
+`sh demo.sh` still printed `three`; restoring the bits restored direct
+execution and clear status.
+
+Do not substitute interpreter execution for an advertised direct invocation
+in a success receipt. Inspect the distribution and run the actual documented
+command only after reviewing and authorizing its execution in a disposable
+environment. See the [executable-entry recipe](../guides/maintenance-workflow.md#verify-executable-entry-points-in-a-fresh-checkout)
+for the converse error (a locally executable script committed as
+non-executable). Neither test proves Windows, archive, shebang or mount
+compatibility, nor the behavior of another project's script.
+
 ### Capture the audit results
 
 For a POSIX shell, run this from the trusted auditor checkout. Replace both
