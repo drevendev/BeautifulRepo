@@ -585,6 +585,39 @@ class AuditBundleTests(unittest.TestCase):
                 self.assertIn(marker, output)
                 self.assertIn("Exit 1:", output)
 
+    def test_human_reports_distinguish_selected_unread_and_missing_documents(self):
+        selected = self.repo / ".github" / "README.md"
+        selected.parent.mkdir()
+        selected.write_bytes(b"\\xff")
+        (self.repo / "CONTRIBUTING.md").unlink()
+        # The valid root README is shadowed by the unreadable selected README.
+        for fmt in ("json", "text", "html"):
+            with self.subTest(format=fmt):
+                outcome = self.invoke("--only", "entry_points", "--fail-on", "never",
+                                      "--format", fmt)
+                self.assertEqual(0, outcome.returncode, outcome.stderr)
+                if fmt == "json":
+                    report = json.loads(outcome.stdout)["checks"]["entry_points"]["report"]
+                    self.assertEqual(".github/README.md", report["documents"]["readme"])
+                    self.assertEqual(["LICENSE"], report["read_files"])
+                    self.assertIsNone(report["documents"]["contributing"])
+                else:
+                    self.assertIn("README: selected but unread", outcome.stdout)
+                    self.assertIn(".github/README.md", outcome.stdout)
+                    self.assertIn("License: read", outcome.stdout)
+                    self.assertIn("Contributing: not selected", outcome.stdout)
+                    self.assertNotIn("README: read", outcome.stdout)
+        self.assertEqual(b"\\xff", selected.read_bytes())
+
+    def test_html_document_coverage_escapes_paths(self):
+        report, _ = bundle.run_bundle(self.repo, only="entry_points")
+        native = report["checks"]["entry_points"]["report"]
+        native["documents"]["readme"] = "<script>alert(1)</script>"
+        native["read_files"] = []
+        output = bundle.render_html(report)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", output)
+        self.assertNotIn("<script>", output)
+
     def test_text_output_preserves_specific_rules_and_limitations(self):
         self.write("README.md", "# Fixture\n\nTODO: check this.\n")
         result = self.invoke("--fail-on", "warning")
