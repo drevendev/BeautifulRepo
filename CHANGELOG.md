@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Show selected-and-read, selected-but-unread and unselected entry-point roles
+  in the combined audit's text and HTML views, without changing JSON or exit policies.
+
 - Explain how a clean Git checkout can conceal missing local executable bits,
   with a tested POSIX first-success diagnostic and a distinction between
   direct and interpreter-based invocation.

@@ -174,6 +174,22 @@ def _one_terminal_line(value: str) -> str:
     )
 
 
+def _document_coverage(report: dict) -> list[tuple[str, str, str | None]]:
+    """Describe the three selected roles without equating selection with a read."""
+    documents = report.get("documents")
+    read_files = report.get("read_files")
+    if not isinstance(documents, dict) or not isinstance(read_files, list):
+        return []
+    rows = []
+    for role, label in (("readme", "README"), ("license", "License"),
+                        ("contributing", "Contributing")):
+        path = documents.get(role)
+        status = ("not selected" if path is None else
+                  "read" if path in read_files else "selected but unread")
+        rows.append((label, status, path))
+    return rows
+
+
 def render_text(result: dict) -> str:
     lines = ["BeautifulRepo combined offline audit (no score)"]
     if result.get("entry_point_threshold") is not None:
@@ -191,6 +207,12 @@ def render_text(result: dict) -> str:
             report = item["report"]
             if report.get("profile", "public") != "public":
                 lines.append(f"  Audit profile: {report['profile']}")
+            rows = _document_coverage(report)
+            lines.append("  Document coverage (selected entry points):")
+            if not rows:
+                lines.append("    Unavailable")
+            for label, status, path in rows:
+                lines.append(f"    {label}: {status}" + (f" - {path}" if path is not None else ""))
             for finding in report["findings"]:
                 loc = finding["path"] + (f":{finding['line']}" if finding["line"] else "")
                 lines.append(f"  {finding['severity'].upper()} [{finding['rule_id']}] "
@@ -257,6 +279,16 @@ def render_html(result: dict) -> str:
             counts = report["summary"]
             if report.get("profile", "public") != "public":
                 parts.append(f"<p>Audit profile: {safe(report['profile'])}</p>")
+            rows = _document_coverage(report)
+            parts.append("<p>Document coverage (selected entry points):</p>")
+            if rows:
+                parts.append("<ul>")
+                for label, status, path in rows:
+                    location = " - <code>" + safe(path) + "</code>" if path is not None else ""
+                    parts.append(f"<li>{label}: {status}{location}</li>")
+                parts.append("</ul>")
+            else:
+                parts.append("<p>Unavailable</p>")
             parts.append(
                 f"<p>{counts['error']} errors, {counts['warning']} warnings, "
                 f"{counts['info']} informational findings.</p>"
