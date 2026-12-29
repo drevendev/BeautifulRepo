@@ -588,7 +588,7 @@ class AuditBundleTests(unittest.TestCase):
     def test_human_reports_distinguish_selected_unread_and_missing_documents(self):
         selected = self.repo / ".github" / "README.md"
         selected.parent.mkdir()
-        selected.write_bytes(b"\\xff")
+        selected.write_bytes(b"\xff")
         (self.repo / "CONTRIBUTING.md").unlink()
         # The valid root README is shadowed by the unreadable selected README.
         for fmt in ("json", "text", "html"):
@@ -607,7 +607,7 @@ class AuditBundleTests(unittest.TestCase):
                     self.assertIn("License: read", outcome.stdout)
                     self.assertIn("Contributing: not selected", outcome.stdout)
                     self.assertNotIn("README: read", outcome.stdout)
-        self.assertEqual(b"\\xff", selected.read_bytes())
+        self.assertEqual(b"\xff", selected.read_bytes())
 
     def test_html_document_coverage_escapes_paths(self):
         report, _ = bundle.run_bundle(self.repo, only="entry_points")
