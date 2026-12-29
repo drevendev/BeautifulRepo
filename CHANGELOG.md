@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Explain how a clean Git checkout can conceal missing local executable bits,
+  with a tested POSIX first-success diagnostic and a distinction between
+  direct and interpreter-based invocation.
+
 - Add a tested submodule-coverage screen to the case-study procedure, showing
   why a clean parent checkout can omit a reader-facing README and why a matching
   submodule revision does not prove a clean child worktree.
