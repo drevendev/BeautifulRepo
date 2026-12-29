@@ -212,7 +212,7 @@ def render_text(result: dict) -> str:
             if not rows:
                 lines.append("    Unavailable")
             for label, status, path in rows:
-                lines.append(f"    {label}: {status}" + (f" — {path}" if path is not None else ""))
+                lines.append(f"    {label}: {status}" + (f" - {path}" if path is not None else ""))
             for finding in report["findings"]:
                 loc = finding["path"] + (f":{finding['line']}" if finding["line"] else "")
                 lines.append(f"  {finding['severity'].upper()} [{finding['rule_id']}] "
@@ -284,7 +284,7 @@ def render_html(result: dict) -> str:
             if rows:
                 parts.append("<ul>")
                 for label, status, path in rows:
-                    location = " — <code>" + safe(path) + "</code>" if path is not None else ""
+                    location = " - <code>" + safe(path) + "</code>" if path is not None else ""
                     parts.append(f"<li>{label}: {status}{location}</li>")
                 parts.append("</ul>")
             else:
