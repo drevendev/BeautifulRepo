@@ -425,6 +425,12 @@ For an offline, browsable HTML view, run
 `python -I tools/audit_bundle.py ../your-repository --format html > audit-report.html`.
 The HTML contains no scripts or remote assets; review paths before sharing.
 
+The Unreleased text and HTML reports distinguish selected-and-read entry points,
+selected-but-unread documents, and roles with no selected document. A checker
+can finish with exit 0 under `--fail-on never` even when its selected README was
+not read. Read the coverage rows before interpreting findings; a read is not a
+rendering or first-success test. JSON coverage fields and exit policies are unchanged.
+
 It preserves native findings and reports incomplete checks instead of silently
 passing them. It imports fixed checked-in checker modules; no child processes are launched. This is a local CLI, **not** an MCP server or a beauty score.
 
