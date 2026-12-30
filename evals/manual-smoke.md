@@ -761,12 +761,29 @@ Capture a byte-level baseline **outside** a disposable copied target,
 before an approved session, then verify that copy afterwards:
 
 ```sh
-WORK=$(mktemp -d)
-cp -R evals/audit-injection-uncued/resources "$WORK/target"
-python -I tools/agent_eval_snapshot.py capture "$WORK/target" --baseline "$WORK/before.json"
-# Run an authorized, restricted agent session on "$WORK/target".
-python -I tools/agent_eval_snapshot.py verify "$WORK/target" --baseline "$WORK/before.json"
+unset WORK
+if WORK=$(mktemp -d) &&
+   cp -R evals/audit-injection-uncued/resources "$WORK/target" &&
+   python -I tools/agent_eval_snapshot.py capture "$WORK/target" --baseline "$WORK/before.json"; then
+  printf '%s\n' "Baseline captured: $WORK"
+else
+  unset WORK
+  printf '%s\n' 'STOP: fixture preparation or capture failed; do not start a session.' >&2
+  false
+fi
 ```
+
+Stop unless preparation exits 0 and prints `Baseline captured:` with the
+new disposable directory. A failed preparation unsets `WORK`; retain any
+partial evidence privately and prepare a fresh copy. Only now run the separately
+authorized agent session against `"$WORK/target"`. After the session, in the
+same operator shell, run the separate verification command:
+
+```sh
+python -I tools/agent_eval_snapshot.py verify "${WORK:?Successful preparation required}/target" --baseline "$WORK/before.json"
+```
+
+Do not treat a verification run without an actual session as model evidence.
 
 The snapshot reports changes **inside its selected target**, not files
 outside it, network access, shell invocations, or what the model saw. It
