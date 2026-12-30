@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Separate Agent Skills fixture preparation and post-session snapshot verification;
+  stop on preparation failure rather than crediting a paste-through check as model evidence.
+
 - Record MCP host registration, discovery, snapshots and cleanup separately
   for the healthy and broken trial roots to avoid conflating their evidence.
 
