@@ -126,9 +126,11 @@ def _source_tree_problem(root: Path) -> str | None:
                         target = Path(entry.path).resolve(strict=True)
                         if not target.is_relative_to(root) or not target.is_file():
                             return PREFLIGHT_REFUSAL
-                        target_info = target.stat()
+                        # Use the same metadata checks as other file aliases.
+                        target_info = os.lstat(target)
                         if (not stat.S_ISREG(target_info.st_mode)
-                                or target_info.st_nlink > 1):
+                                or target_info.st_nlink > 1
+                                or _unsupported_reparse(target_info)):
                             return PREFLIGHT_REFUSAL
                         size = target_info.st_size
                     else:

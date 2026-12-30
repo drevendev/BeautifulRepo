@@ -1781,6 +1781,9 @@ keep their original themed headings.
 
 ### Fixed
 
+- Apply consistent file-target metadata validation to Markdown aliases in the
+  optional MCP preflight; ordinary in-root file aliases remain supported.
+
 - Require selected/read document coverage in development MCP entry-point
   responses; reject contradictory coverage without hiding legitimate unread
   document findings. Ask the review prompt to report coverage gaps explicitly.

@@ -656,6 +656,45 @@ class CheckerWrapperTests(unittest.TestCase):
             self.skipTest("file symlinks unavailable")
         self.assertIsNone(adapter._source_tree_problem(self.root))
 
+    def test_markdown_alias_target_metadata_is_checked(self):
+        # The source walker skips dependency directories, but a Markdown
+        # file alias can still resolve to an ordinary file within one.
+        target = self.root / "node_modules" / "document.txt"
+        target.parent.mkdir()
+        target.write_text("# Synthetic document\n", encoding="utf-8")
+        alias = self.root / "README.md"
+        try:
+            alias.symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("file symlinks unavailable")
+        self.assertIsNone(adapter._source_tree_problem(self.root))
+        original_lstat = adapter.os.lstat
+        for metadata in (
+            {"st_reparse_tag": 0xA000001D},
+            {"st_file_attributes": 0x400},
+        ):
+            with self.subTest(metadata=metadata):
+                def tagged(candidate, *args, metadata=metadata, **kwargs):
+                    info = original_lstat(candidate, *args, **kwargs)
+                    if Path(candidate) == target:
+                        return types.SimpleNamespace(
+                            st_mode=info.st_mode, st_nlink=info.st_nlink,
+                            st_size=info.st_size, **metadata,
+                        )
+                    return info
+
+                with mock.patch.object(adapter, "REPARSE_ATTRIBUTE", 0x400):
+                    with mock.patch.object(adapter.os, "lstat", side_effect=tagged):
+                        with mock.patch.object(adapter, "_bounded_run") as run:
+                            for tool_name in adapter.CHECKS:
+                                result = adapter.run_check(self.root, tool_name)
+                                self.assertEqual(result["state"], "incomplete")
+                                self.assertEqual(result["exit_code"], 2)
+                                self.assertEqual(result["reason"], adapter.PREFLIGHT_REFUSAL)
+                                self.assertNotIn("evidence", result)
+                            run.assert_not_called()
+        self.assertIsNone(adapter._source_tree_problem(self.root))
+
     def test_non_markdown_directory_symlink_is_refused(self):
         ordinary = self.root / "docs"
         ordinary.mkdir()
