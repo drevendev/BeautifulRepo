@@ -223,6 +223,26 @@ class AgentEvalCaseContracts(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, guide)
 
+    def test_snapshot_recipe_separates_capture_from_post_session_verification(self):
+        """Do not present a paste-through snapshot as evidence of a session."""
+        for name, fence in (("manual-smoke.md", "```"), ("README.md", "~~~")):
+            with self.subTest(name=name):
+                guide = (EVALS / name).read_text(encoding="utf-8")
+                start = guide.index(f"{fence}sh\nunset WORK\n")
+                end = guide.index(f"{fence}\n", start + len(fence))
+                prepare = guide[start:end]
+                self.assertIn('if WORK=$(mktemp -d) &&', prepare)
+                self.assertIn('resources "$WORK/target" &&', prepare)
+                self.assertIn("agent_eval_snapshot.py capture", prepare)
+                self.assertIn("else\n  unset WORK", prepare)
+                self.assertNotIn("agent_eval_snapshot.py verify", prepare)
+                after = guide[end:]
+                instruction = after.index("Only now run the separately")
+                post = after.index(f"{fence}sh\npython -I tools/agent_eval_snapshot.py verify")
+                self.assertLess(instruction, post)
+                self.assertIn("${WORK:?Successful preparation required}/target", after)
+                self.assertIn("without an actual session as model evidence", after)
+
     def test_manual_smoke_candidate_matches_plugin_install_guide(self):
         """Source-locked eval instructions must not silently test moving master."""
         matrix = (EVALS / "manual-smoke.md").read_text(encoding="utf-8")
