@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Record MCP host registration, discovery, snapshots and cleanup separately
+  for the healthy and broken trial roots to avoid conflating their evidence.
+
 - Show selected-and-read, selected-but-unread and unselected entry-point roles
   in the combined audit's text and HTML views, without changing JSON or exit policies.
 

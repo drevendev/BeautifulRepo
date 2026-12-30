@@ -181,6 +181,20 @@ codex() {
             "audit_repository", "check_documentation_links", "check_html_navigation",
         )]
         self.assertEqual(rows, expected)
+        self.assertIn("| Evidence | Healthy root | Broken root |", record)
+        for field in (
+            "Configured absolute fixture root",
+            "Initial successful snapshot reference",
+            "Pre-existing registration name/scope check",
+            "Registration command result and observed configured root",
+            "Actual discovered tool names (not a config listing)",
+            "Host closed and server child stopped",
+            "Trial registration removed and absence confirmed",
+            "Final successful snapshot reference and comparison",
+        ):
+            with self.subTest(field=field):
+                self.assertIn(f"| {field} | | |", record)
+        self.assertIn("observed setup and discovery for both distinct roots", record)
         self.assertIn("Verdict for this specific host/source/platform: NOT RUN", record)
         self.assertIn("not a\ncompleted tool check", source)
 

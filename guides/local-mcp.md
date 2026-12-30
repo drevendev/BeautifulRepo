@@ -1043,16 +1043,17 @@ verified here. The separate SDK smoke exercises legacy `initialize` but is
 ### Report a real host result
 
 Copy the [editable host trial evidence record](../templates/MCP_HOST_TRIAL.template.md)
-for each host and installed source revision. Keep setup, actual discovery,
-healthy/broken tool calls, direct checker receipts, file snapshots and cleanup
-separate. A matching incomplete receipt or a host's prose summary is not a
+for each host and installed source revision. Fill both root columns separately:
+registration and discovery on the healthy root do not establish discovery on
+the broken root. Close and remove the first trial's registration before starting
+the second. Keep direct checker receipts, file snapshots and cleanup distinct. A matching incomplete receipt or a host's prose summary is not a
 completed tool check. Use the commands available at the installed revision;
 do not assume newer development preview flags exist at the immutable trial pin.
 
 Record host/CLI version, OS, Python and MCP SDK version, the **installed**
-Git SHA, the configured absolute root, actual discovered tool names,
-negotiated protocol version (if exposed), a healthy/broken synthetic call,
-whether any target file changed, raw error if present, and a result of
+Git SHA, each configured absolute root, actual discovered tool names for each
+session, negotiated protocol version (if exposed), all three synthetic tool
+calls per root, whether either target changed, raw error if present, and a result of
 `PASS`, `FAIL`, or `INCONCLUSIVE`. Review/redact paths and content before
 sharing a trace. See [#255](https://github.com/drevendev/BeautifulRepo/issues/255)
 for acceptance criteria. No claim of Claude Code or Codex host success is made here.
