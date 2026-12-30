@@ -674,7 +674,7 @@ class CheckerWrapperTests(unittest.TestCase):
             {"st_file_attributes": 0x400},
         ):
             with self.subTest(metadata=metadata):
-                def tagged(candidate, *args, **kwargs):
+                def tagged(candidate, *args, metadata=metadata, **kwargs):
                     info = original_lstat(candidate, *args, **kwargs)
                     if Path(candidate) == target:
                         return types.SimpleNamespace(
