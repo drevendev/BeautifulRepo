@@ -292,6 +292,11 @@ def selected_signals(result: dict, after: dict, args: argparse.Namespace) -> lis
         for rule in sorted(set(args.fail_on_rule)):
             signals.append({"option": "--fail-on-rule", "value": rule,
                             "triggered": rule in present})
+    if args.fail_on_rule_increase:
+        increased = {item["rule_id"] for item in result["changes"] if item["delta"] > 0}
+        for rule in sorted(set(args.fail_on_rule_increase)):
+            signals.append({"option": "--fail-on-rule-increase", "value": rule,
+                            "triggered": rule in increased})
     return signals
 
 
@@ -324,6 +329,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fail-on-rule", action="append", type=parse_rule_id,
                         default=[], metavar="RULE",
                         help="exit 1 for an exact rule ID in the after report (repeatable)")
+    parser.add_argument("--fail-on-rule-increase", action="append", type=parse_rule_id,
+                        default=[], metavar="RULE",
+                        help="exit 1 for an increased count of an exact rule at any severity (repeatable)")
     parser.add_argument("--fail-on-coverage-change", action="store_true",
                         help="exit 1 when audited document roles or inspected files change")
     parser.add_argument("--fail-on-unread-documents", action="store_true",
