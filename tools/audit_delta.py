@@ -186,6 +186,8 @@ def render_text(delta: dict) -> str:
             lines.append("  None reported.")
         for item in delta["remaining"]:
             lines.append(f"  {item['severity'].upper()} [{item['rule_id']}]: {item['count']}")
+    if "signals" in delta:
+        lines.extend(signal_lines(delta["signals"]))
     lines.append("A decreased count is not proof of a repaired experience; verify changes and coverage manually.")
     return "\n".join(lines) + "\n"
 
@@ -234,6 +236,9 @@ def render_markdown(delta: dict) -> str:
                 lines.append(f"| {item['rule_id']} | {item['severity']} | {item['count']} |")
         else:
             lines.append("None reported.")
+    if "signals" in delta:
+        lines.extend(["", "### Selected exit signals", ""])
+        lines.extend(f"- {line}" for line in signal_lines(delta["signals"]))
     lines.extend([
         "",
         "> A lower finding count does not prove a repaired experience. "
@@ -259,11 +264,45 @@ def has_remaining(delta: dict, threshold: str) -> bool:
     return any(delta["after"][level] > 0 for level in levels)
 
 
+def selected_signals(result: dict, args: argparse.Namespace) -> list[dict]:
+    """Evaluate every enabled exit policy, even when an earlier one triggered."""
+    signals = []
+    for option, value, triggered in (
+        ("--fail-on-increase", args.fail_on_increase,
+         has_increase(result, args.fail_on_increase)),
+        ("--fail-on-after", args.fail_on_after,
+         has_remaining(result, args.fail_on_after)),
+        ("--fail-on-coverage-change", None, result["coverage_changed"]),
+        ("--fail-on-unread-documents", None,
+         bool(unread_document_lines(result["coverage_details"]))),
+    ):
+        enabled = (value != "never" if value is not None
+                   else getattr(args, option[2:].replace("-", "_")))
+        if enabled:
+            signals.append({"option": option, "value": value, "triggered": bool(triggered)})
+    return signals
+
+
+def signal_lines(signals: list[dict]) -> list[str]:
+    if not signals:
+        return ["No opt-in exit signals selected."]
+    lines = []
+    for signal in signals:
+        option = signal["option"]
+        if signal["value"] is not None:
+            option += " " + signal["value"]
+        status = "triggered" if signal["triggered"] else "not triggered"
+        lines.append(f"{option}: {status}")
+    return lines
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", help="saved JSON from repo_audit.py --format json")
     parser.add_argument("after", help="saved JSON from repo_audit.py --format json")
     parser.add_argument("--format", choices=("text", "json", "markdown"), default="text")
+    parser.add_argument("--show-signals", action="store_true",
+                        help="include each selected exit signal and whether it triggered")
     parser.add_argument("--show-remaining", action="store_true",
                         help="include all after-report rule counts, even when unchanged")
     parser.add_argument("--fail-on-increase", choices=("never", *SEVERITIES), default="never",
@@ -284,17 +323,16 @@ def main(argv: list[str] | None = None) -> int:
     except ReportError as exc:
         print(f"audit_delta: {exc}", file=sys.stderr)
         return 2
+    signals = selected_signals(result, args)
+    if args.show_signals:
+        result["signals"] = signals
     if args.format == "json":
         print(json.dumps(result, ensure_ascii=True, indent=2, sort_keys=True))
     elif args.format == "markdown":
         print(render_markdown(result), end="")
     else:
         print(render_text(result), end="")
-    unread = bool(unread_document_lines(result["coverage_details"]))
-    return int(has_increase(result, args.fail_on_increase) or
-               has_remaining(result, args.fail_on_after) or
-               (args.fail_on_coverage_change and result["coverage_changed"]) or
-               (args.fail_on_unread_documents and unread))
+    return int(any(signal["triggered"] for signal in signals))
 
 
 if __name__ == "__main__":
