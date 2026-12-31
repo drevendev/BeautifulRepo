@@ -457,6 +457,10 @@ To inspect remaining rules, including unchanged ones, add `--show-remaining`.
 The development option `--fail-on-after error` signals remaining errors;
 `--fail-on-increase warning` instead signals increases at warning or higher
 severity. These are separate policies, not interchangeable.
+Use the repeatable development option `--fail-on-rule readme.placeholder` to
+signal a particular rule ID still present at any severity; verify the ID against
+the pinned auditor because an absent or misspelled valid ID does not trigger it.
+Add `--show-signals` to explain the selected policies.
 Invalid, unreadable or structurally contradictory report input returns exit 2.
 Selected-but-unread documents are reported even when coverage is unchanged;
 add `--fail-on-unread-documents` to make either report's unread selections
