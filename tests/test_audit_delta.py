@@ -99,6 +99,61 @@ class AuditDeltaTests(unittest.TestCase):
         self.assertEqual(2, invalid.returncode, invalid.stderr)
         self.assertEqual("", invalid.stdout)
 
+    def test_rule_policy_targets_after_report_independent_of_severity(self):
+        old = report(finding("readme.placeholder"), finding("heading.skipped_level"))
+        new = report(finding("readme.placeholder", "info"),
+                     finding("readme.placeholder.extra"), finding("readme.title", "error"))
+        options = ("--fail-on-rule", "readme.placeholder",
+                   "--fail-on-rule", "heading.skipped_level",
+                   "--fail-on-rule", "readme.placeholder")
+        expected = [
+            {"option": "--fail-on-rule", "value": "heading.skipped_level", "triggered": False},
+            {"option": "--fail-on-rule", "value": "readme.placeholder", "triggered": True},
+        ]
+        for output_format in ("text", "json", "markdown"):
+            with self.subTest(output_format=output_format):
+                baseline = self.run_cli(old, new, "--format", output_format)
+                guarded = self.run_cli(old, new, "--format", output_format, *options)
+                shown = self.run_cli(old, new, "--format", output_format,
+                                     *options, "--show-signals")
+                self.assertEqual(0, baseline.returncode, baseline.stderr)
+                self.assertEqual(1, guarded.returncode, guarded.stderr)
+                self.assertEqual(baseline.stdout, guarded.stdout)
+                self.assertEqual(1, shown.returncode, shown.stderr)
+                if output_format == "json":
+                    self.assertEqual(expected, json.loads(shown.stdout)["signals"])
+                else:
+                    for line in delta.signal_lines(expected):
+                        self.assertIn(line, shown.stdout)
+                self.assertNotIn("README.md", shown.stdout)
+
+    def test_rule_policy_exact_match_removal_and_other_signals(self):
+        old = report(finding("readme.placeholder"))
+        new = report(finding("readme.placeholder.extra"))
+        for rule in ("readme.placeholder", "readme", "missing.rule"):
+            with self.subTest(rule=rule):
+                result = self.run_cli(old, new, "--fail-on-rule", rule,
+                                      "--show-signals", "--format", "json")
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertFalse(json.loads(result.stdout)["signals"][0]["triggered"])
+        combined = self.run_cli(old, new, "--fail-on-rule", "readme.placeholder",
+                                "--fail-on-after", "warning", "--show-signals",
+                                "--format", "json")
+        self.assertEqual(1, combined.returncode, combined.stderr)
+        self.assertEqual([True, False],
+                         [row["triggered"] for row in json.loads(combined.stdout)["signals"]])
+
+    def test_rule_policy_rejects_bad_syntax_and_preserves_input_validation(self):
+        for rule in ("", "Readme.title", "readme.*", "x" * 81):
+            with self.subTest(rule=rule):
+                result = self.run_cli(report(), report(), "--fail-on-rule", rule)
+                self.assertEqual(2, result.returncode, result.stderr)
+                self.assertEqual("", result.stdout)
+        invalid = self.run_cli(report(), report(profile="private"),
+                               "--fail-on-rule", "readme.title", "--show-signals")
+        self.assertEqual(2, invalid.returncode, invalid.stderr)
+        self.assertEqual("", invalid.stdout)
+
     def test_show_remaining_includes_unchanged_rules_and_excludes_removed(self):
         old = report(finding("readme.placeholder"), finding("readme.placeholder"),
                      finding("readme.title", "error"), finding("link.vague_text", "info"))

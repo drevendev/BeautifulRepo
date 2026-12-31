@@ -196,6 +196,29 @@ Invalid evidence exits 2. A clean after-report threshold does not establish
 complete inspection, genuine evidence or a better rendered experience.
 Choose the local policy explicitly and review coverage separately.
 
+## Optional: require specific rule IDs to be absent
+
+A team may want to eliminate README placeholders before requiring all warnings
+to disappear. Use the Unreleased repeatable `--fail-on-rule RULE` option:
+
+~~~sh
+python -I tools/audit_delta.py before.json after.json --fail-on-rule readme.placeholder --fail-on-rule heading.skipped_level --show-signals
+~~~
+
+Exit 1 means at least one selected exact rule ID occurs in the after report,
+at any severity, even if its count decreased. A rule found only in the before
+report does not trigger it. Matching is exact, not a prefix or glob; duplicate
+selections are deduplicated and listed in rule-ID order with `--show-signals`.
+Other enabled policies still combine using OR, and the full comparison is printed.
+
+Rule IDs must match the saved-report syntax (lowercase initial letter, then
+lowercase letters, digits, underscores, dots or hyphens; at most 80 characters).
+Malformed IDs exit 2. A syntactically valid but absent ID does not trigger
+the policy, even if misspelled or unavailable in the selected auditor version.
+Check the spelling and applicability against the pinned auditor before adopting
+a policy. Exit 0 does not establish that the rule ran or that coverage is complete.
+Use `--fail-on-unread-documents` when successful reads are also required.
+
 ### See which rules still have findings
 
 An unchanged rule is normally absent from the changed-rule table. When
@@ -225,8 +248,9 @@ python -I tools/audit_delta.py before.json after.json --format markdown --fail-o
 ~~~
 
 Each enabled policy is listed as triggered or not triggered, with its selected
-severity where applicable. JSON adds a `signals` array with `option`, `value`
-(severity or null for a switch), and boolean `triggered` fields. Disabled
+severity or exact rule ID where applicable. JSON adds a `signals` array with
+`option`, `value` (severity, rule ID or null for a switch), and boolean
+`triggered` fields. Disabled
 policies are omitted. An empty array means no opt-in policies were selected,
 not that the audited repository passed a quality gate.
 
