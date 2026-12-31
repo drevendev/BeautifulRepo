@@ -264,7 +264,14 @@ def has_remaining(delta: dict, threshold: str) -> bool:
     return any(delta["after"][level] > 0 for level in levels)
 
 
-def selected_signals(result: dict, args: argparse.Namespace) -> list[dict]:
+def parse_rule_id(value: str) -> str:
+    """Accept the same bounded rule ID syntax used in saved reports."""
+    if not RULE.fullmatch(value):
+        raise argparse.ArgumentTypeError("expected a lowercase audit rule ID")
+    return value
+
+
+def selected_signals(result: dict, after: dict, args: argparse.Namespace) -> list[dict]:
     """Evaluate every enabled exit policy, even when an earlier one triggered."""
     signals = []
     for option, value, triggered in (
@@ -280,6 +287,11 @@ def selected_signals(result: dict, args: argparse.Namespace) -> list[dict]:
                    else getattr(args, option[2:].replace("-", "_")))
         if enabled:
             signals.append({"option": option, "value": value, "triggered": bool(triggered)})
+    if args.fail_on_rule:
+        present = {item["rule_id"] for item in after["findings"]}
+        for rule in sorted(set(args.fail_on_rule)):
+            signals.append({"option": "--fail-on-rule", "value": rule,
+                            "triggered": rule in present})
     return signals
 
 
@@ -309,6 +321,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="exit 1 for any increased rule count at or above this severity")
     parser.add_argument("--fail-on-after", choices=("never", *SEVERITIES), default="never",
                         help="exit 1 for any remaining after-report finding at or above this severity")
+    parser.add_argument("--fail-on-rule", action="append", type=parse_rule_id,
+                        default=[], metavar="RULE",
+                        help="exit 1 for an exact rule ID in the after report (repeatable)")
     parser.add_argument("--fail-on-coverage-change", action="store_true",
                         help="exit 1 when audited document roles or inspected files change")
     parser.add_argument("--fail-on-unread-documents", action="store_true",
@@ -323,7 +338,7 @@ def main(argv: list[str] | None = None) -> int:
     except ReportError as exc:
         print(f"audit_delta: {exc}", file=sys.stderr)
         return 2
-    signals = selected_signals(result, args)
+    signals = selected_signals(result, after, args)
     if args.show_signals:
         result["signals"] = signals
     if args.format == "json":
