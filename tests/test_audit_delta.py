@@ -54,6 +54,51 @@ class AuditDeltaTests(unittest.TestCase):
                                str(self.after), *options], cwd=self.home,
                               capture_output=True, text=True, timeout=20, check=False)
 
+    def test_show_signals_explains_each_selected_policy_without_changing_exit(self):
+        old = report(finding("readme.placeholder"), finding("readme.placeholder"))
+        new = report(finding("readme.placeholder"), read_files=[])
+        options = ("--fail-on-increase", "warning", "--fail-on-after", "warning",
+                   "--fail-on-coverage-change", "--fail-on-unread-documents")
+        expected = [
+            {"option": "--fail-on-increase", "value": "warning", "triggered": False},
+            {"option": "--fail-on-after", "value": "warning", "triggered": True},
+            {"option": "--fail-on-coverage-change", "value": None, "triggered": True},
+            {"option": "--fail-on-unread-documents", "value": None, "triggered": True},
+        ]
+        for output_format in ("text", "json", "markdown"):
+            with self.subTest(output_format=output_format):
+                baseline = self.run_cli(old, new, *options, "--format", output_format)
+                shown = self.run_cli(old, new, *options, "--format", output_format,
+                                     "--show-signals", "--show-remaining")
+                self.assertEqual(1, baseline.returncode, baseline.stderr)
+                self.assertEqual(baseline.returncode, shown.returncode, shown.stderr)
+                self.assertNotIn("README.md", shown.stdout)
+                if output_format == "json":
+                    payload = json.loads(shown.stdout)
+                    self.assertEqual(expected, payload["signals"])
+                    self.assertTrue(payload["remaining"])
+                    self.assertNotIn("signals", json.loads(baseline.stdout))
+                else:
+                    for line in delta.signal_lines(expected):
+                        self.assertIn(line, shown.stdout)
+                    self.assertNotIn("--fail-on-increase:", baseline.stdout)
+                none = self.run_cli(old, new, "--format", output_format, "--show-signals")
+                self.assertEqual(0, none.returncode, none.stderr)
+                if output_format == "json":
+                    self.assertEqual([], json.loads(none.stdout)["signals"])
+                else:
+                    self.assertIn("No opt-in exit signals selected.", none.stdout)
+
+    def test_show_signals_preserves_success_and_invalid_evidence(self):
+        same = self.run_cli(report(), report(), "--show-signals", "--format", "json",
+                            "--fail-on-after", "error", "--fail-on-increase", "never")
+        self.assertEqual(0, same.returncode, same.stderr)
+        self.assertEqual([{"option": "--fail-on-after", "value": "error",
+                           "triggered": False}], json.loads(same.stdout)["signals"])
+        invalid = self.run_cli(report(), report(profile="private"), "--show-signals")
+        self.assertEqual(2, invalid.returncode, invalid.stderr)
+        self.assertEqual("", invalid.stdout)
+
     def test_show_remaining_includes_unchanged_rules_and_excludes_removed(self):
         old = report(finding("readme.placeholder"), finding("readme.placeholder"),
                      finding("readme.title", "error"), finding("link.vague_text", "info"))

@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add an opt-in audit-delta signal explanation across text, JSON and Markdown;
+  identify which selected exit policies triggered without changing exit codes
+  or the default report.
+
 - Separate Agent Skills fixture preparation and post-session snapshot verification;
   stop on preparation failure rather than crediting a paste-through check as model evidence.
 

@@ -215,6 +215,25 @@ then rule ID. It contains no paths or finding messages. An empty list means
 no findings were reported, not that inspection was complete. This Unreleased
 display option does not change default output, exit codes or any threshold.
 
+### Explain the selected exit signals
+
+When several opt-in policies are combined, use the Unreleased
+`--show-signals` option to identify which ones triggered:
+
+~~~sh
+python -I tools/audit_delta.py before.json after.json --format markdown --fail-on-increase warning --fail-on-after error --fail-on-coverage-change --show-signals
+~~~
+
+Each enabled policy is listed as triggered or not triggered, with its selected
+severity where applicable. JSON adds a `signals` array with `option`, `value`
+(severity or null for a switch), and boolean `triggered` fields. Disabled
+policies are omitted. An empty array means no opt-in policies were selected,
+not that the audited repository passed a quality gate.
+
+The option works with `--show-remaining`; it changes neither exit codes nor
+the default output. Invalid evidence still exits 2 without a comparison.
+A triggered signal is a reason for review, not proof of a bad repository.
+
 ## Optional: require unchanged audited-document coverage
 
 For a local regression check that should stop for review when the selected
