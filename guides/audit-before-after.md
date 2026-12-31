@@ -219,6 +219,28 @@ Check the spelling and applicability against the pinned auditor before adopting
 a policy. Exit 0 does not establish that the rule ran or that coverage is complete.
 Use `--fail-on-unread-documents` when successful reads are also required.
 
+### Prevent regressions in selected rules
+
+If a repository already has README placeholders, you may want to stop adding
+new ones without requiring every existing placeholder to disappear first.
+Use the Unreleased repeatable `--fail-on-rule-increase RULE` option:
+
+~~~sh
+python -I tools/audit_delta.py before.json after.json --fail-on-rule-increase readme.placeholder --show-signals
+~~~
+
+For each selected exact rule ID, this policy triggers when its count increases
+in any individual severity bucket (error, warning or info). For example, two
+existing warnings remaining two warnings do not trigger it; two becoming three
+do. A severity redistribution can trigger it even if the total decreases:
+two warnings becoming one info finding adds an info finding. Unrelated rule
+increases do not trigger this policy. Use `--fail-on-rule` instead when the
+selected rule must be entirely absent from the after report.
+
+Matching, validation, deduplication and OR composition follow the same rules as
+`--fail-on-rule`. These are count comparisons, not proof that the same findings
+persisted or that all relevant documents were inspected.
+
 ### See which rules still have findings
 
 An unchanged rule is normally absent from the changed-rule table. When

@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Add a repeatable, opt-in audit-delta policy for exact rule-count increases
+  within any severity bucket, allowing targeted regression prevention without
+  requiring all existing findings to disappear.
+
 - Add a repeatable, opt-in audit-delta policy for exact rule IDs still present
   in the after report, independent of severity and count changes; explain each
   selected rule with the existing signal display.

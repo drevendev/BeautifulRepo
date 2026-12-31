@@ -460,6 +460,9 @@ severity. These are separate policies, not interchangeable.
 Use the repeatable development option `--fail-on-rule readme.placeholder` to
 signal a particular rule ID still present at any severity; verify the ID against
 the pinned auditor because an absent or misspelled valid ID does not trigger it.
+Use repeatable `--fail-on-rule-increase readme.placeholder` instead to tolerate
+existing counts but signal an increase of the exact rule in any severity bucket;
+a severity redistribution may trigger it even when the overall count falls.
 Add `--show-signals` to explain the selected policies.
 Invalid, unreadable or structurally contradictory report input returns exit 2.
 Selected-but-unread documents are reported even when coverage is unchanged;
