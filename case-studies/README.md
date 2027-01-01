@@ -429,6 +429,82 @@ for the converse error (a locally executable script committed as
 non-executable). Neither test proves Windows, archive, shebang or mount
 compatibility, nor the behavior of another project's script.
 
+#### A clean checkout can still contain a symbolic-link placeholder
+
+A path can exist at the expected revision but contain different reader-facing
+content. With Git's [core.symlinks setting](https://git-scm.com/docs/git-config/2.47.0#Documentation/git-config.txt-coresymlinks)
+(reviewed 2027-01-01) disabled, Git may materialize a committed symbolic link as
+a regular file containing the link target's name. Clean status and a successful
+existence check cannot distinguish these two cases.
+
+For a documented local route that is intended to be a symbolic link, inspect
+the committed type and local type separately in a trusted POSIX checkout
+(replace the literal example path):
+
+~~~sh
+git ls-tree HEAD -- DEMO.md
+test -L DEMO.md
+git config --type=bool --get core.symlinks
+~~~
+
+A committed `120000 blob` entry describes a symbolic link. Exit 0 from
+`test -L` confirms the local path is a symbolic link, but does not confirm
+that its target exists or stays inside the checkout. The configuration
+query is context: an unset key is not evidence that links are disabled.
+An empty tree result or a failed Git command is inconclusive, not a pass.
+Do not dereference an unreviewed link; inspect its committed destination and
+verify the intended in-checkout route before opening it.
+
+Reproduce the difference in a **new empty disposable directory** on a
+POSIX filesystem supporting symbolic links. This creates only synthetic
+repositories and requires no network:
+
+~~~sh
+(
+  set -eu
+  git init -q source
+  git -C source config user.name 'Synthetic example'
+  git -C source config user.email example@example.invalid
+  mkdir source/docs
+  printf '# Demo instructions\n' > source/docs/demo.md
+  ln -s docs/demo.md source/DEMO.md
+  git -C source add docs/demo.md DEMO.md
+  git -C source commit -qm fixture
+  git clone -q -c core.symlinks=true source linked
+  git clone -q -c core.symlinks=false source plain
+
+  test "$(git -C linked rev-parse HEAD)" = "$(git -C plain rev-parse HEAD)"
+  for d in linked plain; do
+    tree=$(git -C "$d" ls-tree HEAD -- DEMO.md)
+    case "$tree" in
+      '120000 blob '*) ;;
+      *) exit 1 ;;
+    esac
+    status=$(git -C "$d" status --porcelain=v1 --untracked-files=all --ignored=matching)
+    test -z "$status"
+  done
+  test -L linked/DEMO.md
+  test ! -L plain/DEMO.md
+  test -f plain/DEMO.md
+  test "$(cat linked/DEMO.md)" = '# Demo instructions'
+  test "$(cat plain/DEMO.md)" = 'docs/demo.md'
+  printf 'Symbolic-link checkout comparison passed.\n'
+)
+~~~
+
+**Observed 2027-01-01 (Linux, Git 2.47.3):** both local clones had the same
+HEAD, an identical `120000 blob` tree entry and empty porcelain status.
+Reading the symbolic link returned the synthetic heading; reading the regular
+placeholder returned only `docs/demo.md`.
+
+For a portable first-success route, prefer a direct Markdown link to the
+actual tracked document, or explicitly document any symbolic-link requirement.
+If an intended symbolic link is missing in a particular checkout, report a
+local materialization limitation before proposing a repository content fix.
+Do not change a user's Git configuration or recreate their links to obtain a
+passing observation. This trial did not test Windows, GitHub rendering,
+broken or escaping links, archives, or the BeautifulRepo checkers themselves.
+
 ### Capture the audit results
 
 For a POSIX shell, run this from the trusted auditor checkout. Replace both
