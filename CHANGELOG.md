@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Document a reproducible contrast check for the Rowcount illustration palette,
+  with a regression covering declared text/card color pairs in all four SVGs.
+  This is source-level numerical evidence, not rendered accessibility acceptance.
+
 - Inventory shared neutral gray foregrounds meeting the selected contrast
   threshold on every declared background, with inclusive ranges and unchanged
   original-pair exit status.
