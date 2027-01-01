@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Document a reproducible symbolic-link checkout comparison showing why a clean
+  Git status and an existing path do not establish that the intended reader
+  content was materialized.
+
 - Document a reproducible contrast check for the Rowcount illustration palette,
   with a regression covering declared text/card color pairs in all four SVGs.
   This is source-level numerical evidence, not rendered accessibility acceptance.
