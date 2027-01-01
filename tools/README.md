@@ -349,6 +349,28 @@ foreground/background and a `foreground_options` array (black, then white)
 containing raw ratios and pass flags for each pair. The existing JSON
 contract remains unchanged without this option.
 
+For a shared neutral foreground across themes or states, use
+`--shared-gray-options`:
+
+```sh
+python -I tools/color_contrast.py '#777777' '#ffffff' --also-background '#000000' --shared-gray-options --format markdown
+# Original pairs: FAIL (exit 1). Shared options: #757575 to #767676.
+```
+
+This opt-in inventory evaluates all 256 opaque 8-bit neutral grays
+(`#000000` through `#ffffff`, equal red/green/blue channels) against every
+declared background at the selected numeric threshold. It reports inclusive
+ranges in ascending order, with a count of individual qualifying shades.
+With normal-text AAA on black and white, for example, no neutral gray meets
+both thresholds. The original pairs still control exit status. The option
+composes with both batch modes, all output formats, and the selected
+non-text or text policy; with `--all-thresholds` it uses only the selected
+threshold. JSON adds `shared_gray_options` with `count` and `ranges` (each
+containing `first` and `last`), and uses an explicit ordered `pairs` array.
+An empty range list means no neutral gray meets all declared pairs, not
+that every possible colored foreground has been ruled out. This is not a
+brand-color optimization, rendered accessibility test or automatic edit.
+
 For a required graphical cue or control-state indicator, use the separate
 `--non-text` policy to evaluate the **3:1** numeric minimum in
 [WCAG 2.2 SC 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)

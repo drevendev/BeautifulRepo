@@ -13,6 +13,10 @@ keep their original themed headings.
 
 ### Added
 
+- Inventory shared neutral gray foregrounds meeting the selected contrast
+  threshold on every declared background, with inclusive ranges and unchanged
+  original-pair exit status.
+
 - Add a repeatable, opt-in audit-delta policy for exact rule-count increases
   within any severity bucket, allowing targeted regression prevention without
   requiring all existing findings to disappear.

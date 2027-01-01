@@ -51,6 +51,40 @@ def option_summary(option: dict, minimum: float) -> str:
     return f"{displayed}:1 {'PASS' if option['passes'] else 'FAIL'}"
 
 
+def shared_gray_options(backgrounds: list[str], minimum: float) -> dict:
+    """Find every opaque 8-bit neutral gray meeting the selected threshold."""
+    background_luminances = [luminance(parse_color(value)) for value in backgrounds]
+    ranges: list[list[int]] = []
+    count = 0
+    for shade in range(256):
+        gray = luminance((shade, shade, shade))
+        if all((max(gray, bg) + 0.05) / (min(gray, bg) + 0.05) >= minimum
+               for bg in background_luminances):
+            count += 1
+            if ranges and shade == ranges[-1][1] + 1:
+                ranges[-1][1] = shade
+            else:
+                ranges.append([shade, shade])
+
+    def hex_gray(shade: int) -> str:
+        return "#" + f"{shade:02x}" * 3
+
+    return {"count": count, "ranges": [
+        {"first": hex_gray(first), "last": hex_gray(last)}
+        for first, last in ranges
+    ]}
+
+
+def shared_gray_summary(options: dict) -> str:
+    ranges = ", ".join(
+        item["first"] if item["first"] == item["last"]
+        else f"{item['first']} to {item['last']}"
+        for item in options["ranges"]
+    )
+    return (f"Shared neutral gray options (all declared backgrounds): "
+            f"{options['count']} of 256; {ranges or 'none'}.")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("foreground", help="opaque #RRGGBB text or graphical element color")
@@ -69,6 +103,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="show all four numeric text thresholds; keep the selected exit policy")
     parser.add_argument("--foreground-options", action="store_true",
                         help="report black and white alternatives without changing the selected result")
+    parser.add_argument("--shared-gray-options", action="store_true",
+                        help="report neutral gray foregrounds meeting the selected threshold on every background")
     parser.add_argument("--format", choices=("text", "json", "markdown"), default="text")
     args = parser.parse_args(argv)
     if args.non_text and (args.text is not None or args.level is not None or args.all_thresholds):
@@ -86,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
             computed = ratio(foreground, background)
             pair = {"background": background, "ratio": computed,
                     "passes": computed >= required}
-            if args.also_pair or args.all_thresholds or args.foreground_options:
+            if args.also_pair or args.all_thresholds or args.foreground_options or args.shared_gray_options:
                 pair["foreground"] = foreground
             if args.all_thresholds:
                 pair["thresholds"] = [
@@ -106,13 +142,17 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as error:
         parser.error(str(error))
     passed = all(pair["passes"] for pair in pairs)
+    shared = (shared_gray_options([pair["background"] for pair in pairs], required)
+              if args.shared_gray_options else None)
     if args.format == "json":
         report = {"threshold": required, "text": args.text,
                   "level": args.level, "passes": passed}
         if args.non_text:
             del report["text"]
             report["criterion"] = "1.4.11"
-        if args.all_thresholds or args.foreground_options:
+        if shared is not None:
+            report["shared_gray_options"] = shared
+        if args.all_thresholds or args.foreground_options or shared is not None:
             report["pairs"] = pairs
         elif len(pairs) == 1:
             report["ratio"] = pairs[0]["ratio"]
@@ -148,6 +188,9 @@ def main(argv: list[str] | None = None) -> int:
                 ) + " |"
             print(row)
         print()
+        if shared is not None:
+            print(shared_gray_summary(shared))
+            print()
         print("Numeric checks of declared opaque colors only; not rendered accessibility conformance.")
     else:
         for pair in pairs:
@@ -169,6 +212,8 @@ def main(argv: list[str] | None = None) -> int:
             if args.foreground_options:
                 for option in pair["foreground_options"]:
                     print(f"  Candidate {option['foreground']}: {option_summary(option, required)}")
+        if shared is not None:
+            print(shared_gray_summary(shared))
     return 0 if passed else 1
 
 
