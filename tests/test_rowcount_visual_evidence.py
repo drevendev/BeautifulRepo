@@ -1,5 +1,7 @@
 """Reproducible, source-backed README first screens for the working Rowcount CLI."""
 from pathlib import Path
+import json
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -106,6 +108,49 @@ class RowcountVisualEvidenceTests(unittest.TestCase):
                     self.assertGreaterEqual(float(node.get("font-size")), 13)
             pair.append(labels)
         self.assertEqual(pair[0], pair[1])
+
+    def test_documented_palette_command_covers_all_four_assets(self):
+        namespace = "{http://www.w3.org/2000/svg}"
+        declared = set()
+        for name in ("rowcount-light.svg", "rowcount-dark.svg",
+                     "rowcount-mobile-light.svg", "rowcount-mobile-dark.svg"):
+            root = ET.parse(CASE / name).getroot()
+            # This is the explicitly drawn inner card, not the outer canvas.
+            background = root.findall(namespace + "rect")[1].get("fill")
+            texts = root.findall(namespace + "text")
+            self.assertTrue(texts, name)
+            for node in texts:
+                declared.add((node.get("fill"), background))
+
+        source = (CASE / "README.md").read_text(encoding="utf-8")
+        commands = [line for line in source.splitlines()
+                    if line.startswith("python -I tools/color_contrast.py ")]
+        self.assertEqual(len(commands), 1)
+        args = shlex.split(commands[0])
+        self.assertEqual(args[:3], ["python", "-I", "tools/color_contrast.py"])
+        self.assertEqual(args[-2:], ["--format", "json"])
+        documented = [(args[3], args[4])]
+        extra = args[5:-2]
+        self.assertEqual(len(extra) % 3, 0)
+        for index in range(0, len(extra), 3):
+            self.assertEqual(extra[index], "--also-pair")
+            documented.append(tuple(extra[index + 1:index + 3]))
+        self.assertEqual(len(documented), len(declared))
+        self.assertEqual(set(documented), declared)
+
+        # Only the validated, explicit color pairs reach the known local tool.
+        result = subprocess.run(
+            [sys.executable, "-I", str(ROOT / "tools/color_contrast.py"), *args[3:]],
+            cwd=ROOT, capture_output=True, text=True, check=False, timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["threshold"], 4.5)
+        self.assertTrue(report["passes"])
+        self.assertEqual([(pair["foreground"], pair["background"])
+                          for pair in report["pairs"]], documented)
+        self.assertTrue(all(pair["ratio"] >= 4.5 and pair["passes"]
+                            for pair in report["pairs"]))
 
     def test_visual_fallback_is_textual_and_descriptive(self):
         source = (CASE / "terminal-led.md").read_text(encoding="utf-8")
