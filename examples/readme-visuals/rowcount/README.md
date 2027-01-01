@@ -34,6 +34,40 @@ An alternate, equivalent run from `examples/cli-starter` is
 they are **illustrations of text**, not screenshots of GitHub, a terminal session
 or a shipped product. They show no simulated metrics other than this observed result.
 
+## Verify the declared illustration palette
+
+The four SVGs use opaque solid fills for transcript text and its inner card.
+A source inspection on 2027-01-01 at
+[BeautifulRepo commit `6b6fee44a401eb5d045f25bcb863fafcf704c189`](https://github.com/drevendev/BeautifulRepo/commit/6b6fee44a401eb5d045f25bcb863fafcf704c189)
+found six distinct foreground/card-background pairs across twenty text elements.
+Use the [local contrast calculator](../../../tools/README.md#check-a-declared-text-color-pair-offline)
+from the repository root to reproduce the palette check (one line, Python 3.11+):
+
+```sh
+python -I tools/color_contrast.py '#23384c' '#ffffff' --also-pair '#205741' '#ffffff' --also-pair '#365064' '#ffffff' --also-pair '#ecf3ff' '#1c3046' --also-pair '#c1e9d4' '#1c3046' --also-pair '#c3d1e1' '#1c3046' --format json
+```
+
+Expected numeric result: all six pairs meet the normal-text AA threshold,
+with a minimum ratio of approximately **8.3966:1** (result text in the light
+artwork). We deliberately apply 4.5:1 even to the larger labels because the
+SVG may be scaled down. The normal-text threshold and unrounded comparison
+follow [W3C's WCAG 2.2 contrast explanation](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
+(reviewed 2027-01-01).
+
+To adapt the recipe, identify the background immediately behind each text
+element, list the distinct declared opaque pairs, and update the command
+when the artwork changes. The [regression test](../../../tests/test_rowcount_visual_evidence.py)
+extracts these pairs from all four checked-in assets and checks that this
+documented CLI invocation covers them. Do not silently drop a failing pair
+or substitute the outer canvas color for the inner card.
+
+This is a numerical **source-palette check**, not an SVG style or layout
+engine. It assumes the simple explicit fills and card geometry in these
+illustrations; it does not resolve CSS, opacity, gradients, overlapping
+elements or scaling. Actual GitHub theme selection, rendered legibility,
+zoom and assistive-technology behavior require separate observations.
+The full command and result remain available as ordinary text above.
+
 ## Design intent and trade-offs
 
 - **Editorial — task fit:** asks what the local command solves before showing a
