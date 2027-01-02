@@ -13,6 +13,9 @@ keep their original themed headings.
 
 ### Added
 
+- Demonstrate a clean Git checkout whose CRLF shell script fails direct invocation,
+  with a locally tested scoped LF attribute repair and explicit platform limits.
+
 - Document a reproducible symbolic-link checkout comparison showing why a clean
   Git status and an existing path do not establish that the intended reader
   content was materialized.

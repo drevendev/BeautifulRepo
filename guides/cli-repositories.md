@@ -160,6 +160,76 @@ Primary reference reviewed **2026-12-18**:
 Other parsers can have different option conventions; verify the specific command
 you document rather than treating `--` as universally supported.
 
+## Preserve shell-script line endings across checkouts
+
+A clean Git status does not guarantee that a documented direct shell invocation
+will work. Git can materialize CRLF line endings from an LF index, including
+the carriage return in a POSIX shebang's interpreter path. A fresh clone can
+then fail before the script runs.
+
+Try this synthetic experiment in Bash on Linux with Git and a POSIX shell.
+It creates three clones of a tiny local repository in a new temporary directory,
+uses only local Git configuration and leaves that directory for inspection.
+Run with trusted Git configuration; no existing project is modified.
+
+~~~bash
+(
+  set -eu
+  demo=$(mktemp -d)
+  cd "$demo"
+  git init -q source
+  git -C source config user.name 'Synthetic example'
+  git -C source config user.email 'example@example.invalid'
+  git -C source config core.autocrlf false
+  printf '#!/bin/sh\nprintf "Ready\\n"\n' > source/try.sh
+  chmod +x source/try.sh
+  git -C source add try.sh
+  git -C source commit -qm 'Synthetic first command'
+  git clone -q -c core.autocrlf=false source lf
+  git clone -q -c core.autocrlf=true source crlf
+  test "$(git -C lf rev-parse HEAD)" = "$(git -C crlf rev-parse HEAD)"
+  test -z "$(git -C lf status --porcelain)"
+  test -z "$(git -C crlf status --porcelain)"
+  git -C lf ls-files --eol -- try.sh
+  git -C crlf ls-files --eol -- try.sh
+  test "$(cd lf && ./try.sh)" = Ready
+  if (cd crlf && ./try.sh); then
+    printf '%s\n' 'Unexpected success; inspect the platform.' >&2
+    exit 1
+  fi
+  printf '*.sh text eol=lf\n' > source/.gitattributes
+  git -C source add .gitattributes
+  git -C source commit -qm 'Require LF for shell scripts'
+  git clone -q -c core.autocrlf=true source fixed
+  git -C fixed ls-files --eol -- try.sh
+  test "$(cd fixed && ./try.sh)" = Ready
+  test -z "$(git -C fixed status --porcelain)"
+  printf '%s\n' 'Line-ending trial passed.'
+)
+~~~
+
+**Observed 2027-01-02 on Linux, Git 2.47.3:** both initial clones had the
+same HEAD and clean status. The EOL inventory reported index/working-tree
+pairs LF/LF and LF/CRLF respectively. The LF script printed Ready; the
+CRLF direct invocation failed with an interpreter-not-found diagnostic.
+The third clone, at the new revision with the tracked attribute, reported
+LF/LF and printed Ready despite its local autocrlf setting.
+
+For a real CLI, inspect the affected path using
+`git ls-files --eol -- path/to/script.sh` and
+`git check-attr text eol -- path/to/script.sh`.
+If LF is necessary for the documented interpreter, prefer a scoped tracked
+attribute and verify the actual command in a fresh clone. Existing files may
+need deliberate normalization; review that diff separately and do not
+rewrite binary assets or change contributors' global Git configuration.
+Do not infer that every CRLF file is defective or that an LF inventory
+establishes executable permissions, interpreter availability or command success.
+
+Primary references reviewed **2027-01-02**:
+[Git attributes](https://git-scm.com/docs/gitattributes) and
+[Git ls-files](https://git-scm.com/docs/git-ls-files).
+The experiment does not test Windows, macOS, other shells, hosted CI or Rowcount.
+
 ## A reader's decision path
 
 1. **Can it solve my problem?** Say what goes in, what comes out, and a major limitation.
